@@ -14,9 +14,10 @@
  *   overlap   two pieces of text whose boxes cross.
  *
  * Boxes are bounding rectangles, so text inside a circle or a rounded corner is judged by
- * the shape's box, not its curve. Text that is hidden, fully transparent or deliberately
- * truncated (text-overflow: ellipsis, line-clamp) or inside a scroll container is skipped.
- * Canvas text is invisible here.
+ * the shape's box, not its curve. Text that is hidden or fully transparent is skipped, and
+ * so is text running past an ancestor that truncates it (text-overflow: ellipsis,
+ * line-clamp) or scrolls, since it is hidden there on purpose. Text that fits inside such
+ * an ancestor is judged like any other. Canvas text is invisible here.
  */
 (function () {
   const SLACK = 1;   // px of overhang that is antialiasing, not overflow
@@ -76,14 +77,19 @@
       const range = document.createRange(); range.selectNodeContents(n);
       const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
       if (!rects.length) continue;
-      pieces.push({ rects, text: n.textContent, el });
+      // The box is the nearest painted or clipping ancestor. Text running past a truncating
+      // or scrolling ancestor is hidden there on purpose, for overlap as much as overflow.
       let box = null, skip = false;
       for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
         const cs = getComputedStyle(a);
-        if (truncates(cs) || scrolls(cs)) { skip = true; break; }
-        if (paints(cs) || clips(cs)) { box = a; break; }
+        if ((truncates(cs) || scrolls(cs)) && Math.max(...rects.map((r) => spill(r, a.getBoundingClientRect()))) > SLACK) {
+          skip = true; break;
+        }
+        if (!box && (paints(cs) || clips(cs))) box = a;
       }
-      if (skip || !(box || frame)) continue;
+      if (skip) continue;
+      pieces.push({ rects, text: n.textContent, el });
+      if (!(box || frame)) continue;
       const outer = box ? box.getBoundingClientRect() : frame;
       const by = Math.max(...rects.map((r) => spill(r, outer)));
       if (by > SLACK) findings.push(overflow(n.textContent, box ? where(box) : 'the frame', by));
@@ -117,7 +123,6 @@
     for (let i = 0; i < pieces.length; i++) {
       for (let j = i + 1; j < pieces.length; j++) {
         const a = pieces[i], b = pieces[j];
-        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
         if (a.text.trim() === b.text.trim() &&
           Math.abs(a.rects[0].left - b.rects[0].left) <= SHADOW &&
           Math.abs(a.rects[0].top - b.rects[0].top) <= SHADOW) continue;

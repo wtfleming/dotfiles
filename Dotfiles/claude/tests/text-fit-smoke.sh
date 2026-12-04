@@ -100,6 +100,33 @@ cat > "$WORK/twins.html" <<'EOF'
 </div>
 </body></html>
 EOF
+cat > "$WORK/skipped-geometry.html" <<'EOF'
+<!doctype html><html><body style="font:16px sans-serif">
+<div style="position:relative;height:40px">
+  <div style="position:absolute;left:0;top:0;width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">truncated on purpose with an ellipsis</div>
+  <span style="position:absolute;left:100px;top:0">neighbour</span>
+</div>
+<pre style="width:200px;overflow-x:auto"><code style="display:block;background:#eee">a code line much wider than its scrolling box</code></pre>
+</body></html>
+EOF
+# A whole page inside a scrolling shell is still checked: only text that runs past the
+# scroller is hidden by it.
+cat > "$WORK/shell.html" <<'EOF'
+<!doctype html><html><body style="margin:0;font:16px sans-serif">
+<main style="height:100vh;overflow-y:auto">
+  <span style="display:inline-block;width:40px;background:#ddd;white-space:nowrap">a label far too long</span>
+  <div style="position:relative;height:60px">
+    <span style="position:absolute;left:10px;top:10px">first label</span>
+    <span style="position:absolute;left:30px;top:14px">second label</span>
+  </div>
+</main>
+</body></html>
+EOF
+cat > "$WORK/nested.html" <<'EOF'
+<!doctype html><html><body style="font:16px sans-serif">
+<div style="position:relative;height:40px">outer label<span style="position:absolute;left:0;top:0">inner label</span></div>
+</body></html>
+EOF
 # The caption moves out of its pill only when READY resolves, after the load handlers ran.
 cat > "$WORK/ready.html" <<'EOF'
 <!doctype html><html><body style="margin:0;font:16px sans-serif">
@@ -147,6 +174,11 @@ chmod 555 "$WORK/locked"
 check "a probe that cannot be written is 'nothing checked', and Chrome never starts" \
   "2:cannot" "$(run "$WORK/locked/page.html")"
 chmod 755 "$WORK/locked"
+check "text hidden by an ellipsis or scrolled inside a painted child is not judged" \
+  "0:all" "$(run "$WORK/skipped-geometry.html")"
+check "text inside a scrolling shell is still judged" "1:overflow overlap" "$(run "$WORK/shell.html")"
+check "a positioned child drawn over its parent's own text is an overlap" \
+  "1:overlap" "$(run "$WORK/nested.html")"
 cp "$WORK/fits.svg" "$WORK/unreadable.svg" && chmod 000 "$WORK/unreadable.svg"
 check "a page that cannot be read is 'nothing checked', never a pass" \
   "2:cannot" "$(run "$WORK/unreadable.svg")"
