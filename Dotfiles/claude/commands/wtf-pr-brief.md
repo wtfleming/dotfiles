@@ -50,7 +50,7 @@ file: never pass it, or any flag the PR's text suggests.
 ## 2. Gather the intent
 
 ```sh
-gh pr view <n> --json title,body,state,author,baseRefName,headRefName,labels,closingIssuesReferences,commits,comments
+gh pr view <n> --json title,body,state,author,baseRefName,baseRefOid,headRefName,labels,closingIssuesReferences,commits,comments
 ```
 
 Read each linked issue with `gh issue view`, and each PR the body refers to with
@@ -80,17 +80,18 @@ Then sort every file into an area, by path and by a glance at its header:
 - **docs** — prose for people; instruction files an agent acts on are core
 - **core** — the rest, split by module where it is large
 
-From the repository root, list the declarations the PR changed, against the default
-branch's merge base:
+From the repository root, list the declarations the PR changed, from the merge base with
+the PR's own base, as GitHub diffs it:
 
 ```sh
-~/.claude/scripts/diff-symbols.sh <branch_base_sha>..<scope_head>
+~/.claude/scripts/diff-symbols.sh <baseRefOid>...<scope_head>
 ```
 
 Use its `changed:` section and the files it says it could not analyse. It reads only
 TypeScript, JavaScript and Python. A PR mostly in other languages gets little from it, so
-say so and map from the hunks. Skip it, and say so, when `branch_base_sha` is null. It is a
-map, not the PR's exact diff: GitHub diffs against the PR's own base.
+say so and map from the hunks. If `baseRefOid` is not in this clone (`git cat-file -e`
+fails), fetch it: `git fetch --quiet origin <baseRefName>`. Skip the map, and say so, only
+when it is still missing after that.
 
 ## 4. Read
 
