@@ -1,13 +1,16 @@
 /* text-fit.js — find text that does not fit where it is drawn, in the rendered page.
  *
  * Loaded into a page (text-fit.sh injects it; Playwright can addScriptTag it), it defines
- * window.textFit(), which returns a list of findings:
+ * window.textFit(), which returns a list of findings, each with a ready-to-print message:
  *
  *   overflow  text that spills out of the box it sits in. In HTML that box is the nearest
  *             ancestor that paints a background or border, or clips; with none, the window,
  *             where the page's root clips as a film's frame does. In SVG it is the
  *             smallest painted shape among the <text>'s earlier siblings whose box holds
- *             the text's centre, else the <svg> itself. So a pill is <g><rect/><text/></g>.
+ *             the text's start, centre or end, else the <svg>. So a pill is
+ *             <g><rect/><text/></g>. Geometry cannot tell a pill from a progress bar's
+ *             fill, so a label over a bar that runs past the fill is reported too: a
+ *             false alarm the screenshot settles, where a missed spill would go unseen.
  *   overlap   two pieces of text whose boxes cross.
  *
  * Boxes are bounding rectangles, so text inside a circle or a rounded corner is judged by
@@ -16,6 +19,7 @@
  */
 (function () {
   const SLACK = 1;   // px of overhang that is antialiasing, not overflow
+  const SHADOW = 3;  // px a drop shadow or outline sits from the text it copies
   const SHAPES = new Set(['rect', 'circle', 'ellipse', 'polygon', 'path']);
 
   function visible(el) {
@@ -34,6 +38,10 @@
       if (e.id) break;
     }
     return parts.join(' > ');
+  }
+  function overflow(text, at, by) {
+    by = Math.round(by);
+    return { kind: 'overflow', text: label(text), where: at, by, message: `"${label(text)}" spills ${by}px out of ${at}` };
   }
   function spill(inner, outer) {
     return Math.max(outer.left - inner.left, inner.right - outer.right,
@@ -77,7 +85,7 @@
       if (skip || !(box || frame)) continue;
       const outer = box ? box.getBoundingClientRect() : frame;
       const by = Math.max(...rects.map((r) => spill(r, outer)));
-      if (by > SLACK) findings.push({ kind: 'overflow', text: label(n.textContent), where: box ? where(box) : 'the frame', by: Math.round(by) });
+      if (by > SLACK) findings.push(overflow(n.textContent, box ? where(box) : 'the frame', by));
     }
 
     // SVG text, judged against the shape drawn under it.
@@ -86,33 +94,37 @@
       const r = t.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       pieces.push({ rects: [r], text: t.textContent, el: t });
-      const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+      const cy = (r.top + r.bottom) / 2;
+      const xs = [r.left + 1, (r.left + r.right) / 2, r.right - 1];   // start, centre, end
       let box = null, area = Infinity;
       for (let s = t.previousElementSibling; s; s = s.previousElementSibling) {
         if (!SHAPES.has(s.tagName.toLowerCase()) || !visible(s)) continue;
         const cs = getComputedStyle(s);
         if (cs.fill === 'none' && cs.stroke === 'none') continue;
         const b = s.getBoundingClientRect();
-        if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) continue;
+        if (cy < b.top || cy > b.bottom || !xs.some((x) => x >= b.left && x <= b.right)) continue;
         if (b.width * b.height < area) { box = s; area = b.width * b.height; }
       }
       const outer = (box || t.ownerSVGElement).getBoundingClientRect();
       const by = spill(r, outer);
-      if (by > SLACK) findings.push({ kind: 'overflow', text: label(t.textContent), where: where(box || t.ownerSVGElement), by: Math.round(by) });
+      if (by > SLACK) findings.push(overflow(t.textContent, where(box || t.ownerSVGElement), by));
     }
 
     // Overlap: two pieces whose boxes cross across, and by over a quarter of the shorter
     // one's height, since tight line-height lets neighbouring lines' boxes touch. Same text
-    // at a small offset is a shadow or outline, drawn twice on purpose.
+    // within SHADOW px of itself is a shadow or outline, drawn twice on purpose.
     for (let i = 0; i < pieces.length; i++) {
       for (let j = i + 1; j < pieces.length; j++) {
         const a = pieces[i], b = pieces[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        if (a.text.trim() === b.text.trim()) continue;
+        if (a.text.trim() === b.text.trim() &&
+          Math.abs(a.rects[0].left - b.rects[0].left) <= SHADOW &&
+          Math.abs(a.rects[0].top - b.rects[0].top) <= SHADOW) continue;
         const hit = a.rects.some((p) => b.rects.some((q) =>
           Math.min(p.right, q.right) - Math.max(p.left, q.left) > SLACK + 1 &&
           Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > Math.min(p.height, q.height) / 4));
-        if (hit) findings.push({ kind: 'overlap', text: label(a.text), with: label(b.text), where: where(a.el) });
+        if (hit) findings.push({ kind: 'overlap', text: label(a.text), with: label(b.text), where: where(a.el),
+          message: `"${label(a.text)}" crosses "${label(b.text)}" in ${where(a.el)}` });
       }
     }
     return findings;

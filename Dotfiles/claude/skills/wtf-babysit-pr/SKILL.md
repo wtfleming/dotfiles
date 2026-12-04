@@ -69,7 +69,9 @@ wait above, before reporting it did not look:
 ```
 
 Name only the bots still to wait for, by the `author.login` the reviews show. It returns 0
-once each has reviewed the commit, 1 after ten minutes, and 3, 4 and 64 as above. A bot that says it is rate limited is not waited for or
+once each has reviewed the commit, 1 after ten minutes with the logins still missing in its
+line (after `last answer:` when the final poll failed), and 3, 4 and 64 as above. Report
+only the logins that line names as *did not look*. A bot that says it is rate limited is not waited for or
 re-triggered: report it as *did not look: rate limited* and go on. The same holds for a
 bot that says it skips drafts: on a draft PR that is expected, so report *did not look:
 draft* and do not wait. Human reviewers are not waited for: their review is the
@@ -98,8 +100,10 @@ than committing somewhere the push cannot carry.
   the rerun: §3's push starts every check again on the new head. A rerun returns before
   its checks exist, so until the run's attempt number goes up, §1 would settle on the old
   failure: wait for that first, in the background, with the attempt
-  `gh run view <run id> --json attempt` showed before the rerun:
-  `~/.claude/scripts/pr-wait.sh --rerun <run id> <attempt>`.
+  `gh run view <run id> --json attempt -q .attempt` showed before the rerun:
+  `~/.claude/scripts/pr-wait.sh --rerun <run id> <attempt>`. Exit 0: go back to §1. Exit 1
+  (the attempt did not go up in five minutes), 3 or 64: the rerun cannot be trusted to have
+  started, so report it as **Needs you** rather than settling on the old failure.
 - **Open review threads or review bodies.** Follow
   `~/.claude/skills/wtf-address-review/SKILL.md` steps 1–4. At its step 5, make its
   commits, then push in §3 together with any CI fix, and post after that push the replies

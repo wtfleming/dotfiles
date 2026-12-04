@@ -171,12 +171,12 @@ its box or off the frame, and text that crosses other text:
 
 ```sh
 for s in stills/t*.png; do t=$((10#$(basename "$s" .png | tr -dc 0-9)))
-  ~/.claude/scripts/text-fit.sh "index.html?t=$t" 1920x1080 | sed "s/^/t=$t  /"; done
+  echo "t=$t"; ~/.claude/scripts/text-fit.sh "index.html?t=$t" 1920x1080; done
 ```
 
 A finding on a frame where text is still moving in or out is expected; one on a
-frame where the beat holds is a defect. Exit 2 means it could not run, which is
-not a pass. Check a standalone SVG asset the same way, with the file in place of
+frame where the beat holds is a defect. A line ending "nothing was checked"
+means it could not run, which is not a pass. Check a standalone SVG asset the same way, with the file in place of
 `index.html`.
 
 Read `contact.png`, then the individual stills that look wrong. Whole seconds

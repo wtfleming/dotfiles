@@ -88,8 +88,13 @@ check "the deadline reports what the last poll saw" \
   "1:1:timed out (last poll: pending)" "$(PR_WAIT_DEADLINE=0 run "$running")"
 check "reviews settle once every named login has reviewed the named commit" \
   "0:2:settled" "$(WAIT_ARGS="--reviews 84 abc bot-a bot-b" run "$reviewed_one" "$reviewed_both")"
-check "a review of an older commit is not a review of this one" \
-  "1:1:timed out (last poll: pending)" "$(PR_WAIT_DEADLINE=0 WAIT_ARGS="--reviews 84 abc bot-b" run "$reviewed_one")"
+check "a review of an older commit is not a review of this one, and the timeout names who is missing" \
+  "1:1:timed out (last poll: pending: bot-b)" "$(PR_WAIT_DEADLINE=0 WAIT_ARGS="--reviews 84 abc bot-b" run "$reviewed_one")"
+# Real seconds: the deadline has to land on the failed poll, after one real answer. Two,
+# not one, because elapsed counts whole seconds and the first poll can cross a boundary.
+check "a timeout on a failed poll still names who is missing, from the last real answer" \
+  "1:2:timed out (last poll: error; last answer: pending: bot-b)" \
+  "$(PR_WAIT_POLL=2 PR_WAIT_DEADLINE=2 WAIT_ARGS="--reviews 84 abc bot-b" run "$reviewed_one" "FAIL HTTP 502")"
 check "a review wait on a head that moved ends as moved" \
   "4:1:head is not abc" "$(PR_WAIT_GRACE=0 WAIT_ARGS="--reviews 84 abc bot-a" run "$reviews_other_head")"
 check "a rerun settles once the attempt number goes up" \
@@ -100,6 +105,8 @@ rc=0; "$WAIT" 84 >/dev/null 2>&1 || rc=$?
 check "a missing argument is a usage error, not a wait" "64" "$rc"
 rc=0; "$WAIT" --reviews 84 abc >/dev/null 2>&1 || rc=$?
 check "a review wait with no login is a usage error" "64" "$rc"
+rc=0; "$WAIT" --rerun 9 '{"attempt":1}' >/dev/null 2>&1 || rc=$?
+check "a rerun attempt that is not a number is a usage error, not a five-minute wait" "64" "$rc"
 
 [ "$failures" -eq 0 ] || { echo "$failures check(s) failed" >&2; exit 1; }
 echo "all checks passed"

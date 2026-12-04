@@ -28,7 +28,7 @@ usage() { echo "usage: pr-wait.sh [--reviews <pr> <sha> <login>... | --rerun <ru
 mode=checks
 case ${1:-} in
   --reviews) mode=reviews; shift; [ $# -ge 3 ] || usage ;;
-  --rerun) mode=rerun; shift; [ $# -eq 2 ] || usage ;;
+  --rerun) mode=rerun; shift; [ $# -eq 2 ] && [[ $2 =~ ^[0-9]+$ ]] || usage ;;
   *) [ $# -eq 2 ] || usage ;;
 esac
 for tool in gh jq; do
@@ -43,7 +43,8 @@ poll=${PR_WAIT_POLL:-30} grace=${PR_WAIT_GRACE:-300} deadline=${PR_WAIT_DEADLINE
 
 err=$(mktemp); trap 'rm -f "$err"' EXIT   # gh's stderr, kept for the exit-3 message
 
-# Each probe prints one word: settled, pending, moved or none.
+# Each probe prints one word: settled, pending, moved or none. A --reviews pending names the
+# logins still missing, so a timeout says which bot never looked.
 # shellcheck disable=SC2016 # $sha, $logins and $n are jq variables, passed with --arg
 probe() {
   case $mode in
@@ -61,17 +62,18 @@ probe() {
       gh pr view "$pr" --json headRefOid,reviews 2>"$err" | jq -r --arg sha "$sha" \
         --argjson logins "$(printf '%s\n' "$@" | jq -R . | jq -s .)" '
         if .headRefOid != $sha then "moved"
-        elif . as $pr | all($logins[]; . as $l | any($pr.reviews[]; .author.login == $l and .commit.oid == $sha))
-          then "settled" else "pending" end' 2>>"$err" ;;
+        else . as $pr | [$logins[] | select(. as $l | any($pr.reviews[]; .author.login == $l and .commit.oid == $sha) | not)]
+          | if length == 0 then "settled" else "pending: " + join(" ") end end' 2>>"$err" ;;
     rerun)
       gh run view "$1" --json attempt 2>"$err" | jq -r --argjson n "$2" \
         'if .attempt > $n then "settled" else "pending" end' 2>>"$err" ;;
   esac
 }
 
-start=$(date +%s) quiet=0 err_since=""
+start=$(date +%s) quiet=0 err_since="" answer=""
 while :; do
   s=$(probe "$@") || s=error
+  [ "$s" = error ] || answer=$s   # the last real answer, for a timeout that lands on a failed poll
   now=$(date +%s); elapsed=$(( now - start ))
   if [ "$s" = settled ]; then
     quiet=$((quiet + 1))
@@ -92,6 +94,10 @@ while :; do
       moved) echo "head is not $2"; exit 4 ;;
     esac
   fi
-  [ "$elapsed" -lt "$deadline" ] || { echo "timed out (last poll: $s)"; exit 1; }
+  if [ "$elapsed" -ge "$deadline" ]; then
+    if [ "$s" = error ] && [ -n "$answer" ]; then echo "timed out (last poll: error; last answer: $answer)"
+    else echo "timed out (last poll: $s)"; fi
+    exit 1
+  fi
   sleep "$poll"
 done

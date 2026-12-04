@@ -98,9 +98,7 @@ if (globals.length) fail.push(`missing globals: ${globals.join(', ')}`);
 const TEXT_FIT = fileURLToPath(new URL('../../../scripts/text-fit.js', import.meta.url));
 async function textFit() {
   await page.addScriptTag({ path: TEXT_FIT });
-  return (await page.evaluate(() => window.textFit())).map((f) => f.kind === 'overflow'
-    ? `"${f.text}" spills ${f.by}px out of ${f.where}`
-    : `"${f.text}" crosses "${f.with}" in ${f.where}`);
+  return (await page.evaluate(() => window.textFit())).map((f) => f.message);
 }
 
 const textWarnings = new Map();   // finding -> stations it was seen at
