@@ -109,6 +109,9 @@ home directory. Key consequences to keep in mind:
   commit's results and a long wait lost to one failed poll.
   `verify_geometry.py` is the only check on a `wtf-show-me` page's connectors before a
   person looks at it, so its failure mode is a broken connector passing.
+  `text-fit.sh` is the only measured check on text in a `wtf-show-me` page, a
+  `wtf-demo-video` frame or a `wtf-simulate` panel, so its failure modes are spilled text
+  passing and a probe that never ran reading as a pass.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.

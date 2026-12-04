@@ -99,6 +99,13 @@ jobs:
       - name: verify-geometry smoke test
         run: Dotfiles/claude/tests/verify-geometry-smoke.sh
 
+      # text-fit.sh is the only measured check on text in a wtf-show-me page, a
+      # wtf-demo-video frame or a wtf-simulate panel, so its failure modes are spilled
+      # text passing, a probe that never ran reading as a pass, and ordinary layout
+      # reported until nobody reads it. It drives the runner's preinstalled Chrome.
+      - name: text-fit smoke test
+        run: Dotfiles/claude/tests/text-fit-smoke.sh
+
       # A skill, agent or command whose YAML header does not parse registers wrong or
       # not at all, and nothing else here would notice -- shellcheck skips markdown and
       # jq only sees settings.json.

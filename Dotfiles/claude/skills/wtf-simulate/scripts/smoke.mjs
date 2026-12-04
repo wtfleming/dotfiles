@@ -8,14 +8,19 @@
  * that each one actually fired, and writes a screenshot at each station's first
  * visit (smoke-<station>.png by default) plus one of the finished run (--out).
  *
- * LOOK AT THE SCREENSHOTS. Occlusion, label collisions and plates landing on
- * empty ground do not raise errors.
+ * At each station it also runs ~/.claude/scripts/text-fit.js over the page and lists panel
+ * or HUD text that spills out of its box or collides with other text, once per problem.
+ * Those are warnings, not failures: a deliberate layer, like a panel fading out under the
+ * dock, reads the same to the check as a defect, so look at each in its screenshot.
+ *
+ * LOOK AT THE SCREENSHOTS. Canvas labels are invisible to that check, and occlusion,
+ * label collisions and plates landing on empty ground do not raise errors.
  *
  * Requires playwright:  npm i -D playwright && npx playwright install chromium
  * Exits 1 on any failure, so it can gate a commit.
  */
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 /* This script lives in the skill directory, not in the project being tested, and
    ESM resolves a bare import relative to the importing file — so a plain
@@ -89,6 +94,16 @@ const globals = await page.evaluate(() =>
 );
 if (globals.length) fail.push(`missing globals: ${globals.join(', ')}`);
 
+// The skill's scripts/ sits three levels under ~/.claude, beside the shared scripts/.
+const TEXT_FIT = fileURLToPath(new URL('../../../scripts/text-fit.js', import.meta.url));
+async function textFit() {
+  await page.addScriptTag({ path: TEXT_FIT });
+  return (await page.evaluate(() => window.textFit())).map((f) => f.kind === 'overflow'
+    ? `"${f.text}" spills ${f.by}px out of ${f.where}`
+    : `"${f.text}" crosses "${f.with}" in ${f.where}`);
+}
+
+const textWarnings = new Map();   // finding -> stations it was seen at
 let seen = [];
 let finished = false;
 const shots = [];
@@ -115,6 +130,7 @@ if (!globals.length) {
       const shot = out.replace(/(\.\w+)$/, `-${st.station.replace(/[^\w-]/g, '_')}$1`);
       await page.screenshot({ path: shot });
       shots.push(shot);
+      for (const f of await textFit()) textWarnings.set(f, [...(textWarnings.get(f) || []), st.station]);
     }
     if (st.station) seen.push(st.station);
   }
@@ -134,6 +150,10 @@ const unique = [...new Set(seen)];
 console.log(`stations visited (${unique.length}): ${unique.join(' → ') || '—'}`);
 console.log(`run finished: ${finished}`);
 console.log(`screenshots: ${[...shots, out].join(', ')}`);
+if (textWarnings.size) {
+  console.log(`\ntext that may not fit (${textWarnings.size}) — check each in its screenshot:`);
+  for (const [f, at] of textWarnings) console.log(`  ${f}  [${at.join(', ')}]`);
+}
 
 if (fail.length) {
   console.error(`\nFAIL (${fail.length}):`);
