@@ -29,6 +29,8 @@ target=${1%%\?*} query=""
 size=${2:-1280x1400}
 [[ $size =~ ^[0-9]+x[0-9]+$ ]] || { echo "error: size must be WIDTHxHEIGHT, got $size" >&2; exit 64; }
 [ -f "$target" ] || { echo "error: no such file: $target" >&2; exit 64; }
+# Checked here: a failed read inside the probe's { } below would not stop the script.
+[ -r "$target" ] || { echo "cannot read $target; nothing was checked"; exit 2; }
 [[ ${TEXT_FIT_TIMEOUT:-60} =~ ^[1-9][0-9]*$ ]] ||
   { echo "error: TEXT_FIT_TIMEOUT must be whole seconds, got $TEXT_FIT_TIMEOUT" >&2; exit 64; }
 

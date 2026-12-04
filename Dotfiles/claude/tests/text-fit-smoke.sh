@@ -147,6 +147,10 @@ chmod 555 "$WORK/locked"
 check "a probe that cannot be written is 'nothing checked', and Chrome never starts" \
   "2:cannot" "$(run "$WORK/locked/page.html")"
 chmod 755 "$WORK/locked"
+cp "$WORK/fits.svg" "$WORK/unreadable.svg" && chmod 000 "$WORK/unreadable.svg"
+check "a page that cannot be read is 'nothing checked', never a pass" \
+  "2:cannot" "$(run "$WORK/unreadable.svg")"
+chmod 644 "$WORK/unreadable.svg"
 check "text spilling out of a fixed-width HTML box is found" "1:overflow" "$(run "$WORK/html-cases.html")"
 check "text clipped by overflow:hidden is found" "1:overflow" "$(run "$WORK/clipped.html")"
 check "two labels drawn over each other are found" "1:overlap" "$(run "$WORK/overlap.html")"
