@@ -128,7 +128,9 @@ if (!globals.length) {
       const shot = out.replace(/(\.\w+)$/, `-${st.station.replace(/[^\w-]/g, '_')}$1`);
       await page.screenshot({ path: shot });
       shots.push(shot);
-      for (const f of await textFit()) textWarnings.set(f, [...(textWarnings.get(f) || []), st.station]);
+      // A probe that cannot run is a warning too: it must not take the gate's report with it.
+      const found = await textFit().catch((e) => [`text check could not run: ${e.message}`]);
+      for (const f of found) textWarnings.set(f, [...(textWarnings.get(f) || []), st.station]);
     }
     if (st.station) seen.push(st.station);
   }

@@ -348,6 +348,10 @@ git -C "$WORK/numeric" branch pr7
 pr_ref_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope pr7) 2>&1 >/dev/null || true )"
 git -C "$WORK/numeric" branch -D pr7 >/dev/null
 check "a branch named pr7 is read as the branch, not PR 7" "0" "$(printf '%s' "$pr_ref_err" | grep -c 'gh pr diff' || true)"
+mkdir "$WORK/numeric/pr8"
+pr_path_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope pr8) 2>&1 >/dev/null || true )"
+rmdir "$WORK/numeric/pr8"
+check "a directory named pr8 is read as the path, not PR 8" "0" "$(printf '%s' "$pr_path_err" | grep -c 'gh pr diff' || true)"
 # An ambiguous name resolves to neither ref, so the branch reading is the one that would
 # go unoffered -- `^0` resolves, but to the commit the bare name picks rather than to the
 # branch. The refusal has to carry all three spellings.

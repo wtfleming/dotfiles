@@ -71,10 +71,10 @@ wait above, before reporting it did not look:
 Name only the bots still to wait for, by the `author.login` the reviews show. It returns 0
 once each has reviewed the commit, 1 after ten minutes with the logins still missing in its
 line (after `last answer:` when the final poll failed), and 3, 4 and 64 as above. Report
-only the logins that line names as *did not look*. A bot that says it is rate limited is not waited for or
-re-triggered: report it as *did not look: rate limited* and go on. The same holds for a
-bot that says it skips drafts: on a draft PR that is expected, so report *did not look:
-draft* and do not wait. Human reviewers are not waited for: their review is the
+only the logins that line names as *did not look*. A bot that says it is rate limited is
+not waited for or re-triggered: report it as *did not look: rate limited* and go on. The
+same holds for a bot that says it skips drafts: on a draft PR that is expected, so report
+*did not look: draft* and do not wait. Human reviewers are not waited for: their review is the
 user's to chase.
 
 ## 2. Act on what came back

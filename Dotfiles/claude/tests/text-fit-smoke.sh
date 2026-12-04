@@ -162,6 +162,10 @@ rc=0; out=$(CHROME="$WORK/crash" "$FIT" "$WORK/fits.svg") || rc=$?
 check "a browser that crashes is 'nothing checked', with its exit status and stderr" \
   "2:1:1" "$rc:$(grep -c 'Chrome exited 133' <<<"$out"):$(grep -c 'chrome: it crashed' <<<"$out")"
 check "every 'nothing checked' report ends on that line" "nothing was checked" "$(tail -1 <<<"$out" | grep -o 'nothing was checked$')"
+printf '%s\n' '<!doctype html><html><body><p>stuck</p>' \
+  '<script>addEventListener("load", () => { for (;;) {} })</script></body></html>' > "$WORK/stuck.html"
+check "a page that never yields is 'nothing checked' once the time limit passes" \
+  "2:Chrome" "$(TEXT_FIT_TIMEOUT=3 run "$WORK/stuck.html")"
 check "no probe file is left beside the page" "0" "$(find "$WORK" -name '.text-fit-probe*' | wc -l | tr -d ' ')"
 rc=0; "$FIT" >/dev/null 2>&1 || rc=$?
 check "no argument is a usage error" "64" "$rc"

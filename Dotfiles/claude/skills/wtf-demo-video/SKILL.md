@@ -176,8 +176,8 @@ for s in stills/t*.png; do t=$((10#$(basename "$s" .png | tr -dc 0-9)))
 
 A finding on a frame where text is still moving in or out is expected; one on a
 frame where the beat holds is a defect. A line ending "nothing was checked"
-means it could not run, which is not a pass. Check a standalone SVG asset the same way, with the file in place of
-`index.html`.
+means it could not run, which is not a pass. Check a standalone SVG asset the same way,
+with the file in place of `index.html`.
 
 Read `contact.png`, then the individual stills that look wrong. Whole seconds
 miss transitions, so also render the moments between beats, where things

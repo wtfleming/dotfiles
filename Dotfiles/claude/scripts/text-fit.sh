@@ -10,11 +10,12 @@
 # Exit status (every exit-2 line ends "nothing was checked"):
 #   0  every piece of text fits
 #   1  findings, one per line on stdout
-#   2  the probe could not run -- no Chrome, no report came back, the page's READY rejected,
-#      or a step here failed -- so nothing was checked
+#   2  the probe could not run -- no Chrome, no report came back, Chrome ran past the time
+#      limit, the page's READY rejected, or a step here failed -- so nothing was checked
 #  64  called wrongly, or jq is missing
 #
-# CHROME names the browser binary where it is not found on its own.
+# CHROME names the browser binary where it is not found on its own. TEXT_FIT_TIMEOUT is
+# Chrome's time limit in seconds, 60 unless set.
 
 set -Eeuo pipefail
 # Any step failing unexpectedly is "nothing was checked", never exit 1, which means findings.
@@ -28,6 +29,8 @@ target=${1%%\?*} query=""
 size=${2:-1280x1400}
 [[ $size =~ ^[0-9]+x[0-9]+$ ]] || { echo "error: size must be WIDTHxHEIGHT, got $size" >&2; exit 64; }
 [ -f "$target" ] || { echo "error: no such file: $target" >&2; exit 64; }
+[[ ${TEXT_FIT_TIMEOUT:-60} =~ ^[1-9][0-9]*$ ]] ||
+  { echo "error: TEXT_FIT_TIMEOUT must be whole seconds, got $TEXT_FIT_TIMEOUT" >&2; exit 64; }
 
 chrome=${CHROME:-}
 if [ -z "$chrome" ]; then
@@ -42,8 +45,10 @@ fi
 # The probe sits beside the page so its relative scripts, images and fonts still load.
 dir=$(cd "$(dirname "$target")" && pwd)
 probe="$dir/.text-fit-probe.$$.html"
-err=$(mktemp)
-trap 'rm -f "$probe" "$err"' EXIT
+err=$(mktemp) dom_file=$(mktemp) cpid="" limit=${TEXT_FIT_TIMEOUT:-60}
+# "|| true": a kill of a Chrome that already exited fails, and ERR would cut the cleanup short.
+trap '[ -z "$cpid" ] || kill "$cpid" 2>/dev/null || true; rm -f "$probe" "$err" "$dom_file"' EXIT
+trap 'exit 2' INT TERM   # so an interrupted run still removes the probe from beside the page
 {
   case $target in
     *.svg) echo '<!doctype html><html><body style="margin:0">'
@@ -72,10 +77,21 @@ addEventListener('load', async () => {
 EOF
 } > "$probe" || { echo "cannot write the probe beside the page in $dir; nothing was checked"; exit 2; }
 
-rc=0
-dom=$("$chrome" --headless=new --disable-gpu --no-first-run --hide-scrollbars \
+# --virtual-time-budget bounds virtual time only: a page whose main thread never yields keeps
+# Chrome running for ever, so the wall clock is bounded here. macOS has no timeout(1).
+"$chrome" --headless=new --disable-gpu --no-first-run --hide-scrollbars \
   --window-size="${size/x/,}" --virtual-time-budget=5000 \
-  --dump-dom "file://$probe$query" 2>"$err" || exit $?) || rc=$?   # inner ||: keep Chrome's own status from the ERR trap
+  --dump-dom "file://$probe$query" >"$dom_file" 2>"$err" &
+cpid=$!
+for ((tick = 0; tick < limit * 10; tick++)); do
+  kill -0 "$cpid" 2>/dev/null || break
+  sleep 0.1
+done
+if kill -0 "$cpid" 2>/dev/null; then
+  echo "Chrome did not finish within ${limit}s; nothing was checked"; exit 2   # the EXIT trap kills it
+fi
+rc=0; wait "$cpid" || rc=$?
+dom=$(cat "$dom_file")
 b64=$(printf '%s' "$dom" | sed -n 's:.*<pre id="text-fit-report">\([A-Za-z0-9+/=]*\)</pre>.*:\1:p' | head -1)
 if [ -z "$b64" ]; then
   # Chrome's stderr is noisy, so only its tail, and only here.

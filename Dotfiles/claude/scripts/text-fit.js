@@ -15,7 +15,8 @@
  *
  * Boxes are bounding rectangles, so text inside a circle or a rounded corner is judged by
  * the shape's box, not its curve. Text that is hidden, fully transparent or deliberately
- * truncated (text-overflow: ellipsis, line-clamp) or inside a scroll container is skipped. Canvas text is invisible here.
+ * truncated (text-overflow: ellipsis, line-clamp) or inside a scroll container is skipped.
+ * Canvas text is invisible here.
  */
 (function () {
   const SLACK = 1;   // px of overhang that is antialiasing, not overflow
