@@ -143,7 +143,19 @@ close together, stacked strokes, and a label mask that a later box covers:
 python3 ~/.claude/skills/wtf-show-me/scripts/verify_geometry.py <scratch>/show-me/{topic}.html
 ```
 
-It does not check label gaps or a route behind a box, so look at a render as
+Then measure the text. It reports a label that spills out of the box drawn
+under it, and two labels that cross:
+
+```sh
+~/.claude/scripts/text-fit.sh <scratch>/show-me/{topic}.html
+```
+
+Exit 1 is a finding to fix; exit 2 means it could not run, which is not a pass.
+In SVG a label's box is the smallest shape before it, in the same parent, under its
+start, middle or end, so keep each `<rect>` and its `<text>` together in a `<g>`. A label
+over a bar that runs past the bar's fill is reported too; check that one in the render.
+
+Neither checks label gaps or a route behind a box, so look at a render as
 well:
 
 ```sh

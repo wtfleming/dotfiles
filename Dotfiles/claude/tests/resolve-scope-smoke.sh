@@ -338,6 +338,20 @@ plain_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope 999999) 2>&1 >/d
 check "digits naming nothing local are still a PR" "0" "$(printf '%s' "$plain_err" | grep -c 'both a PR number and' || true)"
 hashed_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope '#1382439') 2>&1 >/dev/null || true )"
 check "and '#N' still bypasses the guard" "0" "$(printf '%s' "$hashed_err" | grep -c 'both a PR number and' || true)"
+# "PR 123" is how a PR is typed in prose. Without this it is read as a subject, exit 2.
+for spelling in 'PR 1382439' 'pr#1382439' 'PR #1382439'; do
+  pr_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope "$spelling") 2>&1 >/dev/null || true )"
+  check "'$spelling' is read as PR 1382439" "1" "$(printf '%s' "$pr_err" | grep -c 'gh pr diff 1382439' || true)"
+done
+# A branch spelled like one keeps its ref reading: only the spaced forms cannot be refs.
+git -C "$WORK/numeric" branch pr7
+pr_ref_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope pr7) 2>&1 >/dev/null || true )"
+git -C "$WORK/numeric" branch -D pr7 >/dev/null
+check "a branch named pr7 is read as the branch, not PR 7" "0" "$(printf '%s' "$pr_ref_err" | grep -c 'gh pr diff' || true)"
+mkdir "$WORK/numeric/pr8"
+pr_path_err="$( (cd "$WORK/numeric" && "$RESOLVE" resolve --scope pr8) 2>&1 >/dev/null || true )"
+rmdir "$WORK/numeric/pr8"
+check "a directory named pr8 is read as the path, not PR 8" "0" "$(printf '%s' "$pr_path_err" | grep -c 'gh pr diff' || true)"
 # An ambiguous name resolves to neither ref, so the branch reading is the one that would
 # go unoffered -- `^0` resolves, but to the commit the bare name picks rather than to the
 # branch. The refusal has to carry all three spellings.

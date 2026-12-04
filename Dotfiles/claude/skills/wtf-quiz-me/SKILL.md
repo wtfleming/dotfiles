@@ -32,8 +32,7 @@ Don't default to the current branch.
 
 **A PR, branch, ref or range in this repo.** Use this case only when the
 argument looks like one: `#123`, `PR 123`, a PR URL, a branch name, a SHA, or
-`a..b`. Rewrite `PR 123`, `PR #123` or `PR#123`, in any case, to `#123`
-first. `#123` is the only form of those the resolver reads as a PR. Then run
+`a..b`. Run
 `~/.claude/scripts/resolve-scope.sh resolve --scope "<argument>"` and read the
 `scope.diff` and `manifest.json` it points to.
 `~/.claude/reference/scope-resolution.md` explains the output. Exit `2`, or

@@ -149,9 +149,11 @@ fi
 
 `scripts/smoke.mjs` loads the page in headless Chromium, fails on any console
 error or page error, steps the vehicle through every station, and writes a
-screenshot at each one plus one of the finished run. **Look at the
-screenshots.** Occlusion, label collisions and plates landing on empty ground
-do not raise errors.
+screenshot at each one plus one of the finished run. At each station it also
+measures the panel and HUD text, and lists any that spills out of its box or
+collides with other text. Canvas labels are invisible to that check. **Look at
+the screenshots**, starting with each station a text warning names. Occlusion,
+canvas label collisions and plates landing on empty ground do not raise errors.
 
 `smoke.mjs` needs Playwright (`npm i -D playwright` in the project). If it is
 not installed, do the same checks by hand with the chrome-devtools MCP tools:

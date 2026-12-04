@@ -353,6 +353,13 @@ scope_shape_of() {
     -*) die "a scope may not begin with '-': $scope" ;;
   esac
 
+  # "PR 123", "PR #123" and "pr#123" are how a PR is typed in prose: read them as #123.
+  # The same string naming a ref or a path keeps that reading, as it always had.
+  if [[ $scope =~ ^[Pp][Rr][[:space:]]*#?([0-9]+)$ ]] && [ ! -e "$scope" ] &&
+    ! git rev-parse --verify --quiet "$scope" >/dev/null 2>&1; then
+    SHAPE="pr"; PR_NUMBER="${BASH_REMATCH[1]}"; return 0
+  fi
+
   case "$scope" in
     */pull/[0-9]*)
       # A URL names a repository as well as a number, and dropping that half is how
