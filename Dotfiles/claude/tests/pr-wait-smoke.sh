@@ -37,6 +37,7 @@ export PATH="$WORK/bin:$PATH" GH_SAYS="$WORK/says" GH_COUNT="$WORK/count"
 
 done_run='{"headRefOid":"abc","statusCheckRollup":[{"__typename":"CheckRun","status":"COMPLETED"},{"__typename":"StatusContext","state":"SUCCESS"}]}'
 running='{"headRefOid":"abc","statusCheckRollup":[{"__typename":"CheckRun","status":"IN_PROGRESS"}]}'
+queued='{"headRefOid":"abc","statusCheckRollup":[{"__typename":"CheckRun","status":"QUEUED"}]}'
 status_pending='{"headRefOid":"abc","statusCheckRollup":[{"__typename":"CheckRun","status":"COMPLETED"},{"__typename":"StatusContext","state":"PENDING"}]}'
 status_expected='{"headRefOid":"abc","statusCheckRollup":[{"__typename":"StatusContext","state":"EXPECTED"}]}'
 no_checks='{"headRefOid":"abc","statusCheckRollup":[]}'
@@ -54,6 +55,8 @@ check "finished checks on the named commit settle, on the second poll running" \
   "0:3:settled" "$(run "$running" "$done_run")"
 check "one settled poll is not enough when the next shows a check still running" \
   "0:4:settled" "$(run "$done_run" "$running" "$done_run")"
+check "a queued check run counts as unfinished, as every check is just after a push" \
+  "0:3:settled" "$(run "$queued" "$done_run")"
 check "a pending commit status counts as unfinished" \
   "0:3:settled" "$(run "$status_pending" "$done_run")"
 check "a commit status that is only expected counts as unfinished" \
