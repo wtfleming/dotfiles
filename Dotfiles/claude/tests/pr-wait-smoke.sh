@@ -43,11 +43,19 @@ status_expected='{"headRefOid":"abc","statusCheckRollup":[{"__typename":"StatusC
 no_checks='{"headRefOid":"abc","statusCheckRollup":[]}'
 other_head='{"headRefOid":"zzz","statusCheckRollup":[{"__typename":"CheckRun","status":"COMPLETED"}]}'
 
-# Run the wait for commit abc against the given answers; print "<exit>:<polls>:<stdout>".
+reviewed_one='{"headRefOid":"abc","reviews":[{"author":{"login":"bot-a"},"commit":{"oid":"abc"}},{"author":{"login":"bot-b"},"commit":{"oid":"old"}}]}'
+reviewed_both='{"headRefOid":"abc","reviews":[{"author":{"login":"bot-a"},"commit":{"oid":"abc"}},{"author":{"login":"bot-b"},"commit":{"oid":"abc"}}]}'
+reviews_other_head='{"headRefOid":"zzz","reviews":[]}'
+attempt1='{"attempt":1}'
+attempt2='{"attempt":2}'
+
+# Run the wait against the given answers; print "<exit>:<polls>:<stdout>". The wait is for
+# the checks on commit abc unless WAIT_ARGS names another.
 run() {
   local rc=0 out
   printf '%s\n' "$@" > "$GH_SAYS"; rm -f "$GH_COUNT"
-  out="$(PR_WAIT_POLL="${PR_WAIT_POLL:-0}" "$WAIT" 84 abc)" || rc=$?
+  # shellcheck disable=SC2086 # WAIT_ARGS is a word list on purpose
+  out="$(PR_WAIT_POLL="${PR_WAIT_POLL:-0}" "$WAIT" ${WAIT_ARGS:-84 abc})" || rc=$?
   echo "$rc:$(cat "$GH_COUNT"):$out"
 }
 
@@ -78,10 +86,20 @@ check "gh failing for a whole grace period ends the wait with gh's own message" 
   "3:1:gh failing: HTTP 401: Bad credentials" "$(PR_WAIT_GRACE=0 run "FAIL HTTP 401: Bad credentials")"
 check "the deadline reports what the last poll saw" \
   "1:1:timed out (last poll: pending)" "$(PR_WAIT_DEADLINE=0 run "$running")"
+check "reviews settle once every named login has reviewed the named commit" \
+  "0:2:settled" "$(WAIT_ARGS="--reviews 84 abc bot-a bot-b" run "$reviewed_one" "$reviewed_both")"
+check "a review of an older commit is not a review of this one" \
+  "1:1:timed out (last poll: pending)" "$(PR_WAIT_DEADLINE=0 WAIT_ARGS="--reviews 84 abc bot-b" run "$reviewed_one")"
+check "a review wait on a head that moved ends as moved" \
+  "4:1:head is not abc" "$(PR_WAIT_GRACE=0 WAIT_ARGS="--reviews 84 abc bot-a" run "$reviews_other_head")"
+check "a rerun settles once the attempt number goes up" \
+  "0:3:settled" "$(WAIT_ARGS="--rerun 9 1" run "$attempt1" "$attempt1" "$attempt2")"
 check "nothing is left in the temp directory" "0" "$(find "$TMPDIR" -type f | wc -l | tr -d ' ')"
 
 rc=0; "$WAIT" 84 >/dev/null 2>&1 || rc=$?
 check "a missing argument is a usage error, not a wait" "64" "$rc"
+rc=0; "$WAIT" --reviews 84 abc >/dev/null 2>&1 || rc=$?
+check "a review wait with no login is a usage error" "64" "$rc"
 
 [ "$failures" -eq 0 ] || { echo "$failures check(s) failed" >&2; exit 1; }
 echo "all checks passed"

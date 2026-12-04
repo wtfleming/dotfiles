@@ -61,8 +61,15 @@ gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,reviews
 *rate limited, did not look* rather than *found nothing* — read its output or its latest
 summary comment before counting it. A bot that did not look is reported as that, never as
 clean. A bot with no check of its own may post after CI settles: where one has reviewed
-this PR before and has nothing on this head yet, poll the reviews for up to ten minutes
-before reporting it did not look. A bot that says it is rate limited is not waited for or
+this PR before and has nothing on this head yet, wait for it, in the background like the
+wait above, before reporting it did not look:
+
+```sh
+~/.claude/scripts/pr-wait.sh --reviews <n> <the commit> <login>...
+```
+
+Name only the bots still to wait for, by the `author.login` the reviews show. It returns 0
+once each has reviewed the commit, 1 after ten minutes, and 3, 4 and 64 as above. A bot that says it is rate limited is not waited for or
 re-triggered: report it as *did not look: rate limited* and go on. The same holds for a
 bot that says it skips drafts: on a draft PR that is expected, so report *did not look:
 draft* and do not wait. Human reviewers are not waited for: their review is the
@@ -89,8 +96,10 @@ than committing somewhere the push cannot carry.
   nothing, re-run it once (`gh run rerun <run id> --failed`) and go back to §1 without
   counting a round; a second failure is **Needs you**. Where §2 does commit a fix, skip
   the rerun: §3's push starts every check again on the new head. A rerun returns before
-  its checks exist, so until `gh run view <run id> --json attempt` shows the attempt
-  number go up, §1 would settle on the old failure: wait for that first.
+  its checks exist, so until the run's attempt number goes up, §1 would settle on the old
+  failure: wait for that first, in the background, with the attempt
+  `gh run view <run id> --json attempt` showed before the rerun:
+  `~/.claude/scripts/pr-wait.sh --rerun <run id> <attempt>`.
 - **Open review threads or review bodies.** Follow
   `~/.claude/skills/wtf-address-review/SKILL.md` steps 1–4. At its step 5, make its
   commits, then push in §3 together with any CI fix, and post after that push the replies
