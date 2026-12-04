@@ -174,6 +174,32 @@ ready once the blocking items are fixed, or not ready.
 `/wtf-design-review` also takes a plan, and asks the narrower question of whether a
 smaller shape exists; this asks whether the document is true and ready to approve.
 
+### Briefing a PR, before the review
+
+`/wtf-pr-brief` prepares a person to review a pull request, especially a very large one.
+It answers what reading the code used to answer first:
+
+- what the change is for, from the PR, its tickets and its commits
+- what it does against what it says: delivered, promised but missing, and changed but
+  never mentioned
+- how it works, drawn as a call tree or file-tree diff
+- what architecture it touches
+- a reading map that sorts the diff into areas and says which lines need a person
+
+```
+/wtf-pr-brief 9123
+/wtf-pr-brief "PR 9123" https://tracker.example/ENG-42
+```
+
+It raises no findings and is not handed to `/wtf-code-review`. A reviewer told the intent
+reviews the story instead of the code, which is why that review starts cold. It runs in
+the main conversation rather than in an agent, because the reader asks follow-up
+questions and the understanding has to be there. Its reading map uses
+`scripts/diff-symbols.sh` to list the declarations the PR changed.
+
+The list of questions comes from Edward Anderson's
+[How I stopped dreading 9000-line PRs](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer).
+
 ### The agents
 
 | Agent | Role |

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Map a diff's changed lines to the named declarations that enclose them, so a review agent
-# can be handed "these functions, classes and consts changed" instead of raw hunks. Nothing
-# calls it yet; todo.org has the plan for wiring it into the reviewer.
+# can be handed "these functions, classes and consts changed" instead of raw hunks.
+# /wtf-pr-brief uses it for a PR's reading map; todo.org has the plan for wiring it into
+# the reviewer.
 #
 # Usage:
 #   diff-symbols.sh [<range>] [-- <path>...]
