@@ -86,9 +86,10 @@ jobs:
       - name: diff-symbols smoke test
         run: Dotfiles/claude/tests/diff-symbols-smoke.sh
 
-      # pr-wait.sh decides when a pushed commit's checks have finished, so its failure
-      # modes are all a wrong ending: settled on the previous commit's results, or a long
-      # wait thrown away by one failed poll. The test drives it with a stand-in gh.
+      # pr-wait.sh decides when a pushed commit's checks, bot reviews or a rerun have
+      # landed, so its failure modes are all a wrong ending: settled on the previous
+      # commit's results, or a long wait thrown away by one failed poll. The test drives
+      # it with a stand-in gh.
       - name: pr-wait smoke test
         run: Dotfiles/claude/tests/pr-wait-smoke.sh
 
