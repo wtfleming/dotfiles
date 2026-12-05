@@ -108,7 +108,9 @@ becomes **Coverage**.
 ## 5. Write the brief
 
 Every claim names a real `path:line` or symbol you read. Do not describe code you have not
-opened. A confident summary is read as checked.
+opened. A confident summary is read as checked. If a sentence would still be true of a
+different PR, it says nothing about this one: replace it with what only this PR does, or
+cut it.
 
 ```markdown
 # Brief: #<n> <title>
@@ -125,11 +127,24 @@ sentences. Where they disagree with each other, say which source says what.
 - **In the diff but not described** — behaviour changed that nothing mentions.
   On a large PR this is where the surprises are, so look hard for it.
 - **Explicitly out of scope** — what the PR or ticket says it leaves for later.
+- **Reported, not shown** — results the diff cannot show: tests run, benchmark numbers,
+  checks on staging, "no behaviour change". Name who reports each one. It is not a
+  delivered claim, and listing it here is not a verdict on it.
 
 ## How it works
 The main path through the change. Draw it as a call tree or a file-tree diff where it has
 a shape. Read `~/.claude/skills/wtf-show-me/SKILL.md` for the forms, and draw for a
 terminal. Prose where it has none.
+
+Where the change alters behaviour, follow one example input through the changed path,
+before and after, with a `path:line` at each step:
+
+    PATCH /orders/42 {qty: 0}
+      before: orders.ts:88 → db.update → 200, qty saved as 0
+      after:  orders.ts:88 → validateQty (validate.ts:14) → 422, nothing written
+
+Say that the input is an example you chose. Every step is code you read; this command
+runs nothing.
 
 ## Architecture touched
 New or changed modules, public interfaces, endpoints, schemas and migrations, config,
@@ -146,6 +161,10 @@ Then a reading order of the five to ten places that carry the change, each a `pa
 with one line on what to look at there. Name where the risk concentrates: data written or
 deleted, auth, money, concurrency, migrations, and anything irreversible. Name it as a
 place to look, not as a defect.
+
+Ahead of that order, under **Read first**, list up to three places outside the diff that
+the change depends on and a reviewer must understand to judge it, each a `path:line` with
+one line on why. Leave it out when the diff stands on its own.
 
 ## Questions for the author
 What the code and the documents together leave open. Leave out what reading would answer.

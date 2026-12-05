@@ -1,0 +1,41 @@
+Rules in commands/ and skills/ credited to LICENSE-philosopher are adapted from
+frypan05/philosopher-OKF (https://github.com/frypan05/philosopher-OKF) at cdc752b.
+
+Changes made: nothing is copied verbatim. Its sentence tests, its rule that a paper's
+results are author-reported, and the prerequisite and contrast nodes of its concept
+map were reworded and re-aimed at briefing pull requests, rewriting prose and quizzing.
+The rules drawn on are the portability test (wtf-humanize-text and wtf-pr-brief), the
+worked trace with real values and "Reported, not shown" (wtf-pr-brief), the "needs
+first" nodes (wtf-pr-brief's Read first, and wtf-quiz-me's step down to an assumed
+idea), and the "contrasts-with" nodes (wtf-quiz-me's tell-apart questions).
+
+The heading test, the leftover citation markers and the colon run-up added to
+wtf-humanize-text are ideas that philosopher-OKF condensed from
+realrossmanngroup/no_ai_slop_writing_rules, which carries no licence. They are
+restated here in this repository's own words, and none of that repository's text is
+used.
+
+================================================================================
+frypan05/philosopher-OKF
+================================================================================
+MIT License
+
+Copyright (c) 2026 Daksh Sharma
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
