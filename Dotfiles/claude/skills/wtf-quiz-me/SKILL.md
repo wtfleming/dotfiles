@@ -152,3 +152,6 @@ When the user stops, or you run out of threads, give a short summary:
   question assumed, name that as the gap.
 
 Nothing gets written to disk. The quiz happens in the conversation and ends there.
+
+The step down to an assumed idea and the tell-apart questions are adapted from
+philosopher-OKF's concept map (MIT, see `~/.claude/reference/LICENSE-philosopher`).

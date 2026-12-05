@@ -192,3 +192,6 @@ slang and in-jokes, a first-person choice, a real aside or self-correction.
 Adapted from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT),
 whose Pass 1 catalogue comes from [blader/humanizer](https://github.com/blader/humanizer)
 (MIT). Both notices are in `LICENSE`.
+The different-subject test is adapted from philosopher-OKF (MIT, see
+`~/.claude/reference/LICENSE-philosopher`), as are the ideas behind the colon run-up in §4,
+the heading test in §20 and the citation markers in §22, written here in this repo's words.

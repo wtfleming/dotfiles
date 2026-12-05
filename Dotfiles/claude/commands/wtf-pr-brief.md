@@ -185,3 +185,7 @@ here:
 - Questions in this conversation, about any part of it.
 
 Post nothing to GitHub. The brief is for the reader.
+
+The different-PR test, the before/after trace, "Reported, not shown" and "Read first"
+are adapted from philosopher-OKF's sentence tests, paper-reading rules and concept map
+(MIT, see `~/.claude/reference/LICENSE-philosopher`).
