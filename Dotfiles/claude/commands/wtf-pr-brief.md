@@ -108,9 +108,10 @@ becomes **Coverage**.
 ## 5. Write the brief
 
 Every claim names a real `path:line` or symbol you read. Do not describe code you have not
-opened. A confident summary is read as checked. If a sentence would still be true of a
-different PR, it says nothing about this one: replace it with what only this PR does, or
-cut it.
+opened. A confident summary is read as checked. If a sentence about what the PR is or
+does would still be true of a different PR, it says nothing about this one: replace it with
+what only this PR does, or cut it. A reported result under **Reported, not shown** stays
+however common it is.
 
 ```markdown
 # Brief: #<n> <title>
