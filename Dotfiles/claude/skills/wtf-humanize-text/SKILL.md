@@ -25,7 +25,8 @@ first pass. Keep what it says. Do not make anything up.
 Two rules guide every edit:
 
 - **Every sentence you keep must add something** the reader does not already have. To
-  test one, put a different subject in it. If it still reads as true, it adds nothing.
+  find one that may not, put a different subject in it. If it still reads as true, check
+  what it gives the reader. Cut it only if it states no fact the text needs.
 - **A tell counts in proportion to how rarely a careful writer makes it on purpose.**
   §1 to §5 justify an edit on one sighting. *Weak alone* means act only when other tells
   are near it.
