@@ -77,8 +77,8 @@ doubts, humour and asides. Reference and technical text stays neutral. Plain is 
 | 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a UI label), which stays (§19) | Remove it. Start with the point. Where a label says something, keep that in the sentence: "The fix: restart the service" becomes "Restarting the service fixes it." |
 | 5 | Arguing with no one | To be clear, I'm not saying, You might think | Remove the defence unless someone in the context raised the objection. |
 
-In this example, the surrounding source already says that the tool caches each step and
-that a rebuild after a small change takes seconds. The rewrite only moves those facts into
+In this example, the surrounding source already says that the tool caches each step, which
+makes a rebuild after a small change take seconds. The rewrite only moves that fact into
 the sentence.
 
 > It's not just a faster build tool, it's a new way to think about your pipeline.
