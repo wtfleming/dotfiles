@@ -77,6 +77,9 @@ cover. Give each thread three levels:
 3. **Depth.** Edge cases, trade-offs, failure modes, what would break if it
    changed, and why this design won over the obvious alternative.
 
+Note what each thread assumes the user already knows. A miss often traces back
+to one of those, not to the thread itself.
+
 **Only ask what you can grade.** Every fact in the key must come from something
 you read in this session or something you are certain of. If you are not sure
 of an answer, drop the question. A wrong answer key is worse than a missing
@@ -99,10 +102,11 @@ change. Then ask the first question.
   - a partial answer: say which part was right, then ask a follow-up about the
     part that was missing
   - a wrong answer or "don't know": give the answer in two or three sentences,
-    citing `file:line`, the PR section or the source it came from. Then move to
-    an easier question or a different thread. Come back to the same idea later
-    with a question phrased differently. That retrieval practice is what
-    rebuilds it.
+    citing `file:line`, the PR section or the source it came from. If the miss
+    shows a gap in something the question assumed, ask about that next.
+    Otherwise move to an easier question or a different thread. Come back to
+    the same idea later with a question phrased differently. That retrieval
+    practice is what rebuilds it.
   - two misses in a row on one thread: move on to a new thread instead of
     pushing harder on that one
 - **Ask what someone would need to know to review, debug or change the code.**
@@ -114,6 +118,8 @@ change. Then ask the first question.
     their way around
   - *spot it*: show a short snippet with one thing changed or broken, and ask
     what is wrong
+  - *tell apart*: "how does X differ from Y", where Y is something people
+    often confuse with X
 - **Multiple choice suits recall topics** like drivers, frequencies or
   procedures. Use AskUserQuestion with plausible wrong options. Don't put
   anything in an option's description that gives the answer away, and never
@@ -142,6 +148,7 @@ When the user stops, or you run out of threads, give a short summary:
 - **Solid**: what they clearly know
 - **Shaky**: what they got partly right
 - **Gaps**: what they missed, each with a pointer to read next (`file:line`, the
-  PR section, or a source URL)
+  PR section, or a source URL). Where a gap traced back to something a
+  question assumed, name that as the gap.
 
 Nothing gets written to disk. The quiz happens in the conversation and ends there.
