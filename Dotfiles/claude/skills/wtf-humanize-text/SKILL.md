@@ -74,7 +74,7 @@ doubts, humour and asides. Reference and technical text stays neutral. Plain is 
 | 1 | Not X but Y | not just X, but Y; it's not X, it's Y; "This doesn't mean X. It means Y." | State the point. Keep a contrast only if the reader really believes X. |
 | 2 | One-line closers, fragments | "That's the real win."; "No setup. No config." | Cut a closer that repeats. Merge fragments into one claim. |
 | 3 | Sayings that sound deep | at its core, the real question is, X is the Y of Z | Replace with the specific claim. |
-| 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a field name), which stays (§19) | Remove it. Start with the point. |
+| 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a UI label), which stays (§19) | Remove it. Start with the point. |
 | 5 | Arguing with no one | To be clear, I'm not saying, You might think | Remove the defence unless someone in the context raised the objection. |
 
 > It's not just a faster build tool, it's a new way to think about your pipeline.
@@ -193,6 +193,9 @@ slang and in-jokes, a first-person choice, a real aside or self-correction.
 Adapted from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT),
 whose Pass 1 catalogue comes from [blader/humanizer](https://github.com/blader/humanizer)
 (MIT). Both notices are in `LICENSE`.
+
 The different-subject test is adapted from philosopher-OKF (MIT, see
-`~/.claude/reference/LICENSE-philosopher`), as are the ideas behind the colon run-up in §4,
-the heading test in §20 and the citation markers in §22, written here in this repo's words.
+`~/.claude/reference/LICENSE-philosopher`). The colon run-up in §4, the heading test in §20
+and the citation markers in §22 are ideas philosopher-OKF condensed from
+realrossmanngroup/no_ai_slop_writing_rules, which has no licence. They are restated here in
+this repo's words.
