@@ -108,7 +108,9 @@ change. Then ask the first question.
     the same idea later with a question phrased differently. That retrieval
     practice is what rebuilds it.
   - two misses in a row on one thread: move on to a new thread instead of
-    pushing harder on that one
+    pushing harder on that one. A question about an assumed idea counts as part
+    of the thread it came from. When the second miss shows such a gap, move on
+    anyway and keep the gap for **Gaps**.
 - **Ask what someone would need to know to review, debug or change the code.**
   Don't ask trivia they could look up in two seconds, like line numbers,
   exact variable names or argument order. Useful kinds of question:
