@@ -180,11 +180,13 @@ smaller shape exists; this asks whether the document is true and ready to approv
 It answers what reading the code used to answer first:
 
 - what the change is for, from the PR, its tickets and its commits
-- what it does against what it says: delivered, promised but missing, and changed but
-  never mentioned
-- how it works, drawn as a call tree or file-tree diff
+- what it does against what it says: delivered, promised but missing, changed but
+  never mentioned, and results the author reports that the diff cannot show
+- how it works, drawn as a call tree or file-tree diff, with one example input traced
+  before and after where behaviour changes
 - what architecture it touches
-- a reading map that sorts the diff into areas and says which lines need a person
+- a reading map that sorts the diff into areas, says which lines need a person, and
+  names the code outside the diff to read first
 
 ```
 /wtf-pr-brief 9123
@@ -685,6 +687,11 @@ Rules credited to `reference/LICENSE-bughunter` are adapted from
 [elementalsouls/Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)
 (MIT code, CC BY 4.0 content): its false-positive discipline, re-aimed from bug-bounty
 findings at verifying, investigating and reviewing code.
+
+Rules credited to `reference/LICENSE-philosopher` are adapted from
+[frypan05/philosopher-OKF](https://github.com/frypan05/philosopher-OKF) (MIT): its
+sentence tests and concept-map nodes, re-aimed at briefing PRs, rewriting prose and
+quizzing.
 
 ## Answering the review
 

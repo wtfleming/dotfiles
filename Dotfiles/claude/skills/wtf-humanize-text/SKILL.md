@@ -24,7 +24,9 @@ first pass. Keep what it says. Do not make anything up.
 
 Two rules guide every edit:
 
-- **Every sentence you keep must add something** the reader does not already have.
+- **Every sentence you keep must add something** the reader does not already have. To
+  find one that may not, put a different subject in it. If it still reads as true, check
+  what it gives the reader. Cut it only if it states no fact the text needs.
 - **A tell counts in proportion to how rarely a careful writer makes it on purpose.**
   §1 to §5 justify an edit on one sighting. *Weak alone* means act only when other tells
   are near it.
@@ -72,7 +74,7 @@ doubts, humour and asides. Reference and technical text stays neutral. Plain is 
 | 1 | Not X but Y | not just X, but Y; it's not X, it's Y; "This doesn't mean X. It means Y." | State the point. Keep a contrast only if the reader really believes X. |
 | 2 | One-line closers, fragments | "That's the real win."; "No setup. No config." | Cut a closer that repeats. Merge fragments into one claim. |
 | 3 | Sayings that sound deep | at its core, the real question is, X is the Y of Z | Replace with the specific claim. |
-| 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing | Remove it. Start with the point. |
+| 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a UI label), which stays (§19) | Remove it. Start with the point. Where a label says something, keep that in the sentence: "The fix: restart the service" becomes "Restarting the service fixes it." |
 | 5 | Arguing with no one | To be clear, I'm not saying, You might think | Remove the defence unless someone in the context raised the objection. |
 
 > It's not just a faster build tool, it's a new way to think about your pipeline.
@@ -111,14 +113,14 @@ The fact underneath is usually sound. Keep it and remove the dressing.
 | § | Tell | Watch for | Fix |
 |---|---|---|---|
 | 19 | Bold as decoration | a bold label and colon on every list item | Remove the bold, or turn the list into prose if the labels add nothing. Keep bold for warnings, severities and UI labels. |
-| 20 | Decorative headings | Title Case, emoji, arrows, a heading written for effect | Sentence case. Name what the section holds. |
+| 20 | Decorative headings | Title Case, emoji, arrows, a heading written for effect. Test: drop a leading "The"; a dramatic pair left over ("Hidden Trap") is this tell | Sentence case. Name what the section holds, like an entry in a manual's index. |
 | 21 | Curly quotes *(weak alone)* | “...” in Markdown or code | Use straight quotes. |
 
 ### E. Leftovers from the chat and the draft (remove outright)
 
 | § | Tell | Watch for | Fix |
 |---|---|---|---|
-| 22 | Chatbot residue | Great question!, I hope this helps, Let me know, Would you like... | Remove the wrapper. Keep the content. |
+| 22 | Chatbot residue | Great question!, I hope this helps, Let me know, Would you like...; citation markers left in pasted text (`oaicite`, `contentReference`, `turn0search0`) | Remove the wrapper. Keep the content. |
 | 23 | Knowledge-limit guesses | as of my last update, details are limited | Say what the source does not show, or cut it. |
 | 24 | Heading repeated in the first line | "## Security" then "Security is important." | Remove that line. |
 | 25 | Text about the document | "was added to replace", "the table below compares" | Write about the subject, not the document. |
@@ -191,3 +193,9 @@ slang and in-jokes, a first-person choice, a real aside or self-correction.
 Adapted from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT),
 whose Pass 1 catalogue comes from [blader/humanizer](https://github.com/blader/humanizer)
 (MIT). Both notices are in `LICENSE`.
+
+The different-subject test is adapted from philosopher-OKF (MIT, see
+`~/.claude/reference/LICENSE-philosopher`). The colon run-up in §4, the heading test in §20
+and the citation markers in §22 are ideas philosopher-OKF condensed from
+realrossmanngroup/no_ai_slop_writing_rules, which has no licence. They are restated here in
+this repo's words.
