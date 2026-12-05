@@ -77,6 +77,10 @@ doubts, humour and asides. Reference and technical text stays neutral. Plain is 
 | 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a UI label), which stays (§19) | Remove it. Start with the point. Where a label says something, keep that in the sentence: "The fix: restart the service" becomes "Restarting the service fixes it." |
 | 5 | Arguing with no one | To be clear, I'm not saying, You might think | Remove the defence unless someone in the context raised the objection. |
 
+In this example, the surrounding source already says that the tool caches each step and
+that a rebuild after a small change takes seconds. The rewrite only moves those facts into
+the sentence.
+
 > It's not just a faster build tool, it's a new way to think about your pipeline.
 > → The build tool caches each step, so a rebuild after a small change takes seconds.
 
@@ -104,6 +108,9 @@ The fact underneath is usually sound. Keep it and remove the dressing.
 | 16 | Sales language | groundbreaking, stunning, world-class | Say what the thing is and does. |
 | 17 | Borrowed authority | experts argue, industry reports | Name who said what, or cut it. Never invent a source. |
 | 18 | Avoiding is, are, has | serves as, stands as, boasts, features | Use *is*, *are*, *has*. |
+
+Here the release notes already list the new CLI and the end of Node 16 support. Without
+them, the rewrite is "Version 2.0 is out." with no new claim.
 
 > Version 2.0 marks a pivotal moment, reflecting a broader shift toward developer-first tooling.
 > → Version 2.0 adds a CLI and drops support for Node 16.
