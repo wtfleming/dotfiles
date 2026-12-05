@@ -74,7 +74,7 @@ doubts, humour and asides. Reference and technical text stays neutral. Plain is 
 | 1 | Not X but Y | not just X, but Y; it's not X, it's Y; "This doesn't mean X. It means Y." | State the point. Keep a contrast only if the reader really believes X. |
 | 2 | One-line closers, fragments | "That's the real win."; "No setup. No config." | Cut a closer that repeats. Merge fragments into one claim. |
 | 3 | Sayings that sound deep | at its core, the real question is, X is the Y of Z | Replace with the specific claim. |
-| 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a UI label), which stays (§19) | Remove it. Start with the point. |
+| 4 | Staged run-up | Let's dive in, here's what you need to know, Here's the thing; a short label and a colon before the point ("The fix: ...", "Here's the catch: ..."), but not a label that carries meaning ("Risk:", "Warning:", a severity or a UI label), which stays (§19) | Remove it. Start with the point. Where a label says something, keep that in the sentence: "The fix: restart the service" becomes "Restarting the service fixes it." |
 | 5 | Arguing with no one | To be clear, I'm not saying, You might think | Remove the defence unless someone in the context raised the objection. |
 
 > It's not just a faster build tool, it's a new way to think about your pipeline.
