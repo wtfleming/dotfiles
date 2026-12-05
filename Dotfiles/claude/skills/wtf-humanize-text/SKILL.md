@@ -110,7 +110,7 @@ The fact underneath is usually sound. Keep it and remove the dressing.
 | 18 | Avoiding is, are, has | serves as, stands as, boasts, features | Use *is*, *are*, *has*. |
 
 Here the release notes already list the new CLI and the end of Node 16 support. Without
-them, the rewrite is "Version 2.0 is out." with no new claim.
+them, the sentence holds no fact to keep, so cut it.
 
 > Version 2.0 marks a pivotal moment, reflecting a broader shift toward developer-first tooling.
 > → Version 2.0 adds a CLI and drops support for Node 16.
