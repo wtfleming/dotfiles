@@ -24,8 +24,8 @@ not:
 - a Pre-existing finding posts as `**Warning (pre-existing):** …`
 - **(earlier on this branch)** stays on the finding: it is work to do before the
   merge, not a ticket
-- a promoted finding posts as the Warning the review settled on, marked
-  **(promoted from Suggestion)**
+- a promoted finding posts as a plain `**Warning:**`, with no promotion
+  marker: the author needs the tier the review settled on, not how it got there
 
 Do not re-rank on the way out. The tier posted is the tier the review gave,
 including any you would have scored differently.
