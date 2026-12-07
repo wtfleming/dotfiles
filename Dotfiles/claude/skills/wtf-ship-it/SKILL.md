@@ -123,6 +123,10 @@ still meets every acceptance criterion; record the ones declined and why.
 
 ## 2. Build
 
+Before building anything a user sees — markup, styles, or a string on screen — read
+`~/.claude/reference/ui-slop-patterns.md`. `spec.md` is written for the builder: its words
+about how or where the code runs stay off the screen unless a criterion asks for them.
+
 Implement against the spec and the repo's `CLAUDE.md`, add the tests the change calls for,
 and run the suite and linter until both pass. A failure the base also has is not this
 branch's: note it in the ledger for §5's comment and go on. One of the branch's own that

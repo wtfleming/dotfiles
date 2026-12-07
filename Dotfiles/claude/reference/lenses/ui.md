@@ -15,3 +15,11 @@ Read the interface from its code; do not render it.
 
 It is an assertion about code outside the diff: search first, and name the
 existing component or token by `file:line`.
+
+## Slop
+
+Read `~/.claude/reference/ui-slop-patterns.md` and check what the change
+introduces against it. Quote the string or name the class or style, by
+`file:line`. A match the project already uses elsewhere is its idiom: search
+before reporting one. Its first section can be a Warning where the interface
+tells the user something false; its second section is a Suggestion at most.

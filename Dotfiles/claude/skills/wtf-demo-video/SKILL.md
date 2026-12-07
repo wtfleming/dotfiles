@@ -110,8 +110,8 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
   style beats describing one. With a video reference,
   pull a frame per second with `ffmpeg -i ref.mp4 -vf fps=1 refs/%03d.png` and
   describe its pacing before writing code. With no reference, the project's own
-  look is the reference. Don't fall back to the default gradient. The
-  `frontend-design` skill helps here.
+  look is the reference. Don't fall back to the default gradient:
+  `~/.claude/reference/ui-slop-patterns.md` lists the generated look to avoid.
 
 ## 3. Write the beat sheet before any code
 
