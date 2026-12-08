@@ -81,6 +81,26 @@ does not earn one. Say the count in the review body so the author can ask —
 `Also raised, not posted as individually actionable: 4 findings, in the
 terminal report` — and omit the line when nothing was withheld.
 
+**On someone else's PR, a finding that does not hold up is not posted.** When
+the PR's author (`gh pr view <n> --json author`) is not the user (`gh api user
+--jq .login`), verify every finding bound for the PR before posting it,
+Suggestions and Pre-existing included. On the user's own PR, skip this: whoever
+fixes a finding checks it then. Verify in this session rather than with an
+agent. Read the code at the anchor on `scope_head`. Then confirm that the
+finding's trigger can occur and that it produces the consequence the finding
+claims. Where a probe or a test settles that cheaply, run it.
+
+- **Confirmed** — post it, at the tier the review gave.
+- **Refuted** — the trigger cannot occur, the code already handles it, or the
+  claim misreads the code. Do not post it.
+- **Unsettled** — it cannot be confirmed without a fact outside the checkout.
+  Do not post it.
+
+Before posting, list the refuted and unsettled findings in the terminal, each
+with what refuted it or what is missing, so the user can post one anyway. Count
+the dropped findings in the review-body line: `…and 2 dropped as not holding up
+on verification`. That line is public, so it gives only the count.
+
 **A finding whose premise the PR body already answers is a question.** Read the
 body before posting (`gh pr view <n> --json body`). Where the author documented
 the cost, marked something out of scope or recorded the trade-off, post the
@@ -119,7 +139,7 @@ to anchor on.
 
 When posting, say how many findings went inline, how many fell back to the body
 for want of an anchor, how many were withheld, how many were dropped as already
-answered, and how many were folded into
+answered or as not holding up on verification, and how many were folded into
 another's comment — so every finding in the report is counted once.
 
 If the user asks for a different shape — everything in one comment, or
