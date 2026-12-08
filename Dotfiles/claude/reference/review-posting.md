@@ -32,14 +32,13 @@ including any you would have scored differently.
 
 ## The block for the agent that fixes it
 
-Every finding that posts on its own (inline, or in the body for want of an
-anchor) ends with a collapsed block for whoever hands it to an agent. The
-paragraph above it is written for a person and leaves things out. The block
-leaves nothing out, so that an agent with only this comment and the checkout can
-confirm the defect, fix it and prove the fix. Grouped Suggestions get none. A
-comment that folds two findings into one (see **One failure mode is one
-comment** below) carries one block, with a Defect, Fix and Done when for each
-finding, each led by its tier.
+Every posted finding (inline, or in the body for want of an anchor) ends with a
+collapsed block for whoever hands it to an agent. The paragraph above it is
+written for a person and leaves things out. The block leaves nothing out, so
+that an agent with only this comment and the checkout can confirm the defect,
+fix it and prove the fix. A comment that folds two findings into one (see **One
+failure mode is one comment** below) carries one block, with a Defect, Fix and
+Done when for each finding, each led by its tier.
 
 ````markdown
 <details><summary>For an agent fixing this</summary>
@@ -104,12 +103,8 @@ Post one PR review, not one API call per comment (`POST
 .../pulls/{number}/reviews` with a `comments` array, or the `gh` equivalent), so
 the findings land together.
 
-- **Critical, Warning and Pre-existing findings go inline**, one comment each,
-  anchored at `file:line`.
-- **Suggestions go in the review body**, as one grouped block under a
-  `Suggestions` heading, one line each with the `file:line` and the finding
-  written for a person, like the inline ones. They are the most numerous tier,
-  and an inline thread is the most expensive shape a finding has.
+Every finding goes inline, one comment each, anchored at `file:line`, whatever
+its tier.
 
 GitHub rejects a comment on a line the diff does not touch, so check each
 anchor against the diff's hunks before posting. On a PR scope the hunks are
@@ -117,15 +112,15 @@ already in hand: `scope.diff` is `gh pr diff`. Anchor with `path`, `line` and
 `side: RIGHT` — not the deprecated `position` — and set the review's `commit_id`
 to the manifest's `scope_head`, the head the findings were read from.
 
-A finding bound for inline goes in the review body instead, grouped under
-Critical / Warning / Pre-existing headings, where its line falls outside every
+A finding goes in the review body instead, grouped under Critical / Warning /
+Suggestion / Pre-existing headings, where its line falls outside every
 hunk or its file is one the change deleted — a deleted line has no `RIGHT` side
 to anchor on.
 
 When posting, say how many findings went inline, how many fell back to the body
-for want of an anchor, how many Suggestions are in the body block, how many were
-withheld, how many were dropped as already answered, and how many were folded
-into another's comment — so every finding in the report is counted once.
+for want of an anchor, how many were withheld, how many were dropped as already
+answered, and how many were folded into
+another's comment — so every finding in the report is counted once.
 
 If the user asks for a different shape — everything in one comment, or
-everything inline — do that instead.
+Suggestions grouped in the body — do that instead.
