@@ -156,10 +156,10 @@ Suggestion / Pre-existing headings, where its line falls outside every
 hunk or its file is one the change deleted — a deleted line has no `RIGHT` side
 to anchor on.
 
-When posting, say how many findings went inline, how many fell back to the body
-for want of an anchor, how many were withheld, how many were dropped as already
-answered, refuted or unsettled on verification, and how many were folded into
-another's comment — so every finding in the report is counted once.
+When posting, say how many findings went inline, how many went in the body for
+want of an anchor or because the user asked for that shape, how many were
+withheld, how many were dropped as already answered, refuted or unsettled on
+verification, and how many were folded into another's comment — so every finding in the report is counted once.
 
 If the user asks for a different shape — everything in one comment, or
 Suggestions grouped in the body — do that instead.
