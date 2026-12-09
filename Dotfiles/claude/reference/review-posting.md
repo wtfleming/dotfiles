@@ -70,6 +70,10 @@ return true, fails before the fix and passes after it.
   Omit a line rather than guess at it.
 - **Done when** is a test that fails first wherever the repo has tests, or else
   the command whose output shows the fix.
+- A finding that describes no failure, such as a Suggestion to merge duplicated
+  logic, has no defect to reproduce. Its **Defect** line states the current
+  condition and what it costs. Its **Done when** names what shows the change
+  made: the condition is gone and the existing tests still pass.
 - A fence keeps it copyable whole. Repeat the location in it, because it is
   read out of the thread it was posted on.
 
@@ -98,18 +102,19 @@ Suggestions and Pre-existing included. On the user's own PR, skip this: whoever
 fixes a finding checks it then. Verify in this session rather than with an
 agent. Read the code at the anchor on `scope_head`, or in `scope.diff` for a
 file the change deleted. Then confirm that the finding's trigger can occur and
-that it produces the consequence the finding claims. Output the review already
+that it produces the consequence the finding claims. For a finding that
+describes no failure, confirm instead that the condition it names is there and
+that the change would buy what it claims. Output the review already
 captured, such as a test failure or lint error quoted in its report, confirms
 what it shows, not the cause the finding gives it: confirm that by reading. Do
 not run anything new, including the PR's tests, scripts or build: they are the
 author's code, and this session holds the user's credentials.
 
 - **Confirmed** — post it, at the tier the review gave.
-- **Refuted** — the trigger cannot occur, the code already handles it, or the
-  claim misreads the code. Do not post it.
+- **Refuted** — the trigger or condition is not there, the code already
+  handles it, or the claim misreads the code. Do not post it.
 - **Unsettled** — reading the checkout, with the review's captured output to
-  go on, cannot confirm the trigger and the consequence the finding claims. Do
-  not post it.
+  go on, cannot confirm what the finding claims. Do not post it.
 
 Before posting, list the refuted and unsettled findings in the terminal, each
 with what refuted it or what is missing, so the user can post one anyway. Count
