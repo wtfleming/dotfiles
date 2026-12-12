@@ -73,7 +73,7 @@ async function cutOut(page, { selector, cutout: margin }, file, emptyFile) {
   if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) throw new Error(`${selector} does not fit in the ${width}x${height} viewport`);
   const clip = { x, y, width: right - x, height: bottom - y };
   // Descendants the page hides itself stay hidden: only the element is forced visible.
-  const alone = await page.addStyleTag({ content: 'html,body{background:none!important}body::before,body::after,body *:not([data-cutout],[data-cutout] *){visibility:hidden!important}[data-cutout]{visibility:visible!important}[data-cutout]::backdrop{background:none!important;backdrop-filter:none!important}' });
+  const alone = await page.addStyleTag({ content: 'html,body{background:none!important}body,body::before,body::after,body *:not([data-cutout],[data-cutout] *){visibility:hidden!important}[data-cutout]{visibility:visible!important}[data-cutout]::backdrop{background:none!important;backdrop-filter:none!important}' });
   await page.screenshot({ path: file, animations: 'disabled', clip, omitBackground: true });
   await alone.evaluate((e) => e.remove());
   await page.addStyleTag({ content: '[data-cutout]{opacity:0!important}' });

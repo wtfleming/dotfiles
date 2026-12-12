@@ -118,15 +118,21 @@ const readText = () => {
     while (!top.contains(b)) top = top.parentElement;
     const under = (n) => { while (n.parentNode !== top) n = n.parentNode; return n; };
     const p = under(a), q = under(b);
-    if (p.nodeType !== 1 || q.nodeType !== 1 || p.offsetParent !== q.offsetParent) return false;
+    if (p.nodeType !== 1 || q.nodeType !== 1) return false;
     const em = parseFloat(getComputedStyle(q).fontSize);
-    return q.offsetLeft - p.offsetLeft - p.offsetWidth > 0.15 * em || Math.abs(q.offsetTop - p.offsetTop) > 0.8 * em;
+    // SVG has no layout offsets.
+    const at = (e) => { if (e.offsetWidth != null) return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth }; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; };
+    const P = at(p), Q = at(q);
+    return Q.x - P.x - P.w > 0.15 * em || Math.abs(Q.y - P.y) > 0.8 * em;
   };
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const CARET = /^\s*[|_▌█]\s*$/;
   let space = false;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n.nodeType === 1) { space ||= n.tagName === 'BR'; continue; }
     if (n.parentElement.closest('script,style')) continue;
     if (!n.textContent.trim()) { space = true; continue; }
+    if (CARET.test(n.textContent)) continue; // it blinks, and nobody reads it
     // A title split into a span per word or letter is still one line to read.
     let block = n.parentElement;
     while (getComputedStyle(block).display.startsWith('inline') && block.parentElement) block = block.parentElement;
@@ -159,7 +165,8 @@ const readText = () => {
     space = false;
   }
   const out = [...blocks].map(([el, nodes]) => {
-    const raw = nodes.map((b) => b.text).join('\n'), path = pathOf(el);
+    nodes.at(-1).text = nodes.at(-1).text.replace(/\s*[|_▌█]?\s*$/, ''); // a caret typed into the text itself
+    const raw = nodes.map((b) => (b.gap ? ' ' : '') + b.text).join('').replace(/\s+/g, ' ').trim(), path = pathOf(el);
     // A film may rebuild its elements on every seek, so a new one takes over from the one it replaced.
     const gone = (k) => !k.el.isConnected;
     let k = known.find((k) => k.el === el) ?? known.find((k) => gone(k) && k.raw === raw) ?? known.find((k) => gone(k) && k.path === path);
@@ -258,7 +265,7 @@ try {
       const now = await pages[0].evaluate(readText);
       terminals = Math.max(terminals, now.terminals);
       for (const b of now.blocks) {
-        const key = `${b.id} ${b.raw}`;
+        const key = `${b.id} ${b.nodes.length} ${b.raw}`;
         if (!shown.has(key)) shown.set(key, { id: b.id, samples: [] });
         shown.get(key).samples.push({ nodes: b.nodes, i });
       }
@@ -270,21 +277,26 @@ try {
       const on = samples.filter((s) => live.some((k) => s.nodes[k].opacity > 0.05));
       if (!on.length) continue;
       const text = live.map((k) => (samples[0].nodes[k].gap ? ' ' : '') + samples[0].nodes[k].text).join('').replace(/\s+/g, ' ').trim();
-      let run = 0, best = 0, from = on[0].i;
+      const spells = []; // the stretches it is on screen for, as [first, last] samples
+      let start = null, best = 0, from = on[0].i;
       on.forEach((s, n) => {
-        const before = on[n - 1];
+        const next = n > 0 && on[n - 1].i === s.i - 1;
+        if (next) spells.at(-1)[1] = s.i; else spells.push([s.i, s.i]);
         const readable = live.every((k) => s.nodes[k].inside && s.nodes[k].opacity >= peak[k] - 0.02);
-        const still = run && before.i === s.i - 1 && live.every((k) => Math.abs(s.nodes[k].x - before.nodes[k].x) < 1 && Math.abs(s.nodes[k].y - before.nodes[k].y) < 1);
-        run = readable ? (still ? run + 1 : 1) : 0;
-        if (run > best) { best = run; from = s.i - run + 1; }
+        // Measured from where the hold began, so a slow drift does not pass as still.
+        const still = start && next && live.every((k) => Math.abs(s.nodes[k].x - start.nodes[k].x) < 1 && Math.abs(s.nodes[k].y - start.nodes[k].y) < 1);
+        start = readable ? (still ? start : s) : null;
+        if (start && s.i - start.i + 1 > best) { best = s.i - start.i + 1; from = start.i; }
       });
-      lines.push({ id, text, first: on[0].i, last: on.at(-1).i, shown: on.length, held: best * STEP, from: from * STEP });
+      lines.push({ id, text, spells, last: on.at(-1).i, held: best * STEP, from: from * STEP });
     }
-    // Typing grows into the next text; a counter changes only its digits, every few frames.
-    const bare = (s) => s.replace(/\s*[|_▌█]$/, ''), digits = (s) => s.replace(/\d[\d.,]*/g, '#');
-    const passing = (a) => lines.some((b) => b.id === a.id && b.first === a.last + 1 && b.text !== a.text
-      && (bare(b.text).startsWith(bare(a.text)) || (a.shown <= 3 && digits(a.text) === digits(b.text))));
-    const checked = lines.filter((l) => !passing(l));
+    // Text being typed, erased or counted is judged at its fullest. A step on the way is one whose
+    // neighbour in time says the same and more, or differs only in its digits a few frames later.
+    const digits = (s) => s.replace(/\d[\d.,]*/g, '#');
+    const step = (a) => a.spells.every(([first, last]) => lines.some((b) => b.id === a.id && b !== a && b.spells.some(([f, l]) =>
+      ((f === last + 1 || l === first - 1) && b.text.length > a.text.length && (b.text.startsWith(a.text) || b.text.endsWith(a.text)))
+      || (f === last + 1 && last - first < 3 && digits(a.text) === digits(b.text)))));
+    const checked = lines.filter((l) => !step(l));
     let short = 0;
     for (const l of checked) {
       // craft.md, Text: 0.5s plus 0.3s a word, and at least 2s for the line the film ends on.
