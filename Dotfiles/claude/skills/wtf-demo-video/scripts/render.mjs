@@ -11,7 +11,8 @@
  * screenshotted across --workers browser pages at once (seek is pure, so any page
  * can paint any frame), then piped in order straight into ffmpeg.
  *
- * --audio FILE    levelled to about -14 LUFS and faded out over the last 1.2s.
+ * --audio FILE    set to -14 LUFS, or quieter if its peaks would clip, by one fixed gain
+ *                 so its dynamics survive, and faded out over the last 1.2s.
  * --no-fade       keep the audio at full level to the last frame, for a film that loops.
  * --stills DIR    skip the video; write one PNG per whole second for review.
  * --at T,T,...    with --stills (DIR defaults to stills/): write at-<T>.png for just
@@ -83,6 +84,14 @@ const within = (ms, what, pending) => {
   pending.catch(() => {});
   const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not settle in ${ms / 1000}s`)), ms); });
   return Promise.race([pending, late]).finally(() => clearTimeout(timer));
+};
+// The dB that brings the part of the track the film uses to -14 LUFS, short of a -1.5 dBTP peak.
+const audioGain = (file, seconds) => {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-t', String(seconds), '-i', file, '-vn', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`ffmpeg could not read ${file}: ${r.stderr.trim().split('\n').pop()}`);
+  const { input_i: lufs, input_tp: peak } = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf('{'), r.stderr.lastIndexOf('}') + 1));
+  const gain = Math.min(-14 - Number(lufs), -1.5 - Number(peak));
+  return Number.isFinite(gain) ? gain.toFixed(2) : 0; // silence measures -inf
 };
 const browser = await chromium.launch();
 let ff = null, done = null;
@@ -175,13 +184,14 @@ try {
   } else {
     while (pages.length < workers) pages.push(await openPage());
     const frames = Math.round(duration * fps);
+    const gain = audio ? audioGain(audio, duration) : 0;
     const fade = args.includes('--no-fade') ? '' : `,afade=t=out:st=${Math.max(0, duration - 1.2)}:d=${Math.min(1.2, duration)}`;
     ff = spawn('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
       // apad pads a short track with silence, so -shortest always cuts to the video's length.
-      // loudnorm resamples to 192kHz, hence -ar.
-      ...(audio ? ['-i', audio, '-af', `loudnorm=I=-14:TP=-1.5:LRA=11,apad${fade}`, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
+      // -ac 2: ffmpeg's AAC encoder can hang on 48kHz mono that opens with long silence.
+      ...(audio ? ['-i', audio, '-af', `volume=${gain}dB,apad${fade}`, '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow',
       '-movflags', '+faststart', partial,
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
