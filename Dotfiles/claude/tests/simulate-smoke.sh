@@ -70,13 +70,22 @@ const { chromium } = require(require.resolve("playwright", { paths: [process.cwd
   await page.evaluate(() => { Sim.replayTour(); Sim.run(); });
   await trip("edge");
   await page.click("#edgehit");
+  // The van pauses as it turns for home. Unticking the box then is too late to change this trip.
+  const cargo = await page.evaluate(() => {
+    Sim.state.paused = false;
+    for (let i = 0; i < 2000 && Sim.van.routeName === "out"; i++) Sim.update(0.05);
+    UI.el.edgehit.click();
+    return Sim.state.cargoBytes;
+  });
+  if (!cargo) console.log("cache hit unticked after the turn: the van lost its cargo");
   const next = await stop();
   if (!next.startsWith("transfer")) console.log("cache hit ticked at the depot, then went to", next);
   await browser.close();
 })().catch((e) => { console.log(e.message); process.exit(1); });
 JS
-out=$(node "$WORK/trip.js" "$SKILL/assets/template" 2>&1) || true
-report "the totals hold for the whole request, and a hit ticked at the depot turns the van" "$([ -z "$out" ] && echo 1 || echo 0)" "$out"
+rc=0
+out=$(node "$WORK/trip.js" "$SKILL/assets/template" 2>&1) || rc=$?
+report "the totals hold for the whole request, and a hit ticked at the depot turns the van" "$([ "$rc" = 0 ] && [ -z "$out" ] && echo 1 || echo 0)" "exit $rc: $out"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"

@@ -124,10 +124,11 @@
   }
 
   /* Called when a control moves. The stop the van is standing at is still open,
-     so its write-up can say "drag this and watch the bar". */
+     so its write-up can say "drag this and watch the bar". A pause at the start of
+     a new leg is not a stop: stationIdx is 0 until the leg's first station. */
   function recharge() {
     var id = state.station;
-    if (van.dwell <= 0 || !state.charged || state.charged[id] == null) return;
+    if (van.dwell <= 0 || van.stationIdx === 0 || !state.charged || state.charged[id] == null) return;
     if (id === 'edge') state.hitThisTrip = state.edgeHit || state.warmEdge;
     state.elapsedMs -= state.charged[id];
     charge(id);
