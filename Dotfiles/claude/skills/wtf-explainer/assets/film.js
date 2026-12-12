@@ -19,12 +19,14 @@
     if (tall && !scene.tall) throw new Error('a portrait frame needs a "tall" layout in the scene');
     const { tall: over, font, parts, lines = [], steps, ...rest } = scene;
     const pick = tall ? over : {};
+    // A state change takes 0.45s and the engine stops 0.4s after the last step, so that step rests for the difference.
+    const settle = (s, i) => (i === steps.length - 1 && s.hold < 0.05 ? { ...s, hold: 0.05 } : s);
     const merge = (list, by = {}) => list.map(({ source, ...x }) => ({ ...x, ...by[x.id] }));
     return {
       ...rest,
       size: pick.size || scene.size,
       colors: { ...scene.colors, grid: scene.colors.bg },
-      parts: merge(parts, pick.parts), lines: merge(lines, pick.lines), steps: merge(steps),
+      parts: merge(parts, pick.parts), lines: merge(lines, pick.lines), steps: merge(steps).map(settle),
     };
   }
 

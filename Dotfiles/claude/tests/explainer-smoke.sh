@@ -45,6 +45,15 @@ lint "a number with no source" 1 "step 4 states a number" "s.steps[3].say='Done 
 lint "a number only in a nested note" 1 "step 4 states a number" "s.steps[3].say='Done.';delete s.steps[3].source;s.steps[3].run[0].arrive={note:{at:[320,10],text:'24 s'}}"
 lint "a numeral is not a number" 0 "clean" "s.steps[0].say='A film (1) is a page.'"
 lint "a hold too short to read" 1 "to read" "s.steps[1].hold=0;s.steps[1].run=[]"
+# A change that lands as the film ends still has to finish.
+settled=$(cd "$SKILL" && node -e '
+  const B = require("./assets/blueprint.js"), { forFrame } = require("./assets/film.js");
+  const spec = forFrame({ colors: {}, size: [300, 200],
+    parts: [{ id: "a", kind: "dot", at: [50, 100] }, { id: "b", kind: "drawer", at: [200, 100], slots: 3 }], lines: [{ id: "l", from: "a", to: "b" }],
+    steps: [{ say: "x", hold: 0, run: [{ on: "l", dur: 2, arrive: { set: { b: { fill: 1 } } } }] }] }, false);
+  const tl = B.compile(spec, B.layout(spec));
+  console.log(tl.total - tl.sets.b[0].a >= 0.45 - 1e-9 ? 1 : 0);')
+report "the last change finishes" "$settled" "the film ends before the last state change does"
 lint "a caption too long" 1 "wraps to 3 rows and 2 fit" "s.steps[0].say='word '.repeat(24).trim()"
 lint "a caption too long only in portrait" 1 "wraps to 4 rows and 3 fit" "s.steps[0].say='word '.repeat(19).trim();"
 lint "a title too long" 1 "the title wraps to" "s.title='word '.repeat(24).trim()"
