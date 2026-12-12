@@ -57,7 +57,7 @@ If the final paragraph only repeats the article, delete it and stop at the one b
 
 ## Voice guide
 
-For when the user asks for a guide to their voice, or gives samples to match.
+For when the user asks for a guide to their voice, or gives three or more samples to match.
 
 1. Ask for three or more pieces they wrote without AI help. Fewer is not enough to tell a
    habit from a one-off.
@@ -70,5 +70,6 @@ For when the user asks for a guide to their voice, or gives samples to match.
 5. Rules the user states outright go in as "stated" and beat the samples.
 6. Keep the samples' topics and facts out of the guide.
 
-Show it to the user, then save it to `~/.claude/voice.md`, or where they say. It quotes their
-writing, so never commit it to a repo unless they ask.
+Show it to the user. If they asked for a guide to their own voice, save it to
+`~/.claude/voice.md`, or where they say, and ask before replacing one that is there. It quotes
+their writing, so never commit it to a repo unless they ask.
