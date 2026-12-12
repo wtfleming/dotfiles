@@ -405,10 +405,30 @@ and the test that proves it.
 
 Adapted from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT),
 whose catalogue of tells comes from [blader/humanizer](https://github.com/blader/humanizer)
-(MIT). Local changes: no dashes in the output; technical terms such as "verify" and
+(MIT), with three rules from [Kitful/seo-skills](https://github.com/Kitful/seo-skills) (MIT).
+Local changes: no dashes in the output; technical terms such as "verify" and
 "whether" are kept rather than swapped; a perfect tense stays where it carries meaning; and
 only the 80% level is kept. Strict mode, the full word-swap list and the Python checker
 are not ported.
+
+## Writing documents and articles
+
+`wtf-write` writes or restructures a whole document: a how-to or runbook, an explainer, a
+comparison, or an article. `wtf-humanize-text` owns the sentences, and `wtf-write` owns what
+comes before them: who the reader is, which shape fits, which facts have a source, and the
+outline. It loads one reference per shape, so one description covers what would otherwise be
+a skill for each kind of document.
+
+Two rules carry most of the weight. A gap in the facts becomes a question for you, never a
+plausible sentence. And when engineers and product managers will both read a document, it
+gets two layers: a top one that is complete on its own, and the engineering detail below it.
+
+It can also build a guide to your own voice from three or more samples. The guide is saved to
+`~/.claude/voice.md`, which is not in this repo and which the sync does not touch.
+
+Several rules are adapted from [Kitful/seo-skills](https://github.com/Kitful/seo-skills)
+(MIT), which splits this work across ten skills. Not ported: the SEO and store skills, the
+fixed reply formats and the credit line each skill adds to its replies.
 
 ## Designing a dashboard
 
