@@ -64,6 +64,8 @@ lint "a badge over a part" 1 'badge on "enc" overlaps part "y"' "s.parts.push({i
 lint "a part off the sheet" 1 'part "enc" runs off the sheet' "s.parts[5].at=[630,140]"
 lint "a label off the sheet" 1 'label of "film" runs off the sheet' "s.parts[0].labelAt='w'"
 lint "a line label off the sheet" 1 'the label of line "q" runs off the sheet' "s.lines.push({id:'q',from:[200,6],to:[270,6],label:'hi'});s.steps[0].draw.push('q')"
+lint "a note where a part comes later" 0 "wide: 4 steps" "s.steps[0].note={at:[320,245],text:'hello'};delete s.tall"
+lint "a note on a part" 1 'note "hello" overlaps part "b4"' "s.steps[2].note={at:[320,245],text:'hello'}"
 lint "a swapped text too wide" 1 'of "b1" is wider than the part' "s.steps[3].then.set={b1:{text:'a very long status text'}}"
 lint "a swapped text through a line" 1 'runs through text "a much longer file name" of "film"' "s.parts[0].labelAt='e';s.parts[0].label='';s.lines[0].from='film.e';s.steps[0].set={film:{text:'a much longer file name'}}"
 lint "an override for no part" 1 'tall.lines: unknown id "i11"' "s.tall.lines.i11=s.tall.lines.i1;delete s.tall.lines.i1"

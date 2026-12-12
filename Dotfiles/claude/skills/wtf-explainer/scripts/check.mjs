@@ -111,12 +111,12 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
     const meets = (a, b) => a[0] < b[1] && b[0] < a[1];
     for (const pid of L.order) if (!tl.draws[pid]) warn.push(`part "${pid}" is never drawn by a step, so it sits on the sheet from the start (add it to a step's "draw")`);
     for (const lid of Object.keys(L.lines)) if (!tl.draws[lid]) warn.push(`line "${lid}" is never drawn by a step, so it sits on the sheet from the start (add it to a step's "draw")`);
-    const rects = [];   // things that must not collide: [name, box, owner]
+    const rects = [];   // things that must not collide: [name, box, owner, [from, to] seconds]
     const texts = [];   // text a line must not cross: [name, box, owner, [from, to] seconds]
     for (const pid of L.order) {
       const P = L.parts[pid], b = box(P.box.x, P.box.y, P.box.w, P.box.h), when = shown(pid);
       if (P.p.kind !== 'zone' && P.p.kind !== 'label' && !hit(inset(b, -0.5), sheet) || b.x < -1 || b.y < -1 || b.x + b.w > W + 1 || b.y + b.h > H + 1) warn.push(`part "${pid}" runs off the sheet (${Math.round(b.x)},${Math.round(b.y)} ${b.w}×${b.h} on ${W}×${H})`);
-      if (!['zone', 'label', 'dot'].includes(P.p.kind)) rects.push([`part "${pid}"`, b, pid]);
+      if (!['zone', 'label', 'dot'].includes(P.p.kind)) rects.push([`part "${pid}"`, b, pid, when]);
       // A step's "set" can swap the label, so each text is measured for the time it is up.
       const swaps = (tl.sets[pid] || []).filter((e) => e.key === 'text');
       [{ a: when[0], v: P.p.label }, ...swaps].forEach(({ a, v }, i) => {
@@ -126,8 +126,8 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
         const wMax = Math.max(...lg.lines.map(s => s.length)) * CH, x0 = P.box.x + (lg.anchor === 'middle' ? lg.x - wMax / 2 : lg.anchor === 'end' ? lg.x - wMax : lg.x);
         const lb = box(x0, P.box.y + lg.y - 9, wMax, 11 * lg.lines.length + 1);
         const inside = lg.at === 'in' || lg.at === 'c' || lg.at === 'top';
-        if (!inside) rects.push([name, lb, pid]);
-        else if (P.p.kind === 'zone') rects.push([`the title of zone "${pid}"`, lb, pid]);   // drawn under parts, but nothing should cover it
+        if (!inside) rects.push([name, lb, pid, up]);
+        else if (P.p.kind === 'zone') rects.push([`the title of zone "${pid}"`, lb, pid, up]);   // drawn under parts, but nothing should cover it
         // Lines run under parts, and a part's paper fill hides them, so text inside a solid part
         // is safe. A free label, a zone's corner title (zones sit under lines) and every outside
         // label are not.
@@ -139,7 +139,7 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       if (ld) {
         const tw = ld.text.length * 7.6, tx = ld.anchor === 'middle' ? ld.tx - tw / 2 : ld.anchor === 'end' ? ld.tx - tw : ld.tx;
         const nb = box(tx, ld.ty - 10, tw, 12);
-        rects.push([`numeral ${ld.text} of "${pid}"`, nb, pid]);
+        rects.push([`numeral ${ld.text} of "${pid}"`, nb, pid, when]);
         texts.push([`numeral ${ld.text} of "${pid}"`, nb, pid, when]);
         if (nb.x < 0 || nb.y < 0 || nb.x + nb.w > W || nb.y + nb.h > H) warn.push(`numeral ${ld.text} of "${pid}" falls off the sheet (try another "lead")`);
       }
@@ -168,8 +168,9 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       const x = p.x + dx, x0 = an === 'end' ? x - tw : an === 'middle' ? x - tw / 2 : x;
       const nb = box(x0, p.y + dy - 9, tw, 11 * rows.length + 1);
       if (x0 < 0 || x0 + tw > W || nb.y < 0 || nb.y + nb.h > H) warn.push(`note "${rows[0]}" runs off the sheet (set "anchor", "dx" or "dy")`);
-      for (const [nm, b] of rects) if (hit(nb, b, 1.5)) { warn.push(`note "${rows[0]}" overlaps ${nm}`); break; }
-      texts.push([`note "${rows[0]}"`, nb, `note${i}`, [m.a, m.b - 0.3]]);   // fully faded 0.3 s before m.b
+      const up = [m.a, m.b - 0.3];   // fully faded 0.3 s before m.b
+      for (const [nm, b, , rw] of rects) if (meets(up, rw) && hit(nb, b, 1.5)) { warn.push(`note "${rows[0]}" overlaps ${nm}`); break; }
+      texts.push([`note "${rows[0]}"`, nb, `note${i}`, up]);
     });
     for (const [lid, X] of Object.entries(L.lines)) {
       const ends = [X.l.from, X.l.to].map(endId), when = shown(lid);
