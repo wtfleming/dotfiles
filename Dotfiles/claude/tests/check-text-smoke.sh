@@ -2,7 +2,7 @@
 # Exercise wtf-demo-video's render.mjs --check-text against small films in a real browser.
 #
 # Its failure modes are a line too short to read passing as clean, and an ordinary way of
-# building a title reported as too short until nobody reads the output.
+# building a title listed until nobody reads the output.
 #
 # PLAYWRIGHT_DIR names a directory with playwright and its Chromium installed.
 
@@ -15,7 +15,7 @@ trap 'rm -rf "$WORK"' EXIT
 cp "$SKILL/assets/kit.js" "$WORK/"
 failures=0
 
-# film LABEL EXPECTED BODY SCRIPT [FLAGS...]: EXPECTED is the exit status, a colon, then the flagged texts.
+# film LABEL EXPECTED BODY SCRIPT [FLAGS...]: EXPECTED is the exit status, a colon, then the listed texts.
 film() {
   local label=$1 expected=$2 body=$3 script=$4 rc=0 out actual
   shift 4
@@ -37,28 +37,29 @@ HOLD='<div style="top:400px">Held throughout</div>'
 # shellcheck disable=SC2016
 {
 film "held line" "0:" "$HOLD" ""
-film "flashed line" "1:Gone before anyone reads it" "$HOLD<div id=a>Gone before anyone reads it</div>" '$("#a").style.opacity=t>1&&t<1.8?1:0'
-film "drifting line" "1:Never still" "$HOLD<div id=a>Never still</div>" '$("#a").style.transform=`translateX(${t*40}px)`'
-film "last line under 2 s" "1:The end" "$HOLD<div id=a>The end</div>" '$("#a").style.opacity=t>2.5?1:0'
-film "off the frame" "1:Half out of frame" "$HOLD<div id=a style='left:1800px'>Half out of frame</div>" ""
+film "flashed line" "0:Gone before anyone reads it" "$HOLD<div id=a>Gone before anyone reads it</div>" '$("#a").style.opacity=t>1&&t<1.8?1:0'
+film "drifting line" "0:Never still" "$HOLD<div id=a>Never still</div>" '$("#a").style.transform=`translateX(${t*40}px)`'
+film "last line under 2 s" "0:The end" "$HOLD<div id=a>The end</div>" '$("#a").style.opacity=t>2.5?1:0'
+film "off the frame" "0:Half out of frame" "$HOLD<div id=a style='left:1800px'>Half out of frame</div>" ""
 film "a span per letter is one word" "0:" "<div id=a><i>L</i><i>a</i><i>u</i><i>n</i><i>c</i><i>h</i></div>" '[...$("#a").children].forEach((e,n)=>e.style.transform=`translateY(${60*(1-spring(t-n*.02,SPRING.type))}px)`);$("#a").style.opacity=t<1.7?1:0'
-film "a span per word is separate words" "1:Ship it to all your users" "$HOLD<style>#a i{margin-right:12px}</style><div id=a><i>Ship</i><i>it</i><i>to</i><i>all</i><i>your</i><i>users</i></div>" '$("#a").style.opacity=t<1.5?1:0'
-film "a child that never shows" "1:Save all of your changes right now" "$HOLD<div id=a>Save all of your changes right now<i style='opacity:0'>x</i></div>" '$("#a").style.opacity=t>1&&t<1.5?1:0'
-film "parked outside its mask" "1:Out from under a mask" "$HOLD<div style='overflow:hidden;width:800px;height:48px'><div id=a style='left:0;top:0'>Out from under a mask</div></div>" '$("#a").style.transform=`translateY(${t>2&&t<2.4?0:100}px)`'
+film "a span per word is separate words" "0:Ship it to all your users" "$HOLD<style>#a i{margin-right:12px}</style><div id=a><i>Ship</i><i>it</i><i>to</i><i>all</i><i>your</i><i>users</i></div>" '$("#a").style.opacity=t<1.5?1:0'
+film "a child that never shows" "0:Save all of your changes right now" "$HOLD<div id=a>Save all of your changes right now<i style='opacity:0'>x</i></div>" '$("#a").style.opacity=t>1&&t<1.5?1:0'
+film "parked outside its mask" "0:Out from under a mask" "$HOLD<div style='overflow:hidden;width:800px;height:48px'><div id=a style='left:0;top:0'>Out from under a mask</div></div>" '$("#a").style.transform=`translateY(${t>2&&t<2.4?0:100}px)`'
 film "at rest in a tight mask" "0:" "<div style='overflow:hidden;width:800px;height:40px;line-height:40px'><div style='left:0;top:0'>Resting in a mask</div></div>" ""
 film "rebuilt on every seek" "0:" "<section></section>" '$("section").innerHTML="<div>Ship it today</div>"'
-film "rebuilt and flashed" "1:Ship it today to everyone" "$HOLD<section></section>" '$("section").innerHTML=t>1&&t<1.6?"<div>Ship it today to everyone</div>":""'
+film "rebuilt and flashed" "0:Ship it today to everyone" "$HOLD<section></section>" '$("section").innerHTML=t>1&&t<1.6?"<div>Ship it today to everyone</div>":""'
 film "typing and a counter" "0:" "<div id=a></div><div id=b style='top:200px'></div>" '$("#a").textContent="typed out".slice(0,Math.floor(t*12));$("#b").textContent=Math.floor(Math.min(t,1.5)*4000)+" users"'
-film "words split by a line break" "1:Ship it today" "$HOLD<div id=a>Ship it<br>today</div>" '$("#a").style.opacity=t>1&&t<2.2?1:0'
-film "stacked SVG lines" "1:Ship it today" "$HOLD<svg width=900 height=300><text id=a font-size=40><tspan x=50 y=150>Ship it</tspan><tspan x=50 y=210>today</tspan></text></svg>" '$("#a").style.opacity=t>1&&t<2.2?1:0'
+film "words split by a line break" "0:Ship it today" "$HOLD<div id=a>Ship it<br>today</div>" '$("#a").style.opacity=t>1&&t<2.2?1:0'
+film "stacked SVG lines" "0:Ship it today" "$HOLD<svg width=900 height=300><text id=a font-size=40><tspan x=50 y=150>Ship it</tspan><tspan x=50 y=210>today</tspan></text></svg>" '$("#a").style.opacity=t>1&&t<2.2?1:0'
 film "typing sampled just after a space" "0:" "<div id=a></div>" '$("#a").textContent="Ship it now".slice(0,Math.floor(t*10+1e-6))'
 film "typed text erased" "0:" "$HOLD<div id=a></div>" '$("#a").textContent="Teams of every size".slice(0,t<2.5?99:Math.max(0,19-Math.floor((t-2.5)*20)))'
-film "erased and retyped, then gone" "1:Ship fast" "$HOLD<div id=a></div>" '$("#a").textContent=t<2?"Ship it":t<2.2?"Ship":t<2.5?"Ship fast":""'
+film "erased and retyped, then gone" "0:Ship fast" "$HOLD<div id=a></div>" '$("#a").textContent=t<2?"Ship it":t<2.2?"Ship":t<2.5?"Ship fast":""'
 film "words leaving one by one" "0:" "$HOLD<div id=a><i>Ship</i> <i>it</i> <i>today</i></div>" '[...$("#a").children].forEach((e,n)=>e.style.transform=`scale(${t>2+n*.2?0:1})`)'
-film "a blinking caret in a span" "0:" "<div>Ship it today<span id=a>|</span></div>" '$("#a").style.opacity=Math.floor(t*2)%2'
-film "a blinking caret in the text" "0:" "<div id=a></div>" '$("#a").textContent="Ship it today"+(Math.floor(t*2)%2?"|":"")'
-film "a slow drift" "1:Never quite still" "$HOLD<div id=a>Never quite still</div>" '$("#a").style.transform=`translateX(${t*5}px)`'
-film "a caption swapped too fast" "1:First caption here" "<div id=a></div>" '$("#a").textContent=t<.25?"First caption here":"Second one"'
+film "a slow drift" "0:Never quite still" "$HOLD<div id=a>Never quite still</div>" '$("#a").style.transform=`translateX(${t*5}px)`'
+film "easing to a stop" "0:" "$HOLD<div id=a>Ship it now</div>" '$("#a").style.transform=`translateX(${60*Math.exp(-4*t)}px)`;$("#a").style.opacity=t<2.65?1:0'
+film "cut down to one short word" "0:teams" "$HOLD<div id=a></div>" '$("#a").textContent=t<2?"Made for teams":t<2.25?"teams":""'
+film "an underscore in a span per letter" "0:" "$HOLD<div id=a><i>a</i><i>_</i><i>b</i></div>" '$("#a").style.opacity=t<.95?1:0'
+film "a caption swapped too fast" "0:First caption here" "<div id=a></div>" '$("#a").textContent=t<.25?"First caption here":"Second one"'
 film "only a terminal" "2:" "<pre id=a></pre>" 'terminal($("#a"),t,{lines:[{cmd:"npm test"},{out:"ok"}]})'
 film "no text" "2:" "" ""
 film "not alongside another check" "2:" "$HOLD" "" --check-loop

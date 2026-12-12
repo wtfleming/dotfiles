@@ -20,12 +20,14 @@
  * --check-loop    skip the video; compare the frame at 0 with the frame at DURATION,
  *                 write loop-first.png / loop-last.png, exit 1 if they differ.
  *
- * --check-text    skip the video; list text that is not held long enough to read, exit 1 if
- *                 any, 2 if the film has no text to check. Held means still, at its full
- *                 opacity and inside the frame. Text in a canvas or image is not seen, nor is
- *                 text hidden by a clip-path or by something drawn over it. Words that are flex
- *                 or grid items are each judged as a line of their own. terminal() output,
- *                 typing and counters are skipped, and the summary says how many.
+ * --check-text    skip the video; list text that may not be held long enough to read, as places
+ *                 to look rather than a verdict: exit 0 either way, 2 if there was no text to
+ *                 check. Held means still, at its full opacity and inside the frame.
+ *                 terminal() output, typing and counters are skipped, and the summary says how
+ *                 many. Not seen: text in a canvas or image, and text hidden by a clip-path or
+ *                 by something drawn over it. Listed wrongly: a title with a blinking caret
+ *                 other than terminal()'s. Counted roughly: each piece of SVG text is its own
+ *                 word, and words that are flex or grid items are each a line.
  *
  * Requires ffmpeg on PATH, and playwright installed in the working directory:
  *   npm i -D playwright && npx playwright install chromium
@@ -119,20 +121,16 @@ const readText = () => {
     const under = (n) => { while (n.parentNode !== top) n = n.parentNode; return n; };
     const p = under(a), q = under(b);
     if (p.nodeType !== 1 || q.nodeType !== 1) return false;
+    if (q.offsetWidth == null || p.offsetWidth == null) return true; // SVG has no layout offsets
     const em = parseFloat(getComputedStyle(q).fontSize);
-    // SVG has no layout offsets.
-    const at = (e) => { if (e.offsetWidth != null) return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth }; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; };
-    const P = at(p), Q = at(q);
-    return Q.x - P.x - P.w > 0.15 * em || Math.abs(Q.y - P.y) > 0.8 * em;
+    return q.offsetLeft - p.offsetLeft - p.offsetWidth > 0.15 * em || Math.abs(q.offsetTop - p.offsetTop) > 0.8 * em;
   };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-  const CARET = /^\s*[|_▌█]\s*$/;
   let space = false;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     if (n.nodeType === 1) { space ||= n.tagName === 'BR'; continue; }
     if (n.parentElement.closest('script,style')) continue;
     if (!n.textContent.trim()) { space = true; continue; }
-    if (CARET.test(n.textContent)) continue; // it blinks, and nobody reads it
     // A title split into a span per word or letter is still one line to read.
     let block = n.parentElement;
     while (getComputedStyle(block).display.startsWith('inline') && block.parentElement) block = block.parentElement;
@@ -165,7 +163,6 @@ const readText = () => {
     space = false;
   }
   const out = [...blocks].map(([el, nodes]) => {
-    nodes.at(-1).text = nodes.at(-1).text.replace(/\s*[|_▌█]?\s*$/, ''); // a caret typed into the text itself
     const raw = nodes.map((b) => (b.gap ? ' ' : '') + b.text).join('').replace(/\s+/g, ' ').trim(), path = pathOf(el);
     // A film may rebuild its elements on every seek, so a new one takes over from the one it replaced.
     const gone = (k) => !k.el.isConnected;
@@ -278,25 +275,32 @@ try {
       if (!on.length) continue;
       const text = live.map((k) => (samples[0].nodes[k].gap ? ' ' : '') + samples[0].nodes[k].text).join('').replace(/\s+/g, ' ').trim();
       const spells = []; // the stretches it is on screen for, as [first, last] samples
-      let start = null, best = 0, from = on[0].i;
+      let hold = [], best = 0, from = on[0].i;
       on.forEach((s, n) => {
         const next = n > 0 && on[n - 1].i === s.i - 1;
         if (next) spells.at(-1)[1] = s.i; else spells.push([s.i, s.i]);
         const readable = live.every((k) => s.nodes[k].inside && s.nodes[k].opacity >= peak[k] - 0.02);
-        // Measured from where the hold began, so a slow drift does not pass as still.
-        const still = start && next && live.every((k) => Math.abs(s.nodes[k].x - start.nodes[k].x) < 1 && Math.abs(s.nodes[k].y - start.nodes[k].y) < 1);
-        start = readable ? (still ? start : s) : null;
-        if (start && s.i - start.i + 1 > best) { best = s.i - start.i + 1; from = start.i; }
+        if (!readable || !next) hold = [];
+        // Keep the latest samples that all lie within a pixel of each other: a slow drift never
+        // builds up a hold, and a move easing to a stop keeps the part of its tail that is still.
+        const moved = (o) => live.some((k) => Math.abs(s.nodes[k].x - o.nodes[k].x) >= 1 || Math.abs(s.nodes[k].y - o.nodes[k].y) >= 1);
+        hold = hold.slice(hold.findLastIndex(moved) + 1);
+        if (readable) hold.push(s);
+        if (hold.length > best) { best = hold.length; from = hold[0].i; }
       });
       lines.push({ id, text, spells, last: on.at(-1).i, held: best * STEP, from: from * STEP });
     }
-    // Text being typed, erased or counted is judged at its fullest. A step on the way is one whose
-    // neighbour in time says the same and more, or differs only in its digits a few frames later.
+    // Text being typed, erased or counted is judged at its fullest, so the steps on the way are skipped.
     const digits = (s) => s.replace(/\d[\d.,]*/g, '#');
-    const step = (a) => a.spells.every(([first, last]) => lines.some((b) => b.id === a.id && b !== a && b.spells.some(([f, l]) =>
-      ((f === last + 1 || l === first - 1) && b.text.length > a.text.length && (b.text.startsWith(a.text) || b.text.endsWith(a.text)))
-      || (f === last + 1 && last - first < 3 && digits(a.text) === digits(b.text)))));
-    const checked = lines.filter((l) => !step(l));
+    const spells = lines.flatMap((l) => l.spells.map(([first, last]) => ({ id: l.id, text: l.text, first, last })));
+    const beside = (a, test) => spells.some((b) => b.id === a.id && test(b));
+    const more = (b, a) => b.text.length > a.text.length && (b.text.startsWith(a.text) || b.text.endsWith(a.text));
+    const cut = (a) => beside(a, (b) => b.last === a.first - 1 && more(b, a)); // what is left of the text before it
+    const step = (a) => beside(a, (b) => b.first === a.last + 1 && more(b, a))
+      || (a.last - a.first < 3 && beside(a, (b) => b.first === a.last + 1 && digits(a.text) === digits(b.text)))
+      // One cut is a new caption; several brief ones in a row are erasing.
+      || (a.last - a.first < 3 && cut(a) && beside(a, (b) => (b.last === a.first - 1 && more(b, a) && cut(b)) || (b.first === a.last + 1 && more(a, b))));
+    const checked = lines.filter((l) => !spells.filter((a) => a.id === l.id && a.text === l.text).every(step));
     let short = 0;
     for (const l of checked) {
       // craft.md, Text: 0.5s plus 0.3s a word, and at least 2s for the line the film ends on.
@@ -309,7 +313,7 @@ try {
     const skips = [[lines.length - checked.length, 'typing or counter steps'], [terminals, 'terminal() blocks']].filter(([n]) => n).map(([n, what]) => `${n} ${what}`);
     const note = skips.length ? ` (skipped ${skips.join(', ')})` : '';
     if (!checked.length) { console.log(`no text to check${note}; nothing was checked`); process.exitCode = 2; }
-    else { console.log(`${checked.length} pieces of text, ${short} too short to read${note}`); if (short) process.exitCode = 1; }
+    else { console.log(`${checked.length} pieces of text, ${short} to look at${note}`); }
   } else if (stillsDir) {
     mkdirSync(stillsDir, { recursive: true });
     const times = atTimes || Array.from({ length: Math.floor(duration) + 1 }, (_, s) => s);

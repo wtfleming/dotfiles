@@ -106,9 +106,9 @@ jobs:
       - name: text-fit smoke test
         run: Dotfiles/claude/tests/text-fit-smoke.sh
 
-      # render.mjs --check-text decides whether a wtf-demo-video film's lines are up long
-      # enough to read, so its failure modes are a short line passing and an ordinary way
-      # of building a title failing. The skill runs on Playwright, pinned here so a release
+      # render.mjs --check-text lists the lines of a wtf-demo-video film that may not be up
+      # long enough to read, so its failure modes are a short line left off the list and an
+      # ordinary way of building a title put on it. The skill runs on Playwright, pinned here so a release
       # cannot change what CI asserts.
       - name: install playwright
         run: |

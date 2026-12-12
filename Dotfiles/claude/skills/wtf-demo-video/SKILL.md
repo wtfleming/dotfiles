@@ -193,14 +193,16 @@ frame where the beat holds is a defect. A line ending "nothing was checked"
 means it could not run, which is not a pass. Check a standalone SVG asset the same way,
 with the file in place of `index.html`.
 
-Check that every line is held long enough to read:
+Look for lines that are not up long enough to read:
 
 ```sh
-node $R --check-text   # exit 1, and each line with the time it has and needs
+node $R --check-text   # lists each line with the time it has and needs; exit 2 if there was no text
 ```
 
-Hold a short line longer or cut words from it. Small interface labels it lists
-can stay if nobody needs to read them.
+The list says where to look, and you judge each line against the film. Hold a
+short one longer or cut words from it. A label nobody needs to read can stay, and
+the script's header names what it lists wrongly or cannot see. An empty list does
+not replace watching the text in the stills.
 
 Read `contact.png`, then the individual stills that look wrong. Whole seconds
 miss transitions, so also render the moments between beats, where things
