@@ -59,9 +59,9 @@ reference, or a beat that breaks one on purpose, wins for that beat.
   (a card arriving, a cut, a transition fully covering the frame) goes on the
   beat. Start a spring early by its travel: 0.15 s for `SPRING.ui`, 0.35 s for
   `SPRING.type` and `SPRING.camera`. It is about 90% home by then, so a
-  transition that must cover the whole frame on the beat needs longer: 0.25 s
-  and 0.6 s. A click is its own hit, so it goes on the
-  beat and its response follows.
+  transition that must cover the whole frame uses `SPRING.type`, started 0.8 s
+  early. `SPRING.ui` swings 4% past its target and opens a gap behind a sliding
+  panel. A click is its own hit, so it goes on the beat and its response follows.
 - **One direction means forward** for the whole film. If the next screen comes
   up from below, every next screen does, and going back reverses it.
 
