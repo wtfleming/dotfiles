@@ -17,7 +17,7 @@
      the fields only this skill reads are dropped. */
   function forFrame(scene, tall) {
     if (tall && !scene.tall) throw new Error('a portrait frame needs a "tall" layout in the scene');
-    const { tall: over, font, parts, lines = [], steps, ...rest } = scene;
+    const { tall: over, font, blueprint, parts, lines = [], steps, ...rest } = scene;
     const pick = tall ? over : {};
     // A state change takes 0.45s and the engine stops 0.4s after the last step, so that step rests for the difference.
     const settle = (s, i) => (i === steps.length - 1 && s.hold < 0.05 ? { ...s, hold: 0.05 } : s);
@@ -42,6 +42,20 @@
     return { tall, u, top, capH, cols, rows, scale, w, h, x: (W - w) / 2, y: y0 + (bottom - y0 - h) / 2 };
   }
 
+  /* A drafting sheet's grid and border, over the whole frame. Whole pixels, so every line of the grid
+     is equally sharp. */
+  function paper({ u, scale, x, y }, { bg, ink }) {
+    const grid = document.createElement('div'), border = document.createElement('div');
+    const cell = Math.round(16 * scale), line = Math.max(1, Math.round(1.5 * u)), tone = `color-mix(in srgb, ${ink} 13%, ${bg})`;
+    Object.assign(grid.style, {
+      position: 'absolute', inset: 0, backgroundColor: bg,
+      backgroundImage: `linear-gradient(${tone} ${line}px, transparent 0), linear-gradient(90deg, ${tone} ${line}px, transparent 0)`,
+      backgroundSize: `${cell}px ${cell}px`, backgroundPosition: `${Math.round(x)}px ${Math.round(y)}px`,
+    });
+    Object.assign(border.style, { position: 'absolute', inset: Math.round(16 * u) + 'px', border: `${Math.max(1, Math.round(3 * u))}px solid ${ink}` });
+    return [grid, border];
+  }
+
   const toEngine = (t) => t - INTRO + LEAD;
   const toFilm = (t) => t + INTRO - LEAD;
 
@@ -51,6 +65,7 @@
     const spec = forFrame(scene, H > W);
     const box = fit(W, H, spec.size), font = scene.font || 'ui-monospace, Menlo, Consolas, monospace';
     const cap = document.createElement('div'), sheet = document.createElement('div');
+    if (scene.blueprint) host.append(...paper(box, scene.colors));
     host.append(cap, sheet);
     Object.assign(cap.style, {
       position: 'absolute', left: `${50 * (1 - CAPTION.width)}%`, width: `${100 * CAPTION.width}%`, top: box.top + 'px', height: box.capH + 'px',
@@ -69,6 +84,7 @@
     for (const el of svg.children) if (el.tagName !== 'defs' && el.dataset.k !== 'cam') el.style.display = 'none';
     svg.style.setProperty('--bp-font', font);
     svg.style.borderRadius = 0;
+    if (scene.blueprint) svg.style.background = 'none';
     // Bigger type in the width check.mjs assumes: the letter-spacing it replaces took up the difference.
     const css = document.createElement('style');
     css.textContent = `.bp-svg .bp-tx{font-size:${LABEL}px;letter-spacing:0}.bp-svg .bp-note{font-size:10.3px;letter-spacing:0}`;

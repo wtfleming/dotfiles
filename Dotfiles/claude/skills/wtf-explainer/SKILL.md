@@ -86,7 +86,8 @@ If `node` or `ffmpeg` is missing, give the user the `brew install` line and stop
 
 Replace `scene.js`. Take `colors` and `font` from the project's own stylesheet or
 README, so it looks like the project. With none, keep the template's plain ink on
-white. Dress it as a blueprint or a patent drawing only if asked to.
+white. Dress it as a blueprint only if asked to: `"blueprint": true` adds a
+grid and a border, and the format lists colours for it.
 
 - Captions are one sentence in plain words, about what is happening now. Two
   rows fit, about 100 characters, or three rows in portrait, about 80.

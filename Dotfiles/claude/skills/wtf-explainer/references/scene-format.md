@@ -19,6 +19,9 @@ comments, no trailing commas, no expressions. `check.mjs` parses it and never ru
   `ok` and `fail` need 3 when a badge or a run uses them, and 4.5 for a chip.
 - `font`: optional. Quote a name with a digit in it. A web font also needs its `@font-face` in `index.html`, from a local file. The
   lint's widths assume monospace; a wider face can spill without it noticing.
+- `blueprint`: optional. `true` draws a drafting sheet's grid and border over the whole frame, in `ink`
+  on `bg`. For the classic look use `bg` `#173f73`, `ink` `#eef4fb`, `muted` `#b4cae4`, `accent`
+  `#ffcf4a`, `ok` `#7fe0a8` and `fail` `#ff9d8f`.
 - `size`: the drawing area in units, (0, 0) at its top left. Smaller makes everything in it bigger.
   640×280 fills a 16:9 frame, and 300×280 fills the part of a 9:16 frame that phone apps leave clear.
 - `tall`: what changes in portrait, by id: usually `at`, `size` and `labelAt` for parts, `from` and

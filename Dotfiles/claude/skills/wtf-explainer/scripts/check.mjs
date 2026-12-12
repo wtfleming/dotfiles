@@ -281,6 +281,7 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       // Unquoted, each word of a family name must be a CSS identifier, or the browser drops the whole list.
       const family = /^\s*(?:'[^']*'|"[^"]*"|-?[a-z_][\w-]*(?:\s+-?[a-z_][\w-]*)*)\s*$/i;
       if (scene.font != null && !String(scene.font).split(',').every((f) => family.test(f))) warn.push(`"font" is not a list of font names: ${JSON.stringify(scene.font)}; put quotes round a name that has a digit or a sign in it`);
+      if (!['undefined', 'boolean'].includes(typeof scene.blueprint)) warn.push(`"blueprint" is true or false, not ${JSON.stringify(scene.blueprint)}`);
       for (const k of ['fig', 'sheet', 'paper', 'sources']) if (k in scene) warn.push(`"${k}" is not used here; remove it`);
       for (const p of scene.parts) if (!sourced(p) && !['zone', 'label', 'dot'].includes(p.kind)) warn.push(`part "${p.id}" has no "source": name the file, page or command it was read from`);
       for (const p of scene.parts) if (['zone', 'label', 'dot'].includes(p.kind) && !sourced(p) && hasNumber(p.label, scene.tall?.parts?.[p.id]?.label)) warn.push(`the label of ${p.kind} "${p.id}" states a number with no "source"`);

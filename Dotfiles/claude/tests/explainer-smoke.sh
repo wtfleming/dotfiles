@@ -104,6 +104,8 @@ lint "a quoted font" 0 "clean" "s.font='\\'3270 Nerd Font\\', ui-monospace, mono
 lint "a blank source" 1 'part "b1" has no "source"' "s.parts[1].source=' '"
 lint "parts in one place, never together" 0 "clean" "s.parts.push({id:'x1',kind:'box',at:[440,20],size:[40,20],source:'x'},{id:'x2',kind:'box',at:[440,20],size:[40,20],source:'x'});s.steps[0].draw.push('x1');s.steps[1].erase=['x1'];s.steps[2].draw.push('x2');delete s.tall"
 lint "parts in one place, together" 1 'part "x1" overlaps part "x2"' "s.parts.push({id:'x1',kind:'box',at:[440,20],size:[40,20],source:'x'},{id:'x2',kind:'box',at:[440,20],size:[40,20],source:'x'});s.steps[0].draw.push('x1','x2');delete s.tall"
+lint "a blueprint" 0 "clean" "s.blueprint=true"
+lint "a blueprint that is not a switch" 1 '"blueprint" is true or false' "s.blueprint='blue'"
 lint "no size" 2 "two positive numbers" "delete s.size"
 lint "an accent nobody can read" 1 "colors.accent on bg" "s.colors.accent='#f2b84b'"
 lint "a colour the engine would drop" 1 "colors.accent must be" "s.colors.accent='oklch(80% 0.1 75)'"
@@ -156,6 +158,15 @@ if [ "$rendered" = 1 ]; then
   report "opens on the finished drawing" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-22.90.png" && echo 1 || echo 0)" "the first and last frames differ"
   report "and not on a half-built one" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-12.00.png" && echo 0 || echo 1)" "the first frame matches one at 12s"
 fi
+
+# The film draws the grid and border itself, and they must not bring back an order between frames.
+sed 's/^window.SCENE = {/&"blueprint": true,/' "$WORK/scene.js" > "$WORK/blueprint-scene.js"
+sed 's/"scene.js"/"blueprint-scene.js"/' "$WORK/index.html" > "$WORK/blueprint.html"
+ok=1
+out=$(stills blueprint.html e 1,10 1280x720 && stills blueprint.html f 10,1 1280x720) || ok=0
+[ "$ok" = 0 ] || for t in 1.00 10.00; do same "$WORK/e/at-$t.png" "$WORK/f/at-$t.png" || ok=0; done
+[ "$ok" = 0 ] || ! same "$WORK/e/at-10.00.png" "$WORK/a1280x720/at-10.00.png" || ok=0
+report "a blueprint draws its sheet, in any order" "$ok" "$out"
 
 # Inside a demo film: mounted while hidden it would stay blank, so it has to say so.
 sed 's#<div id="stage">#<div id="stage" style="display:none">#' "$WORK/index.html" > "$WORK/hidden.html"
