@@ -135,7 +135,8 @@ A GIF, for a README, a PR or Slack:
 
 ```sh
 node "$V"/scripts/render.mjs --out gif.mp4 --size 1280x720 --fps 15 &&
-ffmpeg -loglevel error -y -i gif.mp4 -vf "split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" film.gif &&
+ffmpeg -loglevel error -y -i gif.mp4 -vf "split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" part.gif &&
+mv part.gif film.gif &&
 ls -lh film.gif   # over 5 MB: --size 960x540
 ```
 
