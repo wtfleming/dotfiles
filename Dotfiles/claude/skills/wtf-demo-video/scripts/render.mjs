@@ -2,7 +2,7 @@
  *
  *   node render.mjs [index.html] [--out final.mp4] [--fps 60] [--size 1920x1080]
  *                   [--workers 4] [--audio track.wav] [--stills stills/] [--at 3.4,3.6]
- *                   [--check-loop]
+ *                   [--no-fade] [--check-loop]
  *
  * The page must define window.DURATION (seconds) and window.seek(t), which paints
  * the exact frame for time t and may return a promise. It may also set
@@ -11,6 +11,9 @@
  * screenshotted across --workers browser pages at once (seek is pure, so any page
  * can paint any frame), then piped in order straight into ffmpeg.
  *
+ * --audio FILE    set to -14 LUFS, or quieter if its peaks would clip, by one fixed gain
+ *                 so its dynamics survive, and faded out over the last 1.2s.
+ * --no-fade       keep the audio at full level to the last frame, for a film that loops.
  * --stills DIR    skip the video; write one PNG per whole second for review.
  * --at T,T,...    with --stills (DIR defaults to stills/): write at-<T>.png for just
  *                 these times instead, to look at the moments between whole seconds.
@@ -32,7 +35,7 @@ const args = process.argv.slice(2);
 const VALUED = ['out', 'fps', 'size', 'workers', 'audio', 'stills', 'at'];
 const flag = (name, dflt) => argFlag(args, name, dflt);
 const positional = args.filter((a, i) => !a.startsWith('--') && !VALUED.includes((args[i - 1] || '').slice(2)));
-rejectUnknown(args, [...VALUED, 'check-loop']);
+rejectUnknown(args, [...VALUED, 'no-fade', 'check-loop']);
 const chromium = loadChromium();
 
 const filmPath = path.resolve(positional[0] || 'index.html');
@@ -81,6 +84,15 @@ const within = (ms, what, pending) => {
   pending.catch(() => {});
   const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not settle in ${ms / 1000}s`)), ms); });
   return Promise.race([pending, late]).finally(() => clearTimeout(timer));
+};
+// The dB that brings the part of the track the film uses to -14 LUFS, short of a -1.5 dBTP peak.
+// Measured in stereo, as it is encoded: a mono file loses 3 dB a channel on the way.
+const audioGain = (file, seconds) => {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-t', String(seconds), '-i', file, '-vn', '-af', 'aformat=channel_layouts=stereo,loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`ffmpeg could not read ${file}: ${r.stderr.trim().split('\n').pop()}`);
+  const { input_i: lufs, input_tp: peak } = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf('{'), r.stderr.lastIndexOf('}') + 1));
+  const gain = Math.min(-14 - Number(lufs), -1.5 - Number(peak));
+  return Number.isFinite(gain) ? gain.toFixed(2) : 0; // silence measures -inf
 };
 const browser = await chromium.launch();
 let ff = null, done = null;
@@ -173,11 +185,14 @@ try {
   } else {
     while (pages.length < workers) pages.push(await openPage());
     const frames = Math.round(duration * fps);
+    const gain = audio ? audioGain(audio, duration) : 0;
+    const fade = args.includes('--no-fade') ? '' : `,afade=t=out:st=${Math.max(0, duration - 1.2)}:d=${Math.min(1.2, duration)}`;
     ff = spawn('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
       // apad pads a short track with silence, so -shortest always cuts to the video's length.
-      ...(audio ? ['-i', audio, '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
+      // -ac 2: ffmpeg's AAC encoder can hang on mono that opens with long silence.
+      ...(audio ? ['-i', audio, '-af', `volume=${gain}dB,apad${fade}`, '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow',
       '-movflags', '+faststart', partial,
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -185,7 +200,7 @@ try {
       ff.on('error', rej);
       ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`))));
     });
-    // ffmpeg can exit mid-render (a bad --audio path); report that, not an unhandled rejection or EPIPE.
+    // ffmpeg can exit mid-render (a full disk); report that, not an unhandled rejection or EPIPE.
     done.catch(() => {});
     ff.stdin.on('error', () => {});
     const started = Date.now();
