@@ -1,0 +1,92 @@
+/* film.js: plays a SCENE with blueprint.js as a pure function of t.
+
+     const film = EXPLAINER.mount(host, SCENE);   // host: an element with a size
+     window.DURATION = film.duration; window.seek = film.seek;
+
+   Inside another film, pass { intro: false } to skip the opening title, and
+   call film.seek(t - start). blueprint.js is vendored unchanged; everything
+   this skill does differently is here. */
+(function (root) {
+  // Opens on the finished drawing under the title, since frame 0 is the thumbnail, then builds it up.
+  const INTRO = 2.3, LEAD = 0.3, END = 1.5, FADE = 0.25;
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+
+  /* The engine's spec for one frame shape: scene.tall overrides positions, and
+     the fields only this skill reads are dropped. */
+  function forFrame(scene, tall) {
+    if (tall && !scene.tall) throw new Error('a portrait frame needs a "tall" layout in the scene');
+    const { tall: over, font, parts, lines = [], steps, ...rest } = scene;
+    const pick = tall ? over : {};
+    const merge = (list, by = {}) => list.map(({ source, ...x }) => ({ ...x, ...by[x.id] }));
+    return {
+      ...rest,
+      size: pick.size || scene.size,
+      colors: { ...scene.colors, grid: scene.colors.bg },
+      parts: merge(parts, pick.parts), lines: merge(lines, pick.lines), steps: merge(steps),
+    };
+  }
+
+  /* Where the caption and the drawing go in a W×H frame. Portrait keeps both
+     inside the band a phone app does not draw over (168 to 1330 of 1920). */
+  function fit(W, H, size) {
+    const tall = H > W, u = Math.min(W, H) / 1080;
+    const top = (tall ? 180 : 56) * u, capH = (tall ? 220 : 150) * u, bottom = tall ? 1330 * u : H - 40 * u;
+    const y0 = top + capH, scale = Math.min(W * 0.94 / size[0], (bottom - y0) / size[1]);
+    const w = size[0] * scale, h = size[1] * scale;
+    return { tall, u, top, capH, scale, w, h, x: (W - w) / 2, y: y0 + (bottom - y0 - h) / 2 };
+  }
+
+  const toEngine = (t) => t - INTRO + LEAD;
+  const toFilm = (t) => t + INTRO - LEAD;
+
+  function mount(host, scene, { intro = true } = {}) {
+    const W = host.clientWidth, H = host.clientHeight, spec = forFrame(scene, H > W);
+    const box = fit(W, H, spec.size), font = scene.font || 'ui-monospace, Menlo, Consolas, monospace';
+    const cap = document.createElement('div'), sheet = document.createElement('div');
+    host.append(cap, sheet);
+    Object.assign(cap.style, {
+      position: 'absolute', left: '4%', right: '4%', top: box.top + 'px', height: box.capH + 'px',
+      font: `600 ${52 * box.u}px/1.25 ${font}`, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance',
+    });
+    Object.assign(sheet.style, { position: 'absolute', left: box.x + 'px', top: box.y + 'px', width: box.w + 'px' });
+
+    const ctl = root.BLUEPRINT.mount(sheet, spec, { play: 'still', controls: false, font: false });
+    // The engine falls back quietly on a bad colour or an unknown id, and the film would ship with it.
+    const wrong = [...ctl.layout.errors, ...ctl.layout.warnings];
+    if (wrong.length) throw new Error('scene: ' + wrong[0]);
+
+    // Keep the drawing and drop the patent sheet around it: border, header and caption band.
+    const wrap = sheet.firstChild, svg = wrap.querySelector('.bp-svg'), [w, h] = spec.size;
+    svg.setAttribute('viewBox', `16 44 ${w} ${h}`);
+    for (const el of svg.children) if (el.tagName !== 'defs' && el.dataset.k !== 'cam') el.style.display = 'none';
+    svg.style.setProperty('--bp-font', font);
+    svg.style.borderRadius = 0;
+    // Bigger type in the width check.mjs assumes: the letter-spacing it replaces took up the difference.
+    const css = document.createElement('style');
+    css.textContent = '.bp-svg .bp-tx{font-size:11px;letter-spacing:0}.bp-svg .bp-note{font-size:10.3px;letter-spacing:0}';
+    host.append(css);
+    // The engine's ring sits 7 units out, where it strikes through a note or a label beside the part.
+    for (const r of svg.querySelectorAll('.bp-glow')) {
+      for (const [k, d] of [['x', 4], ['y', 4], ['width', -8], ['height', -8]]) r.setAttribute(k, Number(r.getAttribute(k)) + d);
+    }
+
+    const { steps, total } = ctl.timeline;
+    const skip = intro ? 0 : toFilm(0);
+    function seek(time) {
+      const t = time + skip, opening = intro && t < INTRO, et = toEngine(t);
+      ctl.seek(opening ? total : Math.min(et, total));
+      // Repainted whole: when Chromium redraws only what moved, the antialiasing it leaves depends on the frame before.
+      wrap.remove();
+      sheet.append(wrap);
+      sheet.style.opacity = opening ? clamp((INTRO - t) / FADE) : 1;
+      const now = steps.findLast((s) => s.a <= et);
+      cap.textContent = opening ? scene.title : now ? now.say : '';
+      cap.style.opacity = opening ? clamp((INTRO - t) / FADE) : now ? clamp((et - now.a) / FADE) : 0;
+    }
+    return { seek, duration: toFilm(total) + END - skip };
+  }
+
+  const api = { END, mount, forFrame, fit, toFilm };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.EXPLAINER = api;
+})(globalThis);
