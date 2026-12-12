@@ -106,6 +106,19 @@ jobs:
       - name: text-fit smoke test
         run: Dotfiles/claude/tests/text-fit-smoke.sh
 
+      # render.mjs --check-text lists the lines of a wtf-demo-video film that may not be up
+      # long enough to read, so its failure modes are a short line left off the list and an
+      # ordinary way of building a title put on it. The skill runs on Playwright, pinned here so a release
+      # cannot change what CI asserts.
+      - name: install playwright
+        run: |
+          mkdir "$RUNNER_TEMP/playwright" && cd "$RUNNER_TEMP/playwright"
+          npm init -y >/dev/null && npm install playwright@1.63.0
+          npx playwright install chromium
+
+      - name: check-text smoke test
+        run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/check-text-smoke.sh
+
       # A skill, agent or command whose YAML header does not parse registers wrong or
       # not at all, and nothing else here would notice -- shellcheck skips markdown and
       # jq only sees settings.json.

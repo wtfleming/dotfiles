@@ -45,12 +45,12 @@ The skill's files, all under `~/.claude/skills/wtf-demo-video/`:
 
 | File | What it does |
 |---|---|
-| `assets/index.html` | The starter film. Replace its example timeline. |
+| `assets/index.html` | The empty starter: the page, the `seek(t)` contract and a preview loop. It has no look on purpose, since starter styling ends up in the film. |
 | `references/craft.md` | Numbers for story, text, motion, the camera, the cursor and transitions, the defaults that look generated, and how to write review notes. Read it before the beat sheet. |
 | `assets/kit.js` | `spring`, `track`, `layout`, `place`, plus `cursor()`, a pointer that enters, glides, clicks and leaves, and `terminal()`, which types commands and prints their output. Read its header comments before using them. |
 | `scripts/check-deps.sh` | Lists every missing dependency with its install command. |
-| `scripts/capture.mjs` | Screenshots states of the running app from a shot list. |
-| `scripts/render.mjs` | Renders stills, the video, or a loop check. |
+| `scripts/capture.mjs` | Screenshots states of the running app from a shot list, and cuts single elements out of the page. |
+| `scripts/render.mjs` | Renders stills, the video, a loop check or a reading-time check. |
 | `scripts/beat-track.mjs` | Synthesizes a backing track and its beat grid. |
 | `scripts/find-beats.mjs` | Finds the beat grid of a supplied track. |
 
@@ -99,6 +99,12 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
   - Survey the site first with a throwaway list at `--dpr 1`, and look at
     every shot. Routes that exist can still render empty or as a 404 in a dev
     database.
+  - Look in every shot for real people's names, emails, customer data and keys,
+    since the video is likely to be public. If there are any, ask for demo data
+    or leave that screen out; don't blur it and move on.
+  - To bring one control or card forward and carry it back into place
+    (`craft.md`, Story), give its shot `"cutout": 40`. That writes the element on
+    transparency, the page without it, and where it sits.
   - Use `type` rather than `fill` for search boxes, since they usually react to
     keyup.
   - Don't create accounts or write data in the user's database just to reach a
@@ -112,7 +118,10 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
   pull four frames a second with `ffmpeg -i ref.mp4 -vf fps=4 refs/%03d.png`,
   since most moves last under half a second and one a second misses them. Log
   each shot before writing code: when it starts and ends, how it enters, what
-  holds, how it leaves. Then write down the rule behind a move, such as "each
+  holds, how it leaves. To copy one move, pull that second at the video's full
+  frame rate and read its position a third and two thirds of the way through:
+  linear is at 33% and 67%, ease-out near 70% and 96%, ease-in-out near 15% and
+  85%. Then write down the rule behind a move, such as "each
   result grows out of the control that caused it", and reuse the rule rather
   than the shot. With no reference, the project's own
   look is the reference. Don't fall back to the default gradient:
@@ -149,7 +158,7 @@ Rules for the sheet:
 
 ## 4. Build, render, critique, repeat
 
-Build the timeline in `index.html`, replacing the template's example film.
+Build the timeline in `index.html`.
 Techniques that worked:
 
 - **Interaction inside a screenshot.** Draw the typed text over the real input
@@ -183,6 +192,17 @@ A finding on a frame where text is still moving in or out is expected; one on a
 frame where the beat holds is a defect. A line ending "nothing was checked"
 means it could not run, which is not a pass. Check a standalone SVG asset the same way,
 with the file in place of `index.html`.
+
+Look for lines that are not up long enough to read:
+
+```sh
+node $R --check-text   # lists each line with the time it has and needs; exit 2 if there was no text
+```
+
+The list says where to look, and you judge each line against the film. Hold a
+short one longer or cut words from it. A label nobody needs to read can stay, and
+the script's header names what it lists wrongly or cannot see. An empty list does
+not replace watching the text in the stills.
 
 Read `contact.png`, then the individual stills that look wrong. Whole seconds
 miss transitions, so also render the moments between beats, where things
@@ -223,7 +243,14 @@ Check the encode with `ffprobe -v error -show_entries format=duration final.mp4`
 Review the encoded file itself, not just the page:
 `ffmpeg -i final.mp4 -vf fps=1 stills/v%02d.png` for the whole film, or a burst
 of frames such as `ffmpeg -ss 3.5 -i final.mp4 -frames:v 6 -vf fps=12 stills/m%02d.png`
-for motion.
+for motion. List every stretch where the picture is frozen for 2 s or more:
+
+```sh
+ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>freeze.log \
+  && { grep freeze_ freeze.log || echo "no frozen stretches"; } || tail -3 freeze.log
+```
+
+A hold on the last line is meant. One in the first three seconds is dead air.
 
 ## 5. Optional extras, only when asked
 
@@ -267,4 +294,5 @@ Hand over:
   edit
 
 Send the MP4 with `SendUserFile` when it is available. Report what the critique
-loop fixed, and anything you knowingly left rough.
+loop fixed, and anything you knowingly left rough. If the film has sound, say that
+you measured its level and timing but nobody has listened to the mix.

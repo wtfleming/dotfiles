@@ -2,7 +2,7 @@
  *
  *   node render.mjs [index.html] [--out final.mp4] [--fps 60] [--size 1920x1080]
  *                   [--workers 4] [--audio track.wav] [--stills stills/] [--at 3.4,3.6]
- *                   [--no-fade] [--check-loop]
+ *                   [--no-fade] [--check-loop] [--check-text]
  *
  * The page must define window.DURATION (seconds) and window.seek(t), which paints
  * the exact frame for time t and may return a promise. It may also set
@@ -20,6 +20,15 @@
  * --check-loop    skip the video; compare the frame at 0 with the frame at DURATION,
  *                 write loop-first.png / loop-last.png, exit 1 if they differ.
  *
+ * --check-text    skip the video; list text that may not be held long enough to read, as places
+ *                 to look rather than a verdict: exit 0 either way, 2 if there was no text to
+ *                 check. Held means still, at its full opacity and inside the frame.
+ *                 terminal() output, typing and counters are skipped, and the summary says how
+ *                 many. Not seen: text in a canvas or image, and text hidden by a clip-path or
+ *                 by something drawn over it. Listed wrongly: a title with a blinking caret
+ *                 other than terminal()'s. Counted roughly: each piece of SVG text is its own
+ *                 word, and words that are flex or grid items are each a line.
+ *
  * Requires ffmpeg on PATH, and playwright installed in the working directory:
  *   npm i -D playwright && npx playwright install chromium
  * Exits 1 on any page error, so a broken frame never ships silently.
@@ -35,7 +44,7 @@ const args = process.argv.slice(2);
 const VALUED = ['out', 'fps', 'size', 'workers', 'audio', 'stills', 'at'];
 const flag = (name, dflt) => argFlag(args, name, dflt);
 const positional = args.filter((a, i) => !a.startsWith('--') && !VALUED.includes((args[i - 1] || '').slice(2)));
-rejectUnknown(args, [...VALUED, 'no-fade', 'check-loop']);
+rejectUnknown(args, [...VALUED, 'no-fade', 'check-loop', 'check-text']);
 const chromium = loadChromium();
 
 const filmPath = path.resolve(positional[0] || 'index.html');
@@ -51,6 +60,7 @@ const atArg = flag('at', null);
 const atTimes = atArg != null ? atArg.split(',').map((s) => (s.trim() === '' ? NaN : Number(s))) : null;
 const stillsDir = flag('stills', atArg != null ? 'stills' : null);
 const checkLoop = args.includes('--check-loop');
+const checkText = args.includes('--check-text');
 
 if (!existsSync(filmPath)) {
   console.error(`no such page: ${filmPath}`);
@@ -71,7 +81,11 @@ if (atClash) {
   console.error(`--at has more than one time that would be written as at-${atClash}.png`);
   process.exit(2);
 }
-if (!stillsDir && !checkLoop && spawnSync('ffmpeg', ['-version']).error) {
+if (checkText && (checkLoop || stillsDir)) {
+  console.error('--check-text runs on its own, without --check-loop, --stills or --at');
+  process.exit(2);
+}
+if (!stillsDir && !checkLoop && !checkText && spawnSync('ffmpeg', ['-version']).error) {
   console.error('ffmpeg not found. Install it with:  brew install ffmpeg');
   process.exit(2);
 }
@@ -93,6 +107,72 @@ const audioGain = (file, seconds) => {
   const { input_i: lufs, input_tp: peak } = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf('{'), r.stderr.lastIndexOf('}') + 1));
   const gain = Math.min(-14 - Number(lufs), -1.5 - Number(peak));
   return Number.isFinite(gain) ? gain.toFixed(2) : 0; // silence measures -inf
+};
+/* Runs in the page: every block of text now, as the text nodes it is built from. A node's
+   opacity is 0 while it is hidden, outside the frame or outside a box that clips it. */
+const readText = () => {
+  const known = (window.__textBlocks ??= []), blocks = new Map(), skipped = new Set();
+  const pathOf = (el) => { const p = []; for (let e = el; e.parentElement; e = e.parentElement) p.push([...e.parentElement.children].indexOf(e)); return p.join(); };
+  // Whether two neighbouring nodes with no whitespace between them still read as two words.
+  // Layout offsets ignore transforms, so letters in flight do not change the answer.
+  const apart = (a, b) => {
+    let top = a.parentElement;
+    while (!top.contains(b)) top = top.parentElement;
+    const under = (n) => { while (n.parentNode !== top) n = n.parentNode; return n; };
+    const p = under(a), q = under(b);
+    if (p.nodeType !== 1 || q.nodeType !== 1) return false;
+    if (q.offsetWidth == null || p.offsetWidth == null) return true; // SVG has no layout offsets
+    const em = parseFloat(getComputedStyle(q).fontSize);
+    return q.offsetLeft - p.offsetLeft - p.offsetWidth > 0.15 * em || Math.abs(q.offsetTop - p.offsetTop) > 0.8 * em;
+  };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let space = false;
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n.nodeType === 1) { space ||= n.tagName === 'BR'; continue; }
+    if (n.parentElement.closest('script,style')) continue;
+    if (!n.textContent.trim()) { space = true; continue; }
+    const terminal = n.parentElement.closest(':has(> .kit-caret, > .kit-prompt, > .kit-out)');
+    if (terminal) { skipped.add(terminal); space = true; continue; }
+    // A title split into a span per word or letter is still one line to read.
+    let block = n.parentElement;
+    while (getComputedStyle(block).display.startsWith('inline') && block.parentElement) block = block.parentElement;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (!r.width) continue; // display: none
+    const slack = 0.25 * parseFloat(getComputedStyle(n.parentElement).fontSize); // a tight mask trims the empty top of the line box
+    const box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    let opacity = getComputedStyle(n.parentElement).visibility === 'visible' ? 1 : 0;
+    let inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+    let escapes = null; // the ancestor an absolutely positioned box is laid out in: clips below it do not apply
+    for (let e = n.parentElement; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      opacity *= Number(cs.opacity);
+      if (escapes === e) escapes = null;
+      if (!escapes && e !== document.body && e !== document.documentElement && !cs.display.startsWith('inline ') && cs.display !== 'inline') {
+        const c = e.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') { box.left = Math.max(box.left, c.left); box.right = Math.min(box.right, c.right); inside &&= r.left >= c.left - slack && r.right <= c.right + slack; }
+        if (cs.overflowY !== 'visible') { box.top = Math.max(box.top, c.top); box.bottom = Math.min(box.bottom, c.bottom); inside &&= r.top >= c.top - slack && r.bottom <= c.bottom + slack; }
+      }
+      if (!escapes && (cs.position === 'absolute' || cs.position === 'fixed')) escapes = e.offsetParent ?? document.documentElement;
+    }
+    const onScreen = Math.min(r.right, box.right) > Math.max(r.left, box.left) && Math.min(r.bottom, box.bottom) > Math.max(r.top, box.top);
+    const nodes = blocks.get(block) ?? [];
+    const prev = nodes.at(-1);
+    nodes.push({ n, text: n.textContent, gap: !!prev && (space || apart(prev.n, n)), opacity: onScreen ? opacity : 0, x: r.x, y: r.y, inside });
+    blocks.set(block, nodes);
+    space = false;
+  }
+  const out = [...blocks].map(([el, nodes]) => {
+    const raw = nodes.map((b) => (b.gap ? ' ' : '') + b.text).join('').replace(/\s+/g, ' ').trim(), path = pathOf(el);
+    // A film may rebuild its elements on every seek, so a new one takes over from the one it replaced.
+    const gone = (k) => !k.el.isConnected;
+    let k = known.find((k) => k.el === el) ?? known.find((k) => gone(k) && k.raw === raw) ?? known.find((k) => gone(k) && k.path === path);
+    if (!k) known.push(k = { id: known.length });
+    Object.assign(k, { el, raw, path });
+    return { id: k.id, raw, nodes: nodes.map(({ n, ...rest }) => rest) };
+  });
+  return { blocks: out, terminals: skipped.size };
 };
 const browser = await chromium.launch();
 let ff = null, done = null;
@@ -127,7 +207,7 @@ try {
   if (!(await pages[0].evaluate(() => typeof window.seek === 'function'))) throw new Error('window.seek is not defined');
   if (atTimes && atTimes.some((t) => t > duration)) throw new Error(`--at has a time past the film's ${duration}s`);
 
-  const shoot = async (page, t) => {
+  const paint = async (page, t) => {
     const at = `t=${t.toFixed(3)}s`;
     try {
       await within(SEEK_MS, 'seek', page.evaluate((t) => window.seek(t), t));
@@ -135,6 +215,9 @@ try {
       throw new Error(`seek threw at ${at}: ${e.message.split('\n')[0]}`);
     }
     if (page.errors.length) throw new Error(`page error at ${at}: ${page.errors[0]}`);
+  };
+  const shoot = async (page, t) => {
+    await paint(page, t);
     return page.screenshot({ type: 'png' });
   };
 
@@ -171,6 +254,67 @@ try {
       ? `loop seamless: t=0 and t=${duration} match (${r.n} stray pixels)`
       : `loop BREAKS: ${r.n} pixels differ between t=0 and t=${duration}, in region ${r.box} (see loop-first.png, loop-last.png)`);
     if (!ok) process.exitCode = 1;
+  } else if (checkText) {
+    const STEP = 0.1, count = Math.ceil(duration / STEP - 1e-9);
+    const shown = new Map(); // block and text -> a sample per step it is in the page for
+    let terminals = 0;
+    for (let i = 0; i < count; i++) {
+      await paint(pages[0], i * STEP);
+      const now = await pages[0].evaluate(readText);
+      terminals = Math.max(terminals, now.terminals);
+      for (const b of now.blocks) {
+        const key = `${b.id} ${b.nodes.length} ${b.raw}`;
+        if (!shown.has(key)) shown.set(key, { id: b.id, samples: [] });
+        shown.get(key).samples.push({ nodes: b.nodes, i });
+      }
+    }
+    const lines = [];
+    for (const { id, samples } of shown.values()) {
+      const peak = samples[0].nodes.map((_, k) => Math.max(...samples.map((s) => s.nodes[k].opacity)));
+      const live = peak.flatMap((p, k) => (p > 0.05 ? [k] : [])); // nodes the film never shows are not part of the line
+      const on = samples.filter((s) => live.some((k) => s.nodes[k].opacity > 0.05));
+      if (!on.length) continue;
+      const text = live.map((k) => (samples[0].nodes[k].gap ? ' ' : '') + samples[0].nodes[k].text).join('').replace(/\s+/g, ' ').trim();
+      const spells = []; // the stretches it is on screen for, as [first, last] samples
+      let hold = [], best = 0, from = on[0].i;
+      on.forEach((s, n) => {
+        const next = n > 0 && on[n - 1].i === s.i - 1;
+        if (next) spells.at(-1)[1] = s.i; else spells.push([s.i, s.i]);
+        const readable = live.every((k) => s.nodes[k].inside && s.nodes[k].opacity >= peak[k] - 0.02);
+        if (!readable || !next) hold = [];
+        // Keep the latest samples that all lie within a pixel of each other: a slow drift never
+        // builds up a hold, and a move easing to a stop keeps the part of its tail that is still.
+        const moved = (o) => live.some((k) => Math.abs(s.nodes[k].x - o.nodes[k].x) >= 1 || Math.abs(s.nodes[k].y - o.nodes[k].y) >= 1);
+        hold = hold.slice(hold.findLastIndex(moved) + 1);
+        if (readable) hold.push(s);
+        if (hold.length > best) { best = hold.length; from = hold[0].i; }
+      });
+      lines.push({ id, text, spells, last: on.at(-1).i, held: best * STEP, from: from * STEP });
+    }
+    // Text being typed, erased or counted is judged at its fullest, so the steps on the way are skipped.
+    const digits = (s) => s.replace(/\d[\d.,]*/g, '#');
+    const spells = lines.flatMap((l) => l.spells.map(([first, last]) => ({ id: l.id, text: l.text, first, last })));
+    const beside = (a, test) => spells.some((b) => b.id === a.id && test(b));
+    const more = (b, a) => b.text.length > a.text.length && (b.text.startsWith(a.text) || b.text.endsWith(a.text));
+    const cut = (a) => beside(a, (b) => b.last === a.first - 1 && more(b, a)); // what is left of the text before it
+    const step = (a) => beside(a, (b) => b.first === a.last + 1 && more(b, a))
+      || (a.last - a.first < 3 && beside(a, (b) => b.first === a.last + 1 && digits(a.text) === digits(b.text)))
+      // One cut is a new caption; several brief ones in a row are erasing.
+      || (a.last - a.first < 3 && cut(a) && beside(a, (b) => (b.last === a.first - 1 && more(b, a) && cut(b)) || (b.first === a.last + 1 && more(a, b))));
+    const checked = lines.filter((l) => !spells.filter((a) => a.id === l.id && a.text === l.text).every(step));
+    let short = 0;
+    for (const l of checked) {
+      // craft.md, Text: 0.5s plus 0.3s a word, and at least 2s for the line the film ends on.
+      const need = Math.max(0.5 + 0.3 * l.text.split(' ').length, l.last === count - 1 ? 2 : 0);
+      if (l.held < need - 1e-6) {
+        short++;
+        console.log(`t=${l.from.toFixed(1)}s  held ${l.held.toFixed(1)}s, needs ${need.toFixed(1)}s: "${l.text}"`);
+      }
+    }
+    const skips = [[lines.length - checked.length, 'typing or counter steps'], [terminals, 'terminal() blocks']].filter(([n]) => n).map(([n, what]) => `${n} ${what}`);
+    const note = skips.length ? ` (skipped ${skips.join(', ')})` : '';
+    if (!checked.length) { console.log(`no text to check${note}; nothing was checked`); process.exitCode = 2; }
+    else { console.log(`${checked.length} pieces of text, ${short} to look at${note}`); }
   } else if (stillsDir) {
     mkdirSync(stillsDir, { recursive: true });
     const times = atTimes || Array.from({ length: Math.floor(duration) + 1 }, (_, s) => s);
