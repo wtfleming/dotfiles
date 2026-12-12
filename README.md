@@ -138,7 +138,8 @@ socket: it is wasted work in any Emacs `emacsclient` cannot reach.
 ## Claude Code
 
 `Dotfiles/claude/` deploys to `~/.claude/` and includes `/wtf-code-review`, a
-fresh-context code review. See [`Dotfiles/claude/README.md`](Dotfiles/claude/README.md).
+fresh-context code review. [`SKILLS.md`](SKILLS.md) lists every skill and command with an
+example, and [`Dotfiles/claude/README.md`](Dotfiles/claude/README.md) explains how they work.
 
 ## Codex CLI
 

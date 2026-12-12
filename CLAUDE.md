@@ -138,6 +138,12 @@ home directory. Key consequences to keep in mind:
   - agent — the `name:` frontmatter, which is what `subagent_type` must match
   - command — the file name; there is no `name:` field
   - skill — both the directory name and `name:`
+- **Keep `SKILLS.md` up to date.** It is the root catalog of every skill and command, and
+  nothing checks it. When you add, rename or remove one, or change what it does, what it is
+  for or how it is called, update its row in the same change. Its pictures are in
+  `docs/images/`. Replace one when that skill's output no longer looks like it. `SKILLS.md`
+  says what each one is for. `Dotfiles/claude/README.md` says how it works and why, so
+  don't repeat that in both.
 - `reference/` and `scripts/` are reached by explicit path from `CLAUDE.md` and
   `settings.json`, so they share no namespace and are not prefixed.
 - Don't hardcode secrets or work-specific identity. Personal identity lives in

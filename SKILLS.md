@@ -1,0 +1,111 @@
+# Claude Code skills
+
+Every Claude Code skill and slash command in this repo: what it is for, and an example of
+how to ask for it. `sync-dotfiles.sh` deploys them to `~/.claude/`, so they work in every
+project. [`Dotfiles/claude/README.md`](Dotfiles/claude/README.md) explains how they work and
+why they are built that way.
+
+Type the name with a slash (`/wtf-investigate`). Except for `wtf-ship-it`, which runs only
+when you name it, you can also ask in plain words. The ones marked *command* live in
+`Dotfiles/claude/commands/`, and the rest in `Dotfiles/claude/skills/`. Both are used the
+same way.
+
+**Jump to:** [building and shipping](#building-and-shipping) ·
+[reviewing](#reviewing) · [checking and debugging](#checking-and-debugging) ·
+[writing](#writing) · [drawing and explaining](#drawing-and-explaining) ·
+[learning](#learning)
+
+## How the pull request skills fit together
+
+`wtf-ship-it` runs this whole path by itself. Each step also works alone. None of them
+merges: that is always yours.
+
+```mermaid
+flowchart LR
+    D["wtf-design-review<br>right shape?"] --> R["wtf-code-review<br>any defects?"]
+    R --> V["wtf-code-verify<br>does it work?"]
+    V --> C["wtf-create-pr<br>open it"]
+    C --> B["wtf-babysit-pr<br>wait for CI and bots"]
+    B <--> A["wtf-address-review<br>answer comments"]
+```
+
+## Building and shipping
+
+| Skill | What it is for | Example |
+|---|---|---|
+| [`wtf-ship-it`](Dotfiles/claude/skills/wtf-ship-it/SKILL.md) | Takes an issue or a description to a PR that is ready to merge. It agrees a spec with you, then builds, reviews, verifies and opens the PR. Expensive. | `/wtf-ship-it #412` |
+| [`wtf-create-pr`](Dotfiles/claude/commands/wtf-create-pr.md) *(command)* | Checks the branch, flags docs that have gone stale, then writes and opens the PR without asking again. | `/wtf-create-pr --draft` |
+| [`wtf-babysit-pr`](Dotfiles/claude/skills/wtf-babysit-pr/SKILL.md) | Watches an open PR, fixes CI failures the branch caused and answers reviews until only your decisions are left. | `/wtf-babysit-pr 123 --rounds 2` |
+| [`wtf-address-review`](Dotfiles/claude/skills/wtf-address-review/SKILL.md) | Goes through the open review comments once. It checks each one, fixes or declines it, pushes, and replies on the thread. | "address the review comments on #123" |
+
+## Reviewing
+
+These report and do not change your code.
+
+| Skill | What it is for | Example |
+|---|---|---|
+| [`wtf-code-review`](Dotfiles/claude/commands/wtf-code-review.md) *(command)* | Finds defects in a change, or in a named area of the code, using reviewers that never saw the conversation that wrote it. `--lite` uses one reviewer. | `/wtf-code-review main --lite` |
+| [`wtf-design-review`](Dotfiles/claude/commands/wtf-design-review.md) *(command)* | Asks whether unfinished work is the right shape, while it is still cheap to change. | `/wtf-design-review src/sync` |
+| [`wtf-doc-review`](Dotfiles/claude/commands/wtf-doc-review.md) *(command)* | Checks a design doc's claims against the code and production data, then says whether it is ready to approve. | `/wtf-doc-review docs/rfcs/0042-sharded-queue.md` |
+| [`wtf-pr-brief`](Dotfiles/claude/commands/wtf-pr-brief.md) *(command)* | Prepares you to review a large PR: what it is for, how it works, and which lines need your eyes. | `/wtf-pr-brief 9123` |
+| [`wtf-security-audit`](Dotfiles/claude/skills/wtf-security-audit/SKILL.md) | Looks for vulnerabilities in one area of a codebase, and tries to refute each one before reporting it. | "security audit the auth module" |
+
+## Checking and debugging
+
+| Skill | What it is for | Example |
+|---|---|---|
+| [`wtf-code-verify`](Dotfiles/claude/skills/wtf-code-verify/SKILL.md) | Proves that code works by running it, including the inputs it must refuse. Expensive: it can start services and build a second copy of the repo. | "does this actually work?" |
+| [`wtf-prod-impact`](Dotfiles/claude/commands/wtf-prod-impact.md) *(command)* | Reads live telemetry to say whether a change would hurt production once deployed. It only reads production. | `/wtf-prod-impact` |
+| [`wtf-investigate`](Dotfiles/claude/skills/wtf-investigate/SKILL.md) | Finds and proves the root cause of a bug, an alert or a regression, and ends with a failing test. It does not fix the bug. | "why is this test flaky?" |
+
+## Writing
+
+| Skill | What it is for | Example |
+|---|---|---|
+| [`wtf-write`](Dotfiles/claude/skills/wtf-write/SKILL.md) | Writes a whole document: a how-to or runbook, an explainer for engineers and product managers, a comparison, or an article. It asks about missing facts instead of inventing them. It can also build a guide to your writing voice. | "document how billing retries work for the PMs" |
+| [`wtf-humanize-text`](Dotfiles/claude/skills/wtf-humanize-text/SKILL.md) | Rewrites existing text so it stops reading as machine written, and keeps every fact. | "humanize this README" |
+
+`wtf-humanize-text` changes this:
+
+> It's not just a faster build tool, it's a new way to think about your pipeline.
+
+to this, when the text around it supports the fact:
+
+> The build tool caches each step, so a rebuild after a small change takes seconds.
+
+## Drawing and explaining
+
+| Skill | What it makes | Example |
+|---|---|---|
+| [`wtf-show-me`](Dotfiles/claude/skills/wtf-show-me/SKILL.md) | The smallest sketch that makes the point: a call tree, a file tree, a diff of either, Mermaid or one HTML page. | "show me how the sync works" |
+| [`wtf-explainer`](Dotfiles/claude/skills/wtf-explainer/SKILL.md) | A short animation of one mechanism, as a GIF, a video or stills. It plays where no JavaScript runs. | "a GIF of the retry queue for the README" |
+| [`wtf-simulate`](Dotfiles/claude/skills/wtf-simulate/SKILL.md) | An interactive page with a real simulation underneath, a guided tour and sliders that move real numbers. | "build an interactive explainer for TLS" |
+| [`wtf-demo-video`](Dotfiles/claude/skills/wtf-demo-video/SKILL.md) | A launch or demo video of a project, made from screenshots of its real interface. | "make a 15-second launch video" |
+| [`wtf-dashboard-design`](Dotfiles/claude/skills/wtf-dashboard-design/SKILL.md) | A whole dashboard screen, designed, built or critiqued. It checks that the numbers agree before it looks at the pixels. | "is this dashboard any good?" |
+
+### What they look like
+
+`wtf-show-me` answers in plain text when text is enough:
+
+```text
+submitForm
+  createSession
+    persistPrompt
+    launchAgent
+  navigateToSession
+```
+
+`wtf-explainer` makes a film that plays by itself. This is the sample scene it ships with:
+
+![Animated diagram: one page is painted by four browsers at once, and ffmpeg joins the frames into a video](docs/images/wtf-explainer.gif)
+
+`wtf-simulate` makes a place you can explore. This is its reference example, where a van
+carries one web request through a town and each building adds its milliseconds:
+
+![Isometric town with a van stopped at the Edge Depot, beside a panel that shows where the request's time goes](docs/images/wtf-simulate.webp)
+
+## Learning
+
+| Skill | What it is for | Example |
+|---|---|---|
+| [`wtf-quiz-me`](Dotfiles/claude/skills/wtf-quiz-me/SKILL.md) | Quizzes you one question at a time on a PR, a part of the codebase or any topic, and goes deeper depending on your answers. | `/wtf-quiz-me 2022 F1 drivers` |
