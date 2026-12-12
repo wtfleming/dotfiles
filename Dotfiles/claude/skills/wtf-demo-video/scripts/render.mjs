@@ -131,10 +131,11 @@ const readText = () => {
     if (n.nodeType === 1) { space ||= n.tagName === 'BR'; continue; }
     if (n.parentElement.closest('script,style')) continue;
     if (!n.textContent.trim()) { space = true; continue; }
+    const terminal = n.parentElement.closest(':has(> .kit-caret, > .kit-prompt, > .kit-out)');
+    if (terminal) { skipped.add(terminal); space = true; continue; }
     // A title split into a span per word or letter is still one line to read.
     let block = n.parentElement;
     while (getComputedStyle(block).display.startsWith('inline') && block.parentElement) block = block.parentElement;
-    if (block.querySelector('.kit-caret,.kit-prompt,.kit-out')) { skipped.add(block); continue; }
     const range = document.createRange();
     range.selectNodeContents(n);
     const r = range.getBoundingClientRect();

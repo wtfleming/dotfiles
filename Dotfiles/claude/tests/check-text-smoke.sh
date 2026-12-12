@@ -61,6 +61,7 @@ film "cut down to one short word" "0:teams" "$HOLD<div id=a></div>" '$("#a").tex
 film "an underscore in a span per letter" "0:" "$HOLD<div id=a><i>a</i><i>_</i><i>b</i></div>" '$("#a").style.opacity=t<.95?1:0'
 film "a caption swapped too fast" "0:First caption here" "<div id=a></div>" '$("#a").textContent=t<.25?"First caption here":"Second one"'
 film "only a terminal" "2:" "<pre id=a></pre>" 'terminal($("#a"),t,{lines:[{cmd:"npm test"},{out:"ok"}]})'
+film "a caption loose beside a terminal" "0:Gone before anyone reads it" "$HOLD<span id=c>Gone before anyone reads it</span><pre id=a></pre>" 'terminal($("#a"),t,{lines:[{cmd:"npm test"},{out:"ok"}]});$("#c").style.opacity=t>1&&t<1.8?1:0'
 film "no text" "2:" "" ""
 film "not alongside another check" "2:" "$HOLD" "" --check-loop
 }
