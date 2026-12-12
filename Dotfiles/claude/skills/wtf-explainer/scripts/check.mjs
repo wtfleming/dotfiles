@@ -27,7 +27,9 @@ const file = process.argv[2] || 'scene.js';
 let scene;
 try {
   // Parsed as JSON and never run: a scene can be drafted from a page or a ticket someone else wrote.
-  scene = JSON.parse(readFileSync(file, 'utf8').replace(/^\s*window\.SCENE\s*=/, '').replace(/;\s*$/, ''));
+  const text = readFileSync(file, 'utf8'), start = /^\s*window\.SCENE\s*=/;
+  if (!start.test(text)) throw new Error('it does not start with "window.SCENE ="');
+  scene = JSON.parse(text.replace(start, '').replace(/;\s*$/, ''));
   forFrame(scene, false);
   // The engine has a default size and film.js does not.
   const sized = (s) => Array.isArray(s) && s.length === 2 && s.every((n) => Number.isFinite(n) && n > 0);
@@ -76,6 +78,14 @@ const rowsOf = (text, cols) => {
   return rows;
 };
 
+// Is colour k used by a badge or a run, at any depth of the steps?
+const uses = (o, k) => Object.entries(o).some(([n, v]) => (n === k && v?.length) || (n === 'color' && v === k) || (v && typeof v === 'object' && uses(v, k)));
+const sourced = (x) => String(x.source ?? '').trim() !== '';
+// A numeral like (2) refers to a part, so it is not a claim.
+const hasNumber = (...texts) => /\d/.test(texts.join(' ').replace(/\(\d+\)/g, ''));
+const ITEMS = ['ball', 'chip', 'packet', 'bit', 'letter', 'key'], RUN_COLORS = ['accent', 'ok', 'fail', 'ink'];
+const UNIT = ['level', 'value', 'on', 'open', 'down'];   // state that runs from 0 to 1
+
 let failed = 0;
 const chips = scene.steps.flatMap((s) => [s.run ?? []].flat()).filter((r) => r?.item === 'chip').map((r) => r.color);
 // Notes are written in the accent colour, and the text on a moving chip is the background showing through it.
@@ -83,11 +93,13 @@ const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 
 for (const k of ['bg', 'ink', 'muted', 'accent', 'ok', 'fail']) {
   const c = scene.colors[k];
   if (!/^#[0-9a-f]{6}$/i.test(c)) { console.log(`colors.${k} must be #rrggbb, got ${c}`); failed++; }
-  else if ((['ink', 'muted', 'accent'].includes(k) || chips.includes(k)) && /^#[0-9a-f]{6}$/i.test(scene.colors.bg)) {
+  else if (/^#[0-9a-f]{6}$/i.test(scene.colors.bg)) {
+    const need = ['ink', 'muted', 'accent'].includes(k) || chips.includes(k) ? 4.5 : uses(scene.steps, k) ? 3 : 0;
     const [hi, lo] = [light(c), light(scene.colors.bg)].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
-    if (ratio < 4.5) { console.log(`colors.${k} on bg has a contrast of ${ratio.toFixed(1)}; text in it needs 4.5`); failed++; }
+    if (ratio < need) { console.log(`colors.${k} on bg has a contrast of ${ratio.toFixed(1)}; ${need === 3 ? 'a badge or a run' : 'text'} in it needs ${need}`); failed++; }
   }
 }
+for (const k of Object.keys(scene.colors)) if (!['bg', 'ink', 'muted', 'accent', 'ok', 'fail'].includes(k)) { console.log(`colors: unknown colour "${k}"`); failed++; }
 let frames = '';
 for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
     const spec = forFrame(scene, shape === 'tall');
@@ -125,7 +137,7 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
         const lg = BP.labelGeom({ ...P, p: { ...P.p, label: v } }), up = [a, swaps[i]?.a ?? when[1]];
         if (!lg) return;
         const name = i ? `text "${lg.lines[0]}" of "${pid}"` : `label of "${pid}"`;
-        const wMax = Math.max(...lg.lines.map(s => s.length)) * CH, x0 = P.box.x + (lg.anchor === 'middle' ? lg.x - wMax / 2 : lg.anchor === 'end' ? lg.x - wMax : lg.x);
+        const wMax = Math.max(...lg.lines.map(BP.cols)) * CH, x0 = P.box.x + (lg.anchor === 'middle' ? lg.x - wMax / 2 : lg.anchor === 'end' ? lg.x - wMax : lg.x);
         const lb = box(x0, P.box.y + lg.y - 9, wMax, 11 * lg.lines.length + 1);
         const inside = lg.at === 'in' || lg.at === 'c' || lg.at === 'top';
         if (!inside) rects.push([name, lb, pid, up]);
@@ -147,24 +159,25 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       }
     }
     for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
-      const [na, a, oa] = rects[i], [nb, b, ob] = rects[j];
-      if (oa === ob) continue;
+      const [na, a, oa, ta] = rects[i], [nb, b, ob, tb] = rects[j];
+      if (oa === ob || !meets(ta, tb)) continue;
       if (hit(a, b, 1)) warn.push(`${na} overlaps ${nb}`);
     }
     const lineLabels = {};
     for (const [lid, X] of Object.entries(L.lines)) {
       if (!X.l.label) continue;
-      const at = BP.polyAt(X.pts, X.l.labelPos ?? 0.5), tw = String(X.l.label).length * CH + 6;
+      const at = BP.polyAt(X.pts, X.l.labelPos ?? 0.5), tw = BP.cols(X.l.label) * CH + 6;
       const lb = Math.abs(at.dx) >= Math.abs(at.dy) ? box(at.x - tw / 2, at.y - 15, tw, 12) : box(at.x + 5, at.y - 6, tw, 12);
       lineLabels[lid] = lb;
       texts.push([`the label of line "${lid}"`, lb, lid, shown(lid)]);
       if (lb.x < 0 || lb.y < 0 || lb.x + lb.w > W || lb.y + lb.h > H) warn.push(`the label of line "${lid}" runs off the sheet (move the line or set "labelPos")`);
     }
     // Notes: where each one sits and while it is up.
+    const notes = [];
     tl.notes.forEach((m, i) => {
       const n = m.n;
       const p = Array.isArray(n.at) ? { x: n.at[0], y: n.at[1], side: null } : L.lines[n.at] ? { ...BP.polyAt(L.lines[n.at].pts, n.pos ?? 0.5), side: 'n' } : BP.port(n.at, L.parts);
-      const rows = String(n.text).split('\n'), tw = Math.max(...rows.map(s => s.length)) * 6.2;
+      const rows = String(n.text).split('\n'), tw = Math.max(...rows.map(BP.cols)) * 6.2;
       const dx = n.dx ?? (p.side && p.side.includes('w') ? -6 : 6), dy = n.dy ?? (p.side === 'n' ? -6 : p.side === 's' ? 14 : 3);
       const an = n.anchor || (dx < 0 ? 'end' : p.side === 'n' || p.side === 's' ? 'middle' : 'start');
       const x = p.x + dx, x0 = an === 'end' ? x - tw : an === 'middle' ? x - tw / 2 : x;
@@ -172,9 +185,12 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       if (x0 < 0 || x0 + tw > W || nb.y < 0 || nb.y + nb.h > H) warn.push(`note "${rows[0]}" runs off the sheet (set "anchor", "dx" or "dy")`);
       const up = [m.a, m.b - 0.3];   // fully faded 0.3 s before m.b
       for (const [nm, b, , rw] of rects) if (meets(up, rw) && hit(nb, b, 1.5)) { warn.push(`note "${rows[0]}" overlaps ${nm}`); break; }
+      for (const [other, b, t] of notes) if (meets(up, t) && hit(nb, b, 1.5)) warn.push(`note "${rows[0]}" overlaps note "${other}"`);
+      notes.push([rows[0], nb, up]);
       texts.push([`note "${rows[0]}"`, nb, `note${i}`, up]);
     });
     for (const [lid, X] of Object.entries(L.lines)) {
+      if (X.pts.some(([x, y]) => x < 0 || y < 0 || x > W || y > H)) warn.push(`line "${lid}" runs off the sheet`);
       const ends = [X.l.from, X.l.to].map(endId), when = shown(lid);
       for (let k = 1; k < X.pts.length; k++) {
         for (const pid of solid) {
@@ -252,15 +268,36 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       const up = s.b - s.a;
       if (s.held && up < s.read - 0.05) warn.push(`step ${i + 1}: the caption is up ${up.toFixed(1)}s and needs ${s.read.toFixed(1)}s to read; drop "hold" or raise it by ${(s.read - up).toFixed(1)}`);
     });
+    for (const pid of L.order) for (const key of L.parts[pid].kind.state ?? []) {
+      if (key === 'text') continue;
+      for (const v of [L.parts[pid].p[key], ...(tl.sets[pid] || []).filter((e) => e.key === key).map((e) => e.v)]) {
+        if (v === undefined) continue;
+        const top = UNIT.includes(key) ? 1 : Infinity;
+        if (!(['number', 'boolean'].includes(typeof v) && v >= 0 && v <= top)) warn.push(`part "${pid}": "${key}" is ${JSON.stringify(v)}; it takes a number from 0${top === 1 ? ' to 1' : ''}`);
+      }
+    }
     if (shape === 'wide') {
-      for (const p of scene.parts) if (!p.source && !['zone', 'label', 'dot'].includes(p.kind)) warn.push(`part "${p.id}" has no "source": name the file, page or command it was read from`);
-      for (const p of scene.parts) if (['zone', 'label', 'dot'].includes(p.kind) && !p.source && /\d/.test(String(p.label ?? '').replace(/\(\d+\)/g, ''))) warn.push(`the label of ${p.kind} "${p.id}" states a number with no "source"`);
-      for (const l of scene.lines ?? []) if (/\d/.test(l.label) && !l.source) warn.push(`the label of line "${l.id}" states a number with no "source"`);
+      if (typeof scene.title !== 'string' || !scene.title.trim()) warn.push('the scene has no "title"; the film opens on it');
+      // Unquoted, each word of a family name must be a CSS identifier, or the browser drops the whole list.
+      const family = /^\s*(?:'[^']*'|"[^"]*"|-?[a-z_][\w-]*(?:\s+-?[a-z_][\w-]*)*)\s*$/i;
+      if (scene.font != null && !String(scene.font).split(',').every((f) => family.test(f))) warn.push(`"font" is not a list of font names: ${JSON.stringify(scene.font)}; put quotes round a name that has a digit or a sign in it`);
+      for (const k of ['fig', 'sheet', 'paper', 'sources']) if (k in scene) warn.push(`"${k}" is not used here; remove it`);
+      for (const p of scene.parts) if (!sourced(p) && !['zone', 'label', 'dot'].includes(p.kind)) warn.push(`part "${p.id}" has no "source": name the file, page or command it was read from`);
+      for (const p of scene.parts) if (['zone', 'label', 'dot'].includes(p.kind) && !sourced(p) && hasNumber(p.label, scene.tall?.parts?.[p.id]?.label)) warn.push(`the label of ${p.kind} "${p.id}" states a number with no "source"`);
+      for (const l of scene.lines ?? []) if (hasNumber(l.label, scene.tall?.lines?.[l.id]?.label) && !sourced(l)) warn.push(`the label of line "${l.id}" states a number with no "source"`);
       scene.steps.forEach((s, i) => {
         if (s.view) warn.push(`step ${i + 1}: "view" is not used here, since the film opens and ends on the whole drawing; make the drawing smaller or split the subject`);
-        // A numeral like (2) refers to a part, so it is not a claim.
-        const said = [s.say, ...shownTexts(s)].join(' ').replace(/\(\d+\)/g, '');
-        if (/\d/.test(said) && !s.source) warn.push(`step ${i + 1} states a number with no "source": say where it was measured or read`);
+        const said = [s.say, ...shownTexts(s)];
+        if (said.some((x) => x && typeof x === 'object')) warn.push(`step ${i + 1}: captions, notes and labels are plain strings here, one language a film`);
+        [s.run ?? []].flat().forEach((r, j) => {
+          const bad = (m) => warn.push(`step ${i + 1} run ${j + 1}: ${m}`);
+          if (!ITEMS.includes(r.item ?? 'ball')) bad(`unknown item "${r.item}" (${ITEMS.join(', ')})`);
+          if (!RUN_COLORS.includes(r.color ?? 'accent')) bad(`unknown color "${r.color}" (${RUN_COLORS.join(', ')})`);
+          if (r.span != null && !(Array.isArray(r.span) && r.span.length === 2 && r.span.every((n) => typeof n === 'number' && n >= 0 && n <= 1))) bad('"span" must be two numbers from 0 to 1');
+          const wide = BP.cols(String(r.text ?? '').trim());
+          if (r.item === 'chip' && (wide < 1 || wide > 13)) bad(wide ? `the chip's text is ${wide} characters wide; 13 fit` : 'a chip needs "text"');
+        });
+        if (hasNumber(...said) && !sourced(s)) warn.push(`step ${i + 1} states a number with no "source": say where it was measured or read`);
       });
       frames = tl.steps.flatMap((s) => [(s.a + s.r) / 2, s.b - 0.1]).map((t) => toFilm(t).toFixed(2)).join(',');
     }

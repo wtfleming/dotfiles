@@ -79,6 +79,31 @@ lint "a number in a swapped text" 1 "step 1 states a number" "s.steps[0].set={en
 lint "a camera move" 1 '"view" is not used here' "s.steps[0].view='all'"
 lint "a chip nobody can read" 1 "colors.fail on bg" "s.colors.fail='#ff9a9a';s.steps[1].run[0].color='fail'"
 lint "a pale colour no chip uses" 0 "clean" "s.colors.fail='#ff9a9a'"
+lint "an unknown colour" 1 'unknown colour "background"' "s.colors.background='#ffffff'"
+lint "a paper" 1 '"paper" is not used here' "s.paper='white'"
+lint "a span of one number" 1 'step 2 run 1: "span" must be two numbers' "s.steps[1].run[0].span=[0.5]"
+lint "a state that is not a number" 1 'part "enc": "down" is "80%"' "s.steps[3].then.set={enc:{down:'80%'}}"
+lint "a state out of range" 1 'part "enc": "down" is 80' "s.steps[3].then.set={enc:{down:80}}"
+lint "a starting state that is not a number" 1 'part "film": "lines" is "8"' "s.parts[0].lines='8'"
+lint "a state in range" 0 "clean" "s.steps[3].then.set={enc:{down:1}}"
+lint "a chip with no text" 1 'step 2 run 1: a chip needs "text"' "delete s.steps[1].run[0].text"
+lint "a chip too long" 1 "40 characters wide; 13 fit" "s.steps[1].run[0].text='x'.repeat(40)"
+lint "an unknown run colour" 1 'unknown color "red"' "s.steps[1].run[0].color='red'"
+lint "an unknown run item" 1 'unknown item "pakcet"' "s.steps[1].run[0].item='pakcet'"
+lint "a number only in portrait" 1 'line "i1" states a number' "s.tall.lines.i1.label='200 ms'"
+lint "a caption per language" 1 "step 4: captions, notes and labels are plain strings" "s.steps.forEach((x)=>x.say={en:x.say})"
+lint "no title" 1 'no "title"' "delete s.title"
+lint "an empty title" 1 'no "title"' "s.title=' '"
+lint "a label in wide characters" 1 'label of "q" is wider than the part' "s.parts.push({id:'q',kind:'box',at:[440,20],size:[96,30],label:'図'.repeat(12),source:'x'});s.steps[0].draw.push('q');delete s.tall"
+lint "a line off the sheet" 1 'line "i2" runs off the sheet' "s.lines[1].via=[[200,-60]];delete s.tall"
+lint "two notes in one place" 1 'note "second" overlaps note "first"' "s.steps[0].note=[{at:[400,14],text:'first'},{at:[400,14],text:'second'}];delete s.tall"
+lint "notes in one place, a step apart" 0 "clean" "s.steps[0].note={at:[400,14],text:'first'};s.steps[1].note={at:[400,14],text:'second'};delete s.tall"
+lint "a badge nobody can see" 1 "colors.fail on bg" "s.colors.fail='#ffffff';s.steps[3].then={fail:['enc']}"
+lint "a font the browser would drop" 1 '"font" is not a list' "s.font='3270 Nerd Font, monospace'"
+lint "a quoted font" 0 "clean" "s.font='\\'3270 Nerd Font\\', ui-monospace, monospace'"
+lint "a blank source" 1 'part "b1" has no "source"' "s.parts[1].source=' '"
+lint "parts in one place, never together" 0 "clean" "s.parts.push({id:'x1',kind:'box',at:[440,20],size:[40,20],source:'x'},{id:'x2',kind:'box',at:[440,20],size:[40,20],source:'x'});s.steps[0].draw.push('x1');s.steps[1].erase=['x1'];s.steps[2].draw.push('x2');delete s.tall"
+lint "parts in one place, together" 1 'part "x1" overlaps part "x2"' "s.parts.push({id:'x1',kind:'box',at:[440,20],size:[40,20],source:'x'},{id:'x2',kind:'box',at:[440,20],size:[40,20],source:'x'});s.steps[0].draw.push('x1','x2');delete s.tall"
 lint "no size" 2 "two positive numbers" "delete s.size"
 lint "an accent nobody can read" 1 "colors.accent on bg" "s.colors.accent='#f2b84b'"
 lint "a colour the engine would drop" 1 "colors.accent must be" "s.colors.accent='oklch(80% 0.1 75)'"
@@ -88,6 +113,11 @@ rc=0
 { printf 'require("fs").writeFileSync("%s", "");\n' "$WORK/ran"; cat "$WORK/scene.js"; } > "$WORK/broken.js"
 out=$(node "$SKILL/scripts/check.mjs" "$WORK/broken.js" 2>&1) || rc=$?
 report "a scene is never run" "$([ "$rc" = 2 ] && [ ! -e "$WORK/ran" ] && echo 1 || echo 0)" "exit $rc: $out"
+
+rc=0
+sed 's/^window.SCENE = //' "$WORK/scene.js" > "$WORK/bare.js"
+out=$(node "$SKILL/scripts/check.mjs" "$WORK/bare.js" 2>&1) || rc=$?
+report "a scene the page could not load" "$([ "$rc" = 2 ] && echo 1 || echo 0)" "exit $rc: $out"
 
 stills() { node "$SKILLS/wtf-demo-video/scripts/render.mjs" "$WORK/$1" --stills "$WORK/$2" --at "$3" --size "$4" 2>&1; }
 # same A B: no pixel further apart than render.mjs itself puts down to compositing noise.
@@ -126,6 +156,12 @@ if [ "$rendered" = 1 ]; then
   report "opens on the finished drawing" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-22.90.png" && echo 1 || echo 0)" "the first and last frames differ"
   report "and not on a half-built one" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-12.00.png" && echo 0 || echo 1)" "the first frame matches one at 12s"
 fi
+
+# Inside a demo film: mounted while hidden it would stay blank, so it has to say so.
+sed 's#<div id="stage">#<div id="stage" style="display:none">#' "$WORK/index.html" > "$WORK/hidden.html"
+rc=0
+out=$(stills hidden.html d 1 1280x720) || rc=$?
+report "mounted while hidden" "$([ "$rc" = 1 ] && [[ $out == *"has no size"* ]] && echo 1 || echo 0)" "exit $rc: $out"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"

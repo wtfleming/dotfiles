@@ -14,9 +14,10 @@ comments, no trailing commas, no expressions. `check.mjs` parses it and never ru
 }
 ```
 
-- `title`: shown over the finished drawing for the first 2 seconds. Five words or so.
+- `title`: required. Shown over the finished drawing for the first 2 seconds. Five words or so.
 - `colors`: all six, as `#rrggbb`. `ink`, `muted` and `accent` need a contrast of 4.5 on `bg`.
-- `font`: optional. A web font also needs its `@font-face` in `index.html`, from a local file. The
+  `ok` and `fail` need 3 when a badge or a run uses them, and 4.5 for a chip.
+- `font`: optional. Quote a name with a digit in it. A web font also needs its `@font-face` in `index.html`, from a local file. The
   lint's widths assume monospace; a wider face can spill without it noticing.
 - `size`: the drawing area in units, (0, 0) at its top left. Smaller makes everything in it bigger.
   640×280 fills a 16:9 frame, and 300×280 fills the part of a 9:16 frame that phone apps leave clear.
@@ -103,7 +104,7 @@ Order within a step: draw and erase, then everything else together, then `then`,
   "source": "docs/latency.md, p50 for a hit" }
 ```
 
-- `say`: the caption. `source`: required when the caption, a note or a `text` in `set` has a number
+- `say`: the caption, a plain string. `source`: required when the caption, a note or a `text` in `set` has a number
   in it. The text on a chip is an example value and needs none.
 - `draw`, `erase`: part and line ids. Every id needs a `draw`; the lint
   fails without one, since the part would sit there from the start. Draw a background in step one.

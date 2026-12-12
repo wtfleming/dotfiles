@@ -46,13 +46,15 @@
   const toFilm = (t) => t + INTRO - LEAD;
 
   function mount(host, scene, { intro = true } = {}) {
-    const W = host.clientWidth, H = host.clientHeight, spec = forFrame(scene, H > W);
+    const W = host.clientWidth, H = host.clientHeight;
+    if (!W || !H) throw new Error('the explainer\'s element has no size; mount it while it is on the page, and hide it with opacity or visibility');
+    const spec = forFrame(scene, H > W);
     const box = fit(W, H, spec.size), font = scene.font || 'ui-monospace, Menlo, Consolas, monospace';
     const cap = document.createElement('div'), sheet = document.createElement('div');
     host.append(cap, sheet);
     Object.assign(cap.style, {
       position: 'absolute', left: `${50 * (1 - CAPTION.width)}%`, width: `${100 * CAPTION.width}%`, top: box.top + 'px', height: box.capH + 'px',
-      font: `600 ${CAPTION.size * box.u}px/${CAPTION.line} ${font}`, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance', overflowWrap: 'anywhere',
+      fontFamily: font, fontSize: CAPTION.size * box.u + 'px', fontWeight: 600, lineHeight: CAPTION.line, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance', overflowWrap: 'anywhere',
     });
     Object.assign(sheet.style, { position: 'absolute', left: box.x + 'px', top: box.y + 'px', width: box.w + 'px' });
 
