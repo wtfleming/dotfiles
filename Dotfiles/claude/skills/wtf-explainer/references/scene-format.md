@@ -43,8 +43,8 @@ Ids are letters, digits, `_` and `-`. Parts and lines share one namespace.
 
 | kind | default size | state keys | good for |
 |---|---|---|---|
-| `box` | 96×56 | `text` | a service, a worker, anything with a name inside |
-| `screen` | 100×74 | `text` | a browser, an app, a user |
+| `box` | 96×56 | | a service, a worker, anything with a name inside |
+| `screen` | 100×74 | | a browser, an app, a user |
 | `cabinet` | 80×96 | (`rows`) | a database, storage, an archive |
 | `drum` | 72×86 | | a database, a big store |
 | `drawer` | 76×36 | `fill` 0…slots, (`slots`) | a cache, a small buffer |
@@ -68,10 +68,11 @@ Ids are letters, digits, `_` and `-`. Parts and lines share one namespace.
 | `letter` | 36×24 | | a message, an event |
 | `tower` | 40×84 | `on`, lights | a publisher, a network |
 | `zone` | 220×150 | | a boundary: a server, a process. Drawn behind; leave 30 units round its contents |
-| `label` | 80×14 | `text` | free text |
+| `label` | 80×14 | | free text, in its `label` |
 | `dot` | 8×8 | | where a line branches |
 
-Any part takes `text` in a step's `set`, which replaces its label.
+Any part takes `text` in a step's `set`, which replaces its label. A part's own starting text is
+always `label`.
 
 ## Lines
 
@@ -103,7 +104,8 @@ Order within a step: draw and erase, then everything else together, then `then`,
 
 - `say`: the caption. `source`: required when the caption, a note or a `text` in `set` has a number
   in it. The text on a chip is an example value and needs none.
-- `draw`, `erase`: part and line ids. A part no step draws is there from the start.
+- `draw`, `erase`: part and line ids. Every id needs a `draw`; the lint
+  fails without one, since the part would sit there from the start. Draw a background in step one.
 - `run`: things travelling along lines, one after another. `with: true` starts with the one before;
   `at: 1.5` starts that long into the step. `item` is `ball` (default), `chip` (needs `text`, under 14
   characters), `packet`, `bit`, `letter` or `key`. `back: true` goes the other way, `span: [0, 0.5]`
