@@ -72,7 +72,7 @@ Work in `~/demo-videos/<name>/`, outside the project, for the reasons
 ```sh
 E=~/.claude/skills/wtf-explainer V=~/.claude/skills/wtf-demo-video
 D=~/demo-videos/<name> && mkdir -p "$D" && cd "$D"
-[ -e index.html ] && echo "a film is already here; nothing copied" || cp "$E"/assets/* .
+[ -e index.html ] && echo "a film is already here; nothing copied" || cp "$E"/assets/* "$E"/LICENSE .
 npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
 "$V"/scripts/check-deps.sh
 ```
@@ -140,8 +140,8 @@ ls -lh film.gif   # over 5 MB: --size 960x540
 Slides are stills at each step's end, which are every second time in the lint's
 `--at` list after the 0.
 
-**As a beat in a `wtf-demo-video` film**, copy `blueprint.js`, `film.js` and
-`scene.js` beside its `index.html`, load them in that order, and give it a
+**As a beat in a `wtf-demo-video` film**, copy `blueprint.js`, its `LICENSE`,
+`film.js` and `scene.js` beside its `index.html`, load them in that order, and give it a
 full-frame element:
 
 ```js
