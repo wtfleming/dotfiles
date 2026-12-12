@@ -98,10 +98,14 @@ if (best.score) search(best.bpm - 0.1, best.bpm + 0.1, 0.01);
 let mean = 0;
 for (let h = 0; h < hops; h++) mean += near(h / HPS) / hops;
 // Pink noise and a rubato orchestral piece score 1.3-1.4 here; songs with a beat, 1.7 and up.
-// One loud hit in near-silence scores high too, so most beats must also have an onset.
-let hits = 0, total = 0;
-for (let t = best.first; t < seconds; t += best.beat) { total++; if (near(t) > mean) hits++; }
-if (!best.score || best.strength / mean < 1.6 || hits / total < 0.5) {
+// Scattered hits in near-silence score high too, so some stretch must have an onset on six
+// beats in a row. One miss between hits is allowed: a slow song is found at double tempo.
+let run = 0, longest = 0, missed = 0;
+for (let t = best.first; t < seconds; t += best.beat) {
+  if (near(t) > mean) { longest = Math.max(longest, ++run); missed = 0; }
+  else if (++missed > 1) run = 0;
+}
+if (!best.score || best.strength / mean < 1.6 || longest < 6) {
   console.error(`no steady beat found in ${track}`);
   process.exit(1);
 }

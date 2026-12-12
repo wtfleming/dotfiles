@@ -237,9 +237,10 @@ for motion.
 
   That writes `beats.json` and `beat-check.wav`, the track with a click on each
   beat and a higher one on each downbeat. Ask the user to listen to it before
-  cutting to the grid. If the clicks fall between the beats, add `--offbeat`. If
-  the high click is on the wrong beat, ask roughly when a bar starts and add
-  `--one SECONDS`. Have them listen again after either. If it finds no steady beat, cut to the picture instead.
+  cutting to the grid. If the clicks fall between the beats, add `--offbeat`.
+  If the high click is on the wrong beat, ask roughly when a bar starts and add
+  `--one SECONDS`. Have them listen again after either. If it finds no steady
+  beat, cut to the picture instead.
 
   Or synthesize a track, which needs no check:
 
