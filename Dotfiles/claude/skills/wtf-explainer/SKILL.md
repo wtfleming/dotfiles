@@ -71,9 +71,10 @@ Work in `~/demo-videos/<name>/`, outside the project, for the reasons
 
 ```sh
 E=~/.claude/skills/wtf-explainer V=~/.claude/skills/wtf-demo-video
-D=~/demo-videos/<name> && mkdir -p "$D" && cd "$D"
-[ -e index.html ] && echo "a film is already here; nothing copied" || cp "$E"/assets/* "$E"/LICENSE .
-npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
+D=~/demo-videos/<name> && mkdir -p "$D" && cd "$D" &&
+if [ -e index.html ] || [ -e scene.js ]; then echo "a film is already here; nothing copied or installed"; else
+  cp "$E"/assets/* "$E"/LICENSE . && npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
+fi
 "$V"/scripts/check-deps.sh
 ```
 
