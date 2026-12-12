@@ -11,10 +11,10 @@ window.SCENE = {
     { "id": "enc", "kind": "press", "at": [565, 140], "size": [64, 84], "label": "ffmpeg", "source": "render.mjs: spawn('ffmpeg')" }
   ],
   "lines": [
-    { "id": "i1", "from": "film.e", "to": "b1.w" },
-    { "id": "i2", "from": "film.e", "to": "b2.w" },
-    { "id": "i3", "from": "film.e", "to": "b3.w" },
-    { "id": "i4", "from": "film.e", "to": "b4.w" },
+    { "id": "i1", "from": "film.e-8", "to": "b1.w" },
+    { "id": "i2", "from": "film.e-24", "to": "b2.w" },
+    { "id": "i3", "from": "film.e+8", "to": "b3.w" },
+    { "id": "i4", "from": "film.e+24", "to": "b4.w" },
     { "id": "o1", "from": "b1.e", "to": "enc.w" },
     { "id": "o2", "from": "b2.e", "to": "enc.w" },
     { "id": "o3", "from": "b3.e", "to": "enc.w" },
@@ -58,8 +58,8 @@ window.SCENE = {
       "enc": { "at": [150, 234], "size": [56, 72], "labelAt": "e" }
     },
     "lines": {
-      "i1": { "from": "film.s", "to": "b1.n" }, "i2": { "from": "film.s", "to": "b2.n" },
-      "i3": { "from": "film.s", "to": "b3.n" }, "i4": { "from": "film.s", "to": "b4.n" },
+      "i1": { "from": "film.s-10", "to": "b1.n" }, "i2": { "from": "film.s-30", "to": "b2.n" },
+      "i3": { "from": "film.s+10", "to": "b3.n" }, "i4": { "from": "film.s+30", "to": "b4.n" },
       "o1": { "from": "b1.s", "to": "enc.n" }, "o2": { "from": "b2.s", "to": "enc.n" },
       "o3": { "from": "b3.s", "to": "enc.n" }, "o4": { "from": "b4.s", "to": "enc.n" }
     }
