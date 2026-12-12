@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Exercise wtf-demo-video's render.mjs --check-text against small films in a real browser.
+# Exercise wtf-demo-video's render.mjs against small films in a real browser: --check-text, and
+# the order of a rendered film's frames.
 #
-# Its failure modes are a line too short to read passing as clean, and an ordinary way of
-# building a title listed until nobody reads the output.
+# Its failure modes are a line too short to read passing as clean, an ordinary way of building a
+# title listed until nobody reads the output, and frames from several browsers put out of order.
 #
 # PLAYWRIGHT_DIR names a directory with playwright and its Chromium installed.
 
@@ -65,6 +66,43 @@ film "a caption loose beside a terminal" "0:Gone before anyone reads it" "$HOLD<
 film "no text" "2:" "" ""
 film "not alongside another check" "2:" "$HOLD" "" --check-loop
 }
+
+# Each frame shows its own number in binary, and a stand-in ffmpeg keeps the PNGs it is sent.
+mkdir "$WORK/bin"
+cat > "$WORK/bin/ffmpeg" <<'SH'
+#!/bin/sh
+[ "$1" = -version ] && exit 0
+for out; do :; done
+cat > "$out"
+SH
+chmod +x "$WORK/bin/ffmpeg"
+cat > "$WORK/order.html" <<'HTML'
+<!doctype html><body style="margin:0"><script>
+const bits = [...Array(8)].map((_, i) => { const e = document.createElement('div'); e.style.cssText = `position:absolute;top:0;height:100%;width:40px;left:${i * 40}px`; document.body.append(e); return e; });
+window.DURATION = 4.2; window.seek = (t) => bits.forEach((e, i) => { e.style.background = (Math.round(t * 10) >> i) & 1 ? '#fff' : '#000'; });
+</script>
+HTML
+rc=0
+out=$(PATH="$WORK/bin:$PATH" node "$SKILL/scripts/render.mjs" "$WORK/order.html" --out "$WORK/order.mp4" --size 320x180 --fps 10 --workers 4 2>&1) || rc=$?
+got=$([ "$rc" = 0 ] && node - "$WORK/order.mp4" <<'JS'
+const { chromium } = require(process.cwd() + '/node_modules/playwright');
+(async () => {
+  const all = require('fs').readFileSync(process.argv[2]), sig = Buffer.from('89504e470d0a1a0a', 'hex'), pngs = [];
+  for (let a = 0, b; a >= 0 && a < all.length; a = b) { b = all.indexOf(sig, a + 8); pngs.push(all.subarray(a, b < 0 ? undefined : b).toString('base64')); }
+  const browser = await chromium.launch(), page = await browser.newPage();
+  console.log((await page.evaluate((files) => Promise.all(files.map(async (f) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + f; await img.decode();
+    const c = new OffscreenCanvas(320, 180).getContext('2d'); c.drawImage(img, 0, 0);
+    return [...Array(8)].reduce((n, _, i) => n + (c.getImageData(i * 40 + 20, 90, 1, 1).data[0] > 127 ? 1 << i : 0), 0);
+  })), pngs)).join(' '));
+  await browser.close();
+})();
+JS
+) || true
+if [ "$got" = "$(seq -s ' ' 0 41 | sed 's/ $//')" ]; then echo "  ok    frames from four browsers in order"; else
+  printf '  FAIL  frames from four browsers in order: exit %s, got "%s"\n%s\n' "$rc" "$got" "$out" >&2
+  failures=$((failures + 1))
+fi
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"

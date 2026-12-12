@@ -108,7 +108,8 @@ jobs:
 
       # render.mjs --check-text lists the lines of a wtf-demo-video film that may not be up
       # long enough to read, so its failure modes are a short line left off the list and an
-      # ordinary way of building a title put on it. The skill runs on Playwright, pinned here so a release
+      # ordinary way of building a title put on it. It also checks that frames painted in
+      # several browsers come out in order. The skill runs on Playwright, pinned here so a release
       # cannot change what CI asserts.
       - name: install playwright
         run: |
