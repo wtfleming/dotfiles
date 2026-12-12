@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const BP = require('../assets/blueprint.js');
-const { END, forFrame, fit, toFilm } = require('../assets/film.js');
+const { END, RING_PAD, LABEL, forFrame, fit, toFilm } = require('../assets/film.js');
 
 const file = process.argv[2] || 'scene.js';
 let scene;
@@ -29,14 +29,16 @@ try {
   // Parsed as JSON and never run: a scene can be drafted from a page or a ticket someone else wrote.
   scene = JSON.parse(readFileSync(file, 'utf8').replace(/^\s*window\.SCENE\s*=/, '').replace(/;\s*$/, ''));
   forFrame(scene, false);
+  // The engine has a default size and film.js does not.
+  const sized = (s) => Array.isArray(s) && s.length === 2 && s.every((n) => Number.isFinite(n) && n > 0);
+  if (!sized(scene.size) || (scene.tall?.size && !sized(scene.tall.size))) throw new Error('"size" must be two positive numbers');
 } catch (e) {
   console.error(`cannot read ${file}: ${e.message}\nIt must be  window.SCENE = { … };  with strict JSON inside, and "colors", "size", "parts" and "steps".`);
   process.exit(2);
 }
 
 const CH = 6.6;       // label character width, in drawing units
-const RING = 3.8;     // how far film.js draws a highlight ring from its part, stroke included
-const CAPTION = 100;  // characters that fit the caption area, two rows or three in portrait
+const RING = RING_PAD + 0.8;  // a highlight ring's outer edge, half its stroke included
 const MIN_PX = 11;    // smallest label where the film is watched
 const WATCHED = { wide: [1280, 720, 830, 'a README column'], tall: [1080, 1920, 390, 'a phone'] };
 const box = (x, y, w, h) => ({ x, y, w, h });
@@ -59,16 +61,27 @@ function segHitsBox(p, q, b) {
 const PORT_RE = /^([A-Za-z0-9_-]+)(?:\.(n|s|e|w|c|ne|nw|se|sw))?(?:([+-]\d+(?:\.\d+)?))?$/;
 const endId = r => { if (Array.isArray(r)) return null; const m = PORT_RE.exec(String(r)); return m ? m[1] : null; };
 
-// Every note's text in a step, at any depth: they also hang off "then" and a run's "arrive".
-const noteTexts = (o) => Object.entries(o).flatMap(([k, v]) => (k === 'note' ? [v].flat().map((n) => n.text) : v && typeof v === 'object' ? noteTexts(v) : []));
+// Every note and swapped-in label in a step, at any depth: they also hang off "then" and a run's "arrive".
+const shownTexts = (o) => Object.entries(o).flatMap(([k, v]) => (k === 'note' ? [v].flat().map((n) => n?.text) : k === 'set' ? Object.values(v ?? {}).map((x) => x?.text) : v && typeof v === 'object' ? shownTexts(v) : []));
+
+// How many rows of at most `cols` characters a caption wraps to.
+const rowsOf = (text, cols) => {
+  let rows = 1, used = 0;
+  for (const w of String(text).split(/\s+/)) {
+    if (used && used + 1 + w.length > cols) { rows++; used = 0; }
+    used += (used ? 1 : 0) + w.length;
+  }
+  return rows;
+};
 
 let failed = 0;
+const chips = scene.steps.flatMap((s) => [s.run ?? []].flat()).filter((r) => r?.item === 'chip').map((r) => r.color);
 // Notes are written in the accent colour, and the text on a moving chip is the background showing through it.
 const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
 for (const k of ['bg', 'ink', 'muted', 'accent', 'ok', 'fail']) {
   const c = scene.colors[k];
   if (!/^#[0-9a-f]{6}$/i.test(c)) { console.log(`colors.${k} must be #rrggbb, got ${c}`); failed++; }
-  else if (['ink', 'muted', 'accent'].includes(k) && /^#[0-9a-f]{6}$/i.test(scene.colors.bg)) {
+  else if ((['ink', 'muted', 'accent'].includes(k) || chips.includes(k)) && /^#[0-9a-f]{6}$/i.test(scene.colors.bg)) {
     const [hi, lo] = [light(c), light(scene.colors.bg)].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
     if (ratio < 4.5) { console.log(`colors.${k} on bg has a contrast of ${ratio.toFixed(1)}; text in it needs 4.5`); failed++; }
   }
@@ -79,8 +92,12 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
     const L = BP.layout(spec), tl = BP.compile(spec, L), W = L.W, H = L.H;
     const warn = [...L.warnings], err = [...L.errors];
     if (!tl.steps.length) err.push('the scene has no steps; add at least one { say, draw } step');
+    if (shape === 'tall') {
+      for (const k of Object.keys(scene.tall)) if (!['size', 'parts', 'lines'].includes(k)) err.push(`tall: unknown key "${k}" (it takes size, parts and lines)`);
+      for (const k of ['parts', 'lines']) for (const id of Object.keys(scene.tall[k] ?? {})) if (!L[k][id]) err.push(`tall.${k}: unknown id "${id}"`);
+    }
     const sheet = box(0, 0, W, H);
-    const [fw, fh, px, where] = WATCHED[shape], label = 11 * fit(fw, fh, [W, H]).scale * px / fw;
+    const [fw, fh, px, where] = WATCHED[shape], area = fit(fw, fh, [W, H]), label = LABEL * area.scale * px / fw;
     if (label < MIN_PX) warn.push(`labels are ${label.toFixed(1)}px in ${where}; they need ${MIN_PX}. Make "size" smaller, with fewer parts in it`);
     const solid = L.order.filter(p => !['zone', 'label', 'dot'].includes(L.parts[p].p.kind));
     // When each id is on the sheet: from its first draw (or the start, if no step draws it)
@@ -100,20 +117,24 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       const P = L.parts[pid], b = box(P.box.x, P.box.y, P.box.w, P.box.h), when = shown(pid);
       if (P.p.kind !== 'zone' && P.p.kind !== 'label' && !hit(inset(b, -0.5), sheet) || b.x < -1 || b.y < -1 || b.x + b.w > W + 1 || b.y + b.h > H + 1) warn.push(`part "${pid}" runs off the sheet (${Math.round(b.x)},${Math.round(b.y)} ${b.w}×${b.h} on ${W}×${H})`);
       if (!['zone', 'label', 'dot'].includes(P.p.kind)) rects.push([`part "${pid}"`, b, pid]);
-      const lg = BP.labelGeom(P);
-      if (lg) {
+      // A step's "set" can swap the label, so each text is measured for the time it is up.
+      const swaps = (tl.sets[pid] || []).filter((e) => e.key === 'text');
+      [{ a: when[0], v: P.p.label }, ...swaps].forEach(({ a, v }, i) => {
+        const lg = BP.labelGeom({ ...P, p: { ...P.p, label: v } }), up = [a, swaps[i]?.a ?? when[1]];
+        if (!lg) return;
+        const name = i ? `text "${lg.lines[0]}" of "${pid}"` : `label of "${pid}"`;
         const wMax = Math.max(...lg.lines.map(s => s.length)) * CH, x0 = P.box.x + (lg.anchor === 'middle' ? lg.x - wMax / 2 : lg.anchor === 'end' ? lg.x - wMax : lg.x);
         const lb = box(x0, P.box.y + lg.y - 9, wMax, 11 * lg.lines.length + 1);
         const inside = lg.at === 'in' || lg.at === 'c' || lg.at === 'top';
-        if (!inside) rects.push([`label of "${pid}"`, lb, pid]);
+        if (!inside) rects.push([name, lb, pid]);
         else if (P.p.kind === 'zone') rects.push([`the title of zone "${pid}"`, lb, pid]);   // drawn under parts, but nothing should cover it
         // Lines run under parts, and a part's paper fill hides them, so text inside a solid part
         // is safe. A free label, a zone's corner title (zones sit under lines) and every outside
         // label are not.
-        if (!inside || P.p.kind === 'label' || P.p.kind === 'zone') texts.push([`label of "${pid}"`, lb, pid, when]);
-        if (lb.x < 0 || lb.y < 0 || lb.x + lb.w > W || lb.y + lb.h > H) warn.push(`label of "${pid}" runs off the sheet`);
-        if (lg.at === 'in' && wMax > P.box.w - 8) warn.push(`label "${P.p.label}" is wider than "${pid}" (${Math.round(wMax)} > ${P.box.w - 8}px); widen the part or break the label with \\n`);
-      }
+        if (!inside || P.p.kind === 'label' || P.p.kind === 'zone') texts.push([name, lb, pid, up]);
+        if (lb.x < 0 || lb.y < 0 || lb.x + lb.w > W || lb.y + lb.h > H) warn.push(`${name} runs off the sheet`);
+        if (lg.at === 'in' && wMax > P.box.w - 8) warn.push(`${name} is wider than the part (${Math.round(wMax)} > ${P.box.w - 8}px); widen the part or break the text with \\n`);
+      });
       const ld = BP.leaderOf(P);
       if (ld) {
         const tw = ld.text.length * 7.6, tx = ld.anchor === 'middle' ? ld.tx - tw / 2 : ld.anchor === 'end' ? ld.tx - tw : ld.tx;
@@ -139,17 +160,15 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
     // Notes: where each one sits and while it is up.
     tl.notes.forEach((m, i) => {
       const n = m.n;
-      try {
-        const p = Array.isArray(n.at) ? { x: n.at[0], y: n.at[1], side: null } : L.lines[n.at] ? { ...BP.polyAt(L.lines[n.at].pts, n.pos ?? 0.5), side: 'n' } : BP.port(n.at, L.parts);
-        const rows = String(n.text).split('\n'), tw = Math.max(...rows.map(s => s.length)) * 6.2;
-        const dx = n.dx ?? (p.side && p.side.includes('w') ? -6 : 6), dy = n.dy ?? (p.side === 'n' ? -6 : p.side === 's' ? 14 : 3);
-        const an = n.anchor || (dx < 0 ? 'end' : p.side === 'n' || p.side === 's' ? 'middle' : 'start');
-        const x = p.x + dx, x0 = an === 'end' ? x - tw : an === 'middle' ? x - tw / 2 : x;
-        const nb = box(x0, p.y + dy - 9, tw, 11 * rows.length + 1);
-        if (x0 < 0 || x0 + tw > W || nb.y < 0 || nb.y + nb.h > H) warn.push(`note "${rows[0]}" runs off the sheet (set "anchor", "dx" or "dy")`);
-        for (const [nm, b] of rects) if (hit(nb, b, 1.5)) { warn.push(`note "${rows[0]}" overlaps ${nm}`); break; }
-        texts.push([`note "${rows[0]}"`, nb, `note${i}`, [m.a, m.b - 0.3]]);   // fully faded 0.3 s before m.b
-      } catch {}
+      const p = Array.isArray(n.at) ? { x: n.at[0], y: n.at[1], side: null } : L.lines[n.at] ? { ...BP.polyAt(L.lines[n.at].pts, n.pos ?? 0.5), side: 'n' } : BP.port(n.at, L.parts);
+      const rows = String(n.text).split('\n'), tw = Math.max(...rows.map(s => s.length)) * 6.2;
+      const dx = n.dx ?? (p.side && p.side.includes('w') ? -6 : 6), dy = n.dy ?? (p.side === 'n' ? -6 : p.side === 's' ? 14 : 3);
+      const an = n.anchor || (dx < 0 ? 'end' : p.side === 'n' || p.side === 's' ? 'middle' : 'start');
+      const x = p.x + dx, x0 = an === 'end' ? x - tw : an === 'middle' ? x - tw / 2 : x;
+      const nb = box(x0, p.y + dy - 9, tw, 11 * rows.length + 1);
+      if (x0 < 0 || x0 + tw > W || nb.y < 0 || nb.y + nb.h > H) warn.push(`note "${rows[0]}" runs off the sheet (set "anchor", "dx" or "dy")`);
+      for (const [nm, b] of rects) if (hit(nb, b, 1.5)) { warn.push(`note "${rows[0]}" overlaps ${nm}`); break; }
+      texts.push([`note "${rows[0]}"`, nb, `note${i}`, [m.a, m.b - 0.3]]);   // fully faded 0.3 s before m.b
     });
     for (const [lid, X] of Object.entries(L.lines)) {
       const ends = [X.l.from, X.l.to].map(endId), when = shown(lid);
@@ -222,16 +241,20 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       const up = tl.marks.filter(m => m.id === pid).map(m => [m.a, m.b ?? Infinity]);
       for (const [nm, r, owner, tw] of texts) if (owner !== pid && !rects.some(x => x[0] === nm) && up.some(w => meets(w, tw)) && hit(badge, r, 1)) warn.push(`the ✓/✕ badge on "${pid}" covers ${nm}`);
     }
+    const tooTall = (text) => rowsOf(text, area.cols) > area.rows && `wraps to ${rowsOf(text, area.cols)} rows and ${area.rows} fit; cut words`;
+    if (tooTall(scene.title)) warn.push(`the title ${tooTall(scene.title)}`);
     tl.steps.forEach((s, i) => {
-      if (s.say.length > CAPTION) warn.push(`step ${i + 1}: the caption is ${s.say.length} characters; keep it under ${CAPTION}`);
+      if (tooTall(s.say)) warn.push(`step ${i + 1}: the caption ${tooTall(s.say)}`);
       const up = s.b - s.a;
       if (s.held && up < s.read - 0.05) warn.push(`step ${i + 1}: the caption is up ${up.toFixed(1)}s and needs ${s.read.toFixed(1)}s to read; drop "hold" or raise it by ${(s.read - up).toFixed(1)}`);
     });
     if (shape === 'wide') {
       for (const p of scene.parts) if (!p.source && !['zone', 'label', 'dot'].includes(p.kind)) warn.push(`part "${p.id}" has no "source": name the file, page or command it was read from`);
+      for (const l of scene.lines ?? []) if (/\d/.test(l.label) && !l.source) warn.push(`the label of line "${l.id}" states a number with no "source"`);
       scene.steps.forEach((s, i) => {
+        if (s.view) warn.push(`step ${i + 1}: "view" is not used here, since the film opens and ends on the whole drawing; make the drawing smaller or split the subject`);
         // A numeral like (2) refers to a part, so it is not a claim.
-        const said = [s.say, ...noteTexts(s)].join(' ').replace(/\(\d+\)/g, '');
+        const said = [s.say, ...shownTexts(s)].join(' ').replace(/\(\d+\)/g, '');
         if (/\d/.test(said) && !s.source) warn.push(`step ${i + 1} states a number with no "source": say where it was measured or read`);
       });
       frames = tl.steps.flatMap((s) => [(s.a + s.r) / 2, s.b - 0.1]).map((t) => toFilm(t).toFixed(2)).join(',');

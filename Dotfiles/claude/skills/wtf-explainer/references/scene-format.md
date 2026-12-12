@@ -83,7 +83,7 @@ Any part takes `text` in a step's `set`, which replaces its label.
   units above the middle of that side, `bus.n+30` is 30 to the right.
 - Lines turn at right angles. `bend` is `hv`, `vh`, `h`, `v` or `straight`; `via: [[x, y]]` routes by hand.
 - `kind`: `track` (default), `pipe`, `belt`, `wire` (dashed, for control or "talks to"), `dim` (a
-  measured span; put the measure in `label`). `heavy` makes a track thick. `arrow` is `true` or `"both"`.
+  measured span; put the measure in `label`, and where it came from in the line's `source`). `heavy` makes a track thick. `arrow` is `true` or `"both"`.
 
 ## Steps
 
@@ -101,7 +101,8 @@ Order within a step: draw and erase, then everything else together, then `then`,
   "source": "docs/latency.md, p50 for a hit" }
 ```
 
-- `say`: the caption. `source`: required when the caption or a note has a number in it.
+- `say`: the caption. `source`: required when the caption, a note or a `text` in `set` has a number
+  in it. The text on a chip is an example value and needs none.
 - `draw`, `erase`: part and line ids. A part no step draws is there from the start.
 - `run`: things travelling along lines, one after another. `with: true` starts with the one before;
   `at: 1.5` starts that long into the step. `item` is `ball` (default), `chip` (needs `text`, under 14
@@ -113,8 +114,6 @@ Order within a step: draw and erase, then everything else together, then `then`,
   `spin`, `ring`, `light`, `note`.
 - `note`: `{ at, text, dx, dy, anchor, keep }`. For a number or two words. It leaves with its step
   unless `keep` is set or the step is the last.
-- `view`: the camera: ids to frame, `[x, y, w, h]` or `"all"`. Only for a drawing too big to read
-  whole, at most every second step, and end on `"all"`.
 - `hold`: seconds to rest. Leave it out and the caption stays up long enough to read.
 
 A first step that draws everything leaves nothing to build up. Three to six steps is usual; past ten,

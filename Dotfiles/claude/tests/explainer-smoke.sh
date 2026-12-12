@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Exercise wtf-explainer: the lint against a broken copy of its template scene per rule, then the
-# template itself through wtf-demo-video's renderer in a real browser.
+# Exercise wtf-explainer: the lint against copies of its template scene, each broken one way, then
+# the template itself through wtf-demo-video's renderer in a real browser.
 #
 # Its failure modes are a defect the lint calls clean, a film that opens on an empty frame, and a
 # frame that depends on which frame was painted before it.
@@ -45,15 +45,33 @@ lint "a number with no source" 1 "step 4 states a number" "s.steps[3].say='Done 
 lint "a number only in a nested note" 1 "step 4 states a number" "s.steps[3].say='Done.';delete s.steps[3].source;s.steps[3].run[0].arrive={note:{at:[320,10],text:'24 s'}}"
 lint "a numeral is not a number" 0 "clean" "s.steps[0].say='A film (1) is a page.'"
 lint "a hold too short to read" 1 "to read" "s.steps[1].hold=0;s.steps[1].run=[]"
-lint "a caption too long" 1 "keep it under 100" "s.steps[0].say='word '.repeat(24)"
+lint "a caption too long" 1 "wraps to 3 rows and 2 fit" "s.steps[0].say='word '.repeat(24).trim()"
+lint "a caption too long only in portrait" 1 "wraps to 4 rows and 3 fit" "s.steps[0].say='word '.repeat(19).trim();"
+lint "a title too long" 1 "the title wraps to" "s.title='word '.repeat(24).trim()"
+lint "a line through a label" 1 'runs through label of "film"' "s.parts[0].labelAt='e'"
+lint "text on a zone's border" 1 'sits on the border of zone "z"' "s.parts.push({id:'z',kind:'zone',at:[70,139],size:[130,78]});s.steps[0].draw.push('z')"
+lint "a gate that swings into a part" 1 'gate "g" swings into' "s.parts.push({id:'g',kind:'gate',at:[440,190],open:1,source:'x'},{id:'y',kind:'box',at:[455,140],size:[30,20],source:'x'})"
+lint "a badge over a part" 1 'badge on "enc" overlaps part "y"' "s.parts.push({id:'y',kind:'box',at:[600,90],size:[30,20],source:'x'})"
+lint "a part off the sheet" 1 'part "enc" runs off the sheet' "s.parts[5].at=[630,140]"
+lint "a label off the sheet" 1 'label of "film" runs off the sheet' "s.parts[0].labelAt='w'"
+lint "a swapped text too wide" 1 'of "b1" is wider than the part' "s.steps[3].then.set={b1:{text:'a very long status text'}}"
+lint "a swapped text through a line" 1 'runs through text "a much longer file name" of "film"' "s.parts[0].labelAt='e';s.parts[0].label='';s.steps[0].set={film:{text:'a much longer file name'}}"
+lint "an override for no part" 1 'tall.lines: unknown id "i11"' "s.tall.lines.i11=s.tall.lines.i1;delete s.tall.lines.i1"
+lint "an unknown key under tall" 1 'tall: unknown key "line"' "s.tall.line={}"
+lint "a number in a line label" 1 'line "i1" states a number' "s.lines[0].label='200 ms'"
+lint "a number in a swapped text" 1 "step 1 states a number" "s.steps[0].set={enc:{text:'99%'}}"
+lint "a camera move" 1 '"view" is not used here' "s.steps[0].view='all'"
+lint "a chip nobody can read" 1 "colors.fail on bg" "s.colors.fail='#ff9a9a';s.steps[1].run[0].color='fail'"
+lint "a pale colour no chip uses" 0 "clean" "s.colors.fail='#ff9a9a'"
+lint "no size" 2 "two positive numbers" "delete s.size"
 lint "an accent nobody can read" 1 "colors.accent on bg" "s.colors.accent='#f2b84b'"
 lint "a colour the engine would drop" 1 "colors.accent must be" "s.colors.accent='oklch(80% 0.1 75)'"
 lint "no colours" 2 "cannot read" "delete s.colors"
 
 rc=0
-printf 'window.SCENE = { "title": String(1) };' > "$WORK/broken.js"
+{ printf 'require("fs").writeFileSync("%s", "");\n' "$WORK/ran"; cat "$WORK/scene.js"; } > "$WORK/broken.js"
 out=$(node "$SKILL/scripts/check.mjs" "$WORK/broken.js" 2>&1) || rc=$?
-report "a scene is never run" "$([ "$rc" = 2 ] && echo 1 || echo 0)" "exit $rc: $out"
+report "a scene is never run" "$([ "$rc" = 2 ] && [ ! -e "$WORK/ran" ] && echo 1 || echo 0)" "exit $rc: $out"
 
 stills() { node "$SKILLS/wtf-demo-video/scripts/render.mjs" "$WORK/$1" --stills "$WORK/$2" --at "$3" --size "$4" 2>&1; }
 # same A B: no pixel further apart than render.mjs itself puts down to compositing noise.
@@ -77,17 +95,21 @@ const fs = require('fs');
 JS
 }
 for size in 1280x720 720x1280; do
-  out=$(stills index.html "a$size" 1,10,17,22 "$size"; stills index.html "b$size" 22,17,10,1 "$size")
   ok=1
-  for t in 1.00 10.00 17.00 22.00; do same "$WORK/a$size/at-$t.png" "$WORK/b$size/at-$t.png" || ok=0; done
+  out=$(stills index.html "a$size" 1,10,17,22 "$size" && stills index.html "b$size" 22,17,10,1 "$size") || ok=0
+  [ "$ok" = 0 ] || for t in 1.00 10.00 17.00 22.00; do same "$WORK/a$size/at-$t.png" "$WORK/b$size/at-$t.png" || ok=0; done
   report "same frames in any order at $size" "$ok" "$out"
 done
 
 # The drawing alone, below the caption: what the film opens on is what it ends on.
 sed 's#</style>#\#stage > div:first-child { visibility: hidden }</style>#' "$WORK/index.html" > "$WORK/bare.html"
-out=$(stills bare.html c 0,12,22.9 1280x720)
-report "opens on the finished drawing" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-22.90.png" && echo 1 || echo 0)" "$out"
-report "and not on a half-built one" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-12.00.png" && echo 0 || echo 1)" "$out"
+rendered=1
+out=$(stills bare.html c 0,12,22.9 1280x720) || rendered=0
+report "the drawing renders alone" "$rendered" "$out"
+if [ "$rendered" = 1 ]; then
+  report "opens on the finished drawing" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-22.90.png" && echo 1 || echo 0)" "the first and last frames differ"
+  report "and not on a half-built one" "$(same "$WORK/c/at-0.00.png" "$WORK/c/at-12.00.png" && echo 0 || echo 1)" "the first frame matches one at 12s"
+fi
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"

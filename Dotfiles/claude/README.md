@@ -347,8 +347,8 @@ also be one beat inside a demo film, for a project with no screens to show.
 A scene is data: parts, lines and steps. That is what makes a first draft come out legible, and
 what lets `check.mjs` find a line through a label without a browser. What it cannot find is a
 story that is wrong. The first scene written with it said that rendering in four browser pages is
-fast, and it linted clean; timing it showed four pages saving 9%. So every part and every number
-carries a `source`, and the lint fails without one.
+fast, and it linted clean; timing it showed four pages saving 9%. So the lint fails on a part
+with no `source`, and on a number with none in a caption, a note or a label.
 
 Adapted from [Blueprint](https://github.com/intincrab/blueprint) (MIT). `assets/blueprint.js` is
 vendored **unchanged**, so it can be refreshed; everything local is in `film.js`, which drops the

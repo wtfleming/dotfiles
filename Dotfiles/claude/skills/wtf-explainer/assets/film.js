@@ -9,6 +9,8 @@
 (function (root) {
   // Opens on the finished drawing under the title, since frame 0 is the thumbnail, then builds it up.
   const INTRO = 2.3, LEAD = 0.3, END = 1.5, FADE = 0.25;
+  // Shared with check.mjs, which measures the drawing without rendering it.
+  const RING_PAD = 3, LABEL = 11, CAPTION = { size: 52, line: 1.25, width: 0.92 };
   const clamp = (x) => Math.min(1, Math.max(0, x));
 
   /* The engine's spec for one frame shape: scene.tall overrides positions, and
@@ -33,7 +35,9 @@
     const top = (tall ? 180 : 56) * u, capH = (tall ? 220 : 150) * u, bottom = tall ? 1330 * u : H - 40 * u;
     const y0 = top + capH, scale = Math.min(W * 0.94 / size[0], (bottom - y0) / size[1]);
     const w = size[0] * scale, h = size[1] * scale;
-    return { tall, u, top, capH, scale, w, h, x: (W - w) / 2, y: y0 + (bottom - y0 - h) / 2 };
+    // Monospace is 0.6em a character.
+    const cols = Math.floor(W * CAPTION.width / (CAPTION.size * u * 0.6)), rows = Math.floor(capH / (CAPTION.size * CAPTION.line * u));
+    return { tall, u, top, capH, cols, rows, scale, w, h, x: (W - w) / 2, y: y0 + (bottom - y0 - h) / 2 };
   }
 
   const toEngine = (t) => t - INTRO + LEAD;
@@ -45,8 +49,8 @@
     const cap = document.createElement('div'), sheet = document.createElement('div');
     host.append(cap, sheet);
     Object.assign(cap.style, {
-      position: 'absolute', left: '4%', right: '4%', top: box.top + 'px', height: box.capH + 'px',
-      font: `600 ${52 * box.u}px/1.25 ${font}`, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance',
+      position: 'absolute', left: `${50 * (1 - CAPTION.width)}%`, width: `${100 * CAPTION.width}%`, top: box.top + 'px', height: box.capH + 'px',
+      font: `600 ${CAPTION.size * box.u}px/${CAPTION.line} ${font}`, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance',
     });
     Object.assign(sheet.style, { position: 'absolute', left: box.x + 'px', top: box.y + 'px', width: box.w + 'px' });
 
@@ -63,11 +67,12 @@
     svg.style.borderRadius = 0;
     // Bigger type in the width check.mjs assumes: the letter-spacing it replaces took up the difference.
     const css = document.createElement('style');
-    css.textContent = '.bp-svg .bp-tx{font-size:11px;letter-spacing:0}.bp-svg .bp-note{font-size:10.3px;letter-spacing:0}';
+    css.textContent = `.bp-svg .bp-tx{font-size:${LABEL}px;letter-spacing:0}.bp-svg .bp-note{font-size:10.3px;letter-spacing:0}`;
     host.append(css);
     // The engine's ring sits 7 units out, where it strikes through a note or a label beside the part.
     for (const r of svg.querySelectorAll('.bp-glow')) {
-      for (const [k, d] of [['x', 4], ['y', 4], ['width', -8], ['height', -8]]) r.setAttribute(k, Number(r.getAttribute(k)) + d);
+      const by = 7 - RING_PAD;
+      for (const [k, d] of [['x', by], ['y', by], ['width', -2 * by], ['height', -2 * by]]) r.setAttribute(k, Number(r.getAttribute(k)) + d);
     }
 
     const { steps, total } = ctl.timeline;
@@ -86,7 +91,7 @@
     return { seek, duration: toFilm(total) + END - skip };
   }
 
-  const api = { END, mount, forFrame, fit, toFilm };
+  const api = { END, RING_PAD, LABEL, mount, forFrame, fit, toFilm };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.EXPLAINER = api;
 })(globalThis);

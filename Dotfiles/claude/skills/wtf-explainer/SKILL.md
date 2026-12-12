@@ -71,10 +71,14 @@ Work in `~/demo-videos/<name>/`, outside the project, for the reasons
 
 ```sh
 E=~/.claude/skills/wtf-explainer V=~/.claude/skills/wtf-demo-video
-D=~/demo-videos/<name> && mkdir -p "$D" && cd "$D" && cp "$E"/assets/* .
+D=~/demo-videos/<name> && mkdir -p "$D" && cd "$D"
+[ -e index.html ] && echo "a film is already here; nothing copied" || cp "$E"/assets/* .
 npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
 "$V"/scripts/check-deps.sh
 ```
+
+If a film is already there and it has a `scene.js`, it is an earlier explainer: revise
+that. If it has none, it is a demo film, so pick another name.
 
 If `node` or `ffmpeg` is missing, give the user the `brew install` line and stop.
 
@@ -84,8 +88,8 @@ Replace `scene.js`. Take `colors` and `font` from the project's own stylesheet o
 README, so it looks like the project. With none, keep the template's plain ink on
 white. Dress it as a blueprint or a patent drawing only if asked to.
 
-- Captions are one sentence in plain words, under 100 characters, about what is
-  happening now.
+- Captions are one sentence in plain words, about what is happening now. Two
+  rows fit, about 100 characters, or three rows in portrait, about 80.
 - One thing moves at a time. Two moving together means they really do.
 - Every step draws, moves or changes something.
 - The accent is for what is moving or matters now. Red only for a failure, green
@@ -128,8 +132,8 @@ node "$V"/scripts/render.mjs --out film-9x16.mp4 --size 1080x1920    # needs "ta
 A GIF, for a README, a PR or Slack:
 
 ```sh
-node "$V"/scripts/render.mjs --out gif.mp4 --size 1280x720 --fps 15
-ffmpeg -loglevel error -y -i gif.mp4 -vf "split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" film.gif
+node "$V"/scripts/render.mjs --out gif.mp4 --size 1280x720 --fps 15 &&
+ffmpeg -loglevel error -y -i gif.mp4 -vf "split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" film.gif &&
 ls -lh film.gif   # over 5 MB: --size 960x540
 ```
 
