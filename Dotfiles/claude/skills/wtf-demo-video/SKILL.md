@@ -52,6 +52,7 @@ The skill's files, all under `~/.claude/skills/wtf-demo-video/`:
 | `scripts/capture.mjs` | Screenshots states of the running app from a shot list. |
 | `scripts/render.mjs` | Renders stills, the video, or a loop check. |
 | `scripts/beat-track.mjs` | Synthesizes a backing track and its beat grid. |
+| `scripts/find-beats.mjs` | Finds the beat grid of a supplied track. |
 
 ## 1. Set up the video directory, then check dependencies
 
@@ -108,8 +109,12 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
 - **Reference.** Say what to take from the reference, such as palette, type,
   pacing or grain, and what to ignore, which is usually the subject. Naming a
   style beats describing one. With a video reference,
-  pull a frame per second with `ffmpeg -i ref.mp4 -vf fps=1 refs/%03d.png` and
-  describe its pacing before writing code. With no reference, the project's own
+  pull four frames a second with `ffmpeg -i ref.mp4 -vf fps=4 refs/%03d.png`,
+  since most moves last under half a second and one a second misses them. Log
+  each shot before writing code: when it starts and ends, how it enters, what
+  holds, how it leaves. Then write down the rule behind a move, such as "each
+  result grows out of the control that caused it", and reuse the rule rather
+  than the shot. With no reference, the project's own
   look is the reference. Don't fall back to the default gradient:
   `~/.claude/reference/ui-slop-patterns.md` lists the generated look to avoid.
 
@@ -222,15 +227,29 @@ for motion.
 
 ## 5. Optional extras, only when asked
 
-- **Soundtrack.** Either measure a supplied track's BPM and put every scene
-  change on a downbeat, or synthesize one:
+- **Soundtrack.** Scene changes go on downbeats, the first beat of each bar.
+  `craft.md` says which frame of the move lands there. For a supplied track,
+  find its beats:
+
+  ```sh
+  node ~/.claude/skills/wtf-demo-video/scripts/find-beats.mjs song.mp3
+  ```
+
+  That writes `beats.json` and `beat-check.wav`, the track with a click on each
+  beat and a higher one on each downbeat. Ask the user to listen to it before
+  cutting to the grid, since it can land on the off-beat or start the bar on
+  the wrong beat. If it does, ask roughly when a bar starts and pass that as
+  `--one SECONDS`. If it finds no steady beat, cut to the picture instead.
+
+  Or synthesize a track, which needs no check:
 
   ```sh
   node ~/.claude/skills/wtf-demo-video/scripts/beat-track.mjs --duration 15 --bpm 120 --key A
   ```
 
-  That writes `track.wav` and `beats.json`, the downbeat times to cut on. Mux
-  the track in with `render.mjs --audio track.wav`.
+  That writes `track.wav` and `beats.json`. Mux either one in with
+  `render.mjs --audio FILE`, which levels it to about -14 LUFS and fades out the
+  last 1.2 s. Add `--no-fade` if the film loops.
 - **More formats.** Render 16:9, 9:16 and 1:1 from the same `seek(t)` by
   varying `--size`, and branch on `layout().portrait` where the composition
   needs reframing. Desktop screenshots letterbox badly in 9:16. Zoom the window

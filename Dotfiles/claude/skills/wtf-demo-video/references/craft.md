@@ -55,6 +55,13 @@ reference, or a beat that breaks one on purpose, wins for that beat.
 - **Cut at the fastest frame** of a move, with the same direction and speed
   on both sides. A click into a new screen cuts on the click; the new screen
   arrives slightly large and settles.
+- **Land on the beat, don't start on it.** The frame the eye reads as the hit
+  (a card arriving, a cut, a transition fully covering the frame) goes on the
+  beat. Start a spring early by its travel: 0.15 s for `SPRING.ui`, 0.35 s for
+  `SPRING.type` and `SPRING.camera`. A click is its own hit, so it goes on the
+  beat and its response follows.
+- **One direction means forward** for the whole film. If the next screen comes
+  up from below, every next screen does, and going back reverses it.
 
 ## The camera
 
@@ -138,3 +145,6 @@ about 1.35× their landscape size, at most 5 words a line, shots of 1–2 s.
 Adapted from the motion, story, spec, review and vertical references and the
 oversized-cursor skill in HyperFrames by HeyGen (Apache-2.0, see
 `LICENSE-hyperframes`).
+
+The beat-landing and one-direction rules are restated from Linnea by Emir C.
+(<https://github.com/emircesur/Linnea>, MIT).
