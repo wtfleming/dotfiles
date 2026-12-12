@@ -30,7 +30,9 @@ machine neither knows nor cares that there is no projection:
   world coordinates; stations still anchor to waypoint indices;
 - `World.readSeconds` and `World.stationToDistrict` keep their jobs;
 - `vanPosition()` becomes the focus-ring position along the tour route — it
-  is the one place `sim.js` calls `Iso`.
+  is the one place `sim.js` calls `Iso`;
+- `Sim.recharge()` is called when a control moves, and re-prices the station the
+  ring is on.
 
 Keep the globals as well — `World`, `Sim`, `Renderer`, `UI` — and
 `scripts/smoke.mjs` runs against the flat form unchanged.

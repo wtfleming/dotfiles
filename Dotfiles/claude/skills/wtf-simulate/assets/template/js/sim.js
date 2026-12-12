@@ -2,7 +2,7 @@
  *
  * This is the pacing engine. Copy it into a new explainer and replace only
  * what names the domain: the model fields in `state`, planNow(), charge(),
- * beginTrip(), reset(), OPS and advanceRoute(). The op that ends a trip (here
+ * recharge(), beginTrip(), reset(), OPS and advanceRoute(). The op that ends a trip (here
  * OPS.render) is also what sets `tour.done` and `state.tourDone`; keep that
  * block in whatever replaces it. Three ideas do all the work:
  *
@@ -51,6 +51,7 @@
     warmDns: false,          // the OS resolver cache, after the first lookup
     reuse: false,            // keep-alive, after the first connection
     warmEdge: false,         // the CDN, after the first miss populated it
+    trip: { warmDns: false, reuse: false },  // the first two as this trip began
 
     /* ---- model output ---- */
     plan: null,              // the whole waterfall for the current trip
@@ -86,16 +87,20 @@
 
   /* Recomputed whenever it is needed rather than cached, so dragging a slider
      mid-trip changes the bars that have not been charged yet. Phases already
-     paid for keep the number they were charged. */
+     paid for keep the number they were charged.
+
+     This prices the trip under way, so it must not read what that trip has
+     warmed for the next one. */
   function planNow() {
     return Net.compute({
       rttMs: state.rttMs,
       mbps: state.mbps,
       payloadKB: state.payloadKB,
       tls13: state.tls13,
-      warmDns: state.warmDns,
-      reuse: state.reuse,
-      edgeHit: state.edgeHit || state.warmEdge,
+      warmDns: state.trip.warmDns,
+      reuse: state.trip.reuse,
+      edgeHit: state.charged && state.charged.edge != null
+        ? state.hitThisTrip : state.edgeHit || state.warmEdge,
       serverMs: state.serverMs,
       dbQueries: state.dbQueries,
       dbMs: state.dbMs
@@ -118,6 +123,20 @@
     return ph;
   }
 
+  /* Called when a control moves. The stop the van is standing at is still open,
+     so its write-up can say "drag this and watch the bar". A pause at the start of
+     a new leg is not a stop: stationIdx is 0 until the leg's first station. */
+  function recharge() {
+    var id = state.station;
+    if (van.dwell <= 0 || van.stationIdx === 0 || !state.charged || state.charged[id] == null) return;
+    if (id === 'edge') state.hitThisTrip = state.edgeHit || state.warmEdge;
+    state.elapsedMs -= state.charged[id];
+    charge(id);
+    if (id === 'edge') state.cargoBytes = state.hitThisTrip ? state.plan.wireBytes : 0;
+    else if (state.cargoBytes) state.cargoBytes = state.plan.wireBytes;
+    if (id === 'render') state.lastTotal = state.elapsedMs;
+  }
+
   /* ---- lifecycle --------------------------------------------------------- */
 
   function beginTrip() {
@@ -125,6 +144,7 @@
     state.elapsedMs = 0;
     state.cargoBytes = 0;
     state.station = null;
+    state.trip = { warmDns: state.warmDns, reuse: state.reuse };
     state.plan = planNow();
     state.hitThisTrip = state.edgeHit || state.warmEdge;
     state.fastForward = state.requests > 0;
@@ -319,6 +339,7 @@
     update: update,
     vanPosition: vanPosition,
     planNow: planNow,
+    recharge: recharge,
     on: function (fn) { listeners.push(fn); },
     play: function () { if (!state.finished) { state.paused = false; state.running = true; } },
     pause: function () { state.paused = true; },

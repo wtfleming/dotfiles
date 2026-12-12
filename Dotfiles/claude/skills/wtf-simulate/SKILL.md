@@ -152,7 +152,9 @@ fi
 error or page error, steps the vehicle through every station, and writes a
 screenshot at each one plus one of the finished run. At each station it also
 measures the panel and HUD text, and lists any that spills out of its box or
-collides with other text. Canvas labels are invisible to that check. **Look at
+collides with other text. It then moves the controls each write-up tells the
+reader to move, from the district's `tries`, and fails if the number on the panel
+does not do what the text says. Canvas labels are invisible to that check. **Look at
 the screenshots**, starting with each station a text warning names. Occlusion,
 canvas label collisions and plates landing on empty ground do not raise errors.
 
