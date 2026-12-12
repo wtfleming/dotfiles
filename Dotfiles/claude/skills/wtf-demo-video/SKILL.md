@@ -63,8 +63,8 @@ Work in `~/demo-videos/<project>/` unless the user names somewhere else.
 `npm install` adds thousands of them.
 
 ```sh
-D=~/demo-videos/<project> && mkdir -p "$D/assets" "$D/refs" && cd "$D"
-cp ~/.claude/skills/wtf-demo-video/assets/{index.html,kit.js} .
+D=~/demo-videos/<project> && mkdir -p "$D/assets" "$D/refs" && cd "$D" &&
+cp ~/.claude/skills/wtf-demo-video/assets/{index.html,kit.js} . &&
 npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
 ~/.claude/skills/wtf-demo-video/scripts/check-deps.sh
 ```
