@@ -8,7 +8,8 @@ the voice of a person who knows it.
 Write the point as one sentence that someone could disagree with, or that tells the reader
 something they did not know. "Caching is important" is neither. If the notes have no point,
 offer the user two or three that their facts support and let them choose. Their opinion is
-theirs to state. If you had to supply a reason behind it, list that reason under **Assumed**.
+theirs to state. So are the reasons behind it: if they gave none, ask under **Needs
+you** instead of supplying one.
 
 Then pick the two or three facts, scenes or examples that only this author has. Build on
 those, and cut whatever any other article on the subject would also say.

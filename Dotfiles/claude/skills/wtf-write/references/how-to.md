@@ -33,8 +33,8 @@ mark the gap.
   A warning after the command arrives too late.
 - One action per line, verb first: "Restart the worker", not "the worker should be
   restarted".
-- Copy commands, paths, values and on-screen names exactly. Put a placeholder in angle
-  brackets and say where its value comes from.
+- Copy commands, paths, values and on-screen names exactly, except a secret. Put a
+  placeholder in angle brackets and say where its value comes from.
 - Start an optional action with "Optional:". Start a conditional one with its condition.
 - Give the result the reader can see ("`status` prints `ready`"), not a summary ("The
   worker is now configured").
