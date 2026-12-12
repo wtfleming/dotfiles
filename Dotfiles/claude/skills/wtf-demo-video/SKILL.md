@@ -237,9 +237,9 @@ for motion.
 
   That writes `beats.json` and `beat-check.wav`, the track with a click on each
   beat and a higher one on each downbeat. Ask the user to listen to it before
-  cutting to the grid, since it can land on the off-beat or start the bar on
-  the wrong beat. If it does, ask roughly when a bar starts and pass that as
-  `--one SECONDS`. If it finds no steady beat, cut to the picture instead.
+  cutting to the grid. If the clicks fall between the beats, add `--offbeat`. If
+  the high click is on the wrong beat, ask roughly when a bar starts and add
+  `--one SECONDS`. Have them listen again after either. If it finds no steady beat, cut to the picture instead.
 
   Or synthesize a track, which needs no check:
 
@@ -248,8 +248,8 @@ for motion.
   ```
 
   That writes `track.wav` and `beats.json`. Mux either one in with
-  `render.mjs --audio FILE`, which levels it to about -14 LUFS and fades out the
-  last 1.2 s. Add `--no-fade` if the film loops.
+  `render.mjs --audio FILE`, which sets it to -14 LUFS, or quieter if its peaks
+  would clip, and fades out the last 1.2 s. Add `--no-fade` if the film loops.
 - **More formats.** Render 16:9, 9:16 and 1:1 from the same `seek(t)` by
   varying `--size`, and branch on `layout().portrait` where the composition
   needs reframing. Desktop screenshots letterbox badly in 9:16. Zoom the window

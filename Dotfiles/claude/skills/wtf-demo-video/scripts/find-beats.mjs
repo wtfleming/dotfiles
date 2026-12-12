@@ -1,6 +1,7 @@
 /* find-beats.mjs — find the beat grid of a supplied music track.
  *
- *   node find-beats.mjs song.mp3 [--duration 60] [--one SECONDS] [--out beats.json]
+ *   node find-beats.mjs song.mp3 [--duration 60] [--one SECONDS] [--offbeat]
+ *                       [--out beats.json]
  *
  * Reads the first --duration seconds and writes the same shape as beat-track.mjs:
  *   { "bpm": 120, "beat": 0.5, "beats": [0.2, 0.7, ...], "downbeats": [0.2, 2.2, ...] }
@@ -8,14 +9,17 @@
  * goes beat-check.wav: the track with a click on every beat, higher on each downbeat.
  *
  * Have someone listen to beat-check.wav before cutting to the grid. The script cannot
- * hear which beat starts a bar, and can land on the off-beat. --one fixes both: pass
- * roughly when a bar starts, and the grid moves to the nearest half beat. It assumes
- * one steady tempo in 4/4, and may report half or double the tempo you would tap.
+ * hear which beat starts a bar, and can land on the off-beat. --offbeat moves every
+ * click half a beat, for when they fall between the beats. --one says roughly when a
+ * bar starts, and the nearest click becomes a downbeat. Listen again after either.
+ * It assumes one steady tempo in 4/4, and may report half or double the tempo you
+ * would tap.
  *
  * The four-band onset measure follows Linnea by Emir C. (MIT,
- * https://github.com/emircesur/Linnea).
+ * https://github.com/emircesur/Linnea, see ../references/LICENSE-linnea).
  *
- * Requires ffmpeg on PATH. Exits 1 if the track has no clear steady beat.
+ * Requires ffmpeg on PATH. Exits 1 if the track has no clear steady beat,
+ * or if there is under 10s of it to judge by.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
@@ -24,14 +28,14 @@ import { flag as argFlag, rejectUnknown } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => argFlag(args, name, dflt);
-rejectUnknown(args, ['duration', 'one', 'out']);
+rejectUnknown(args, ['duration', 'one', 'offbeat', 'out']);
 const track = args[0];
 const duration = Number(flag('duration', 60));
 const oneArg = flag('one', null);
 const one = oneArg == null ? null : Number(oneArg);
 const out = flag('out', 'beats.json');
 if (!track || track.startsWith('--') || !(duration > 0) || (one != null && !(one >= 0))) {
-  console.error('usage: node find-beats.mjs TRACK [--duration SECONDS] [--one SECONDS] [--out beats.json]');
+  console.error('usage: node find-beats.mjs TRACK [--duration SECONDS] [--one SECONDS] [--offbeat] [--out beats.json]');
   process.exit(2);
 }
 if (!existsSync(track)) {
@@ -48,6 +52,11 @@ if (dec.error || dec.status !== 0) {
 }
 const x = new Float32Array(Uint8Array.from(dec.stdout).buffer);
 const hops = Math.floor(x.length / HOP), seconds = hops / HPS;
+// Under about 10s there are so few beats that some grid fits even noise.
+if (seconds < 9.9) {
+  console.error(`only ${seconds.toFixed(1)}s of audio to judge by; find-beats needs at least 10s`);
+  process.exit(1);
+}
 
 // How sharply the sound rises at each hop, summed over four frequency bands, so a
 // quiet hat still counts under a loud bass.
@@ -89,18 +98,17 @@ if (best.score) search(best.bpm - 0.1, best.bpm + 0.1, 0.01);
 let mean = 0;
 for (let h = 0; h < hops; h++) mean += near(h / HPS) / hops;
 // Pink noise and a rubato orchestral piece score 1.3-1.4 here; songs with a beat, 1.7 and up.
-if (!best.score || best.strength / mean < 1.6) {
+// One loud hit in near-silence scores high too, so most beats must also have an onset.
+let hits = 0, total = 0;
+for (let t = best.first; t < seconds; t += best.beat) { total++; if (near(t) > mean) hits++; }
+if (!best.score || best.strength / mean < 1.6 || hits / total < 0.5) {
   console.error(`no steady beat found in ${track}`);
   process.exit(1);
 }
 
 const { beat } = best;
-let { first } = best, bar = 0;
-if (one != null) {
-  const halves = Math.round((one - first) / (beat / 2));
-  first = (((first + halves * (beat / 2)) % beat) + beat) % beat;
-  bar = ((Math.round((one - first) / beat) % 4) + 4) % 4;
-}
+const first = args.includes('--offbeat') ? (best.first + beat / 2) % beat : best.first;
+const bar = one == null ? 0 : Math.max(0, Math.round((one - first) / beat)) % 4;
 const beats = Array.from({ length: Math.ceil((seconds - first) / beat) }, (_, i) => +(first + i * beat).toFixed(3));
 const downbeats = beats.filter((_, i) => i % 4 === bar);
 writeFileSync(out, JSON.stringify({ bpm: +best.bpm.toFixed(1), beat: +beat.toFixed(4), beats, downbeats }, null, 1) + '\n');
