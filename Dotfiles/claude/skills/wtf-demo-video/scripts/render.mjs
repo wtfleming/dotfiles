@@ -86,8 +86,9 @@ const within = (ms, what, pending) => {
   return Promise.race([pending, late]).finally(() => clearTimeout(timer));
 };
 // The dB that brings the part of the track the film uses to -14 LUFS, short of a -1.5 dBTP peak.
+// Measured in stereo, as it is encoded: a mono file loses 3 dB a channel on the way.
 const audioGain = (file, seconds) => {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-t', String(seconds), '-i', file, '-vn', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-t', String(seconds), '-i', file, '-vn', '-af', 'aformat=channel_layouts=stereo,loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`ffmpeg could not read ${file}: ${r.stderr.trim().split('\n').pop()}`);
   const { input_i: lufs, input_tp: peak } = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf('{'), r.stderr.lastIndexOf('}') + 1));
   const gain = Math.min(-14 - Number(lufs), -1.5 - Number(peak));
@@ -190,7 +191,7 @@ try {
       '-y', '-loglevel', 'error',
       '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
       // apad pads a short track with silence, so -shortest always cuts to the video's length.
-      // -ac 2: ffmpeg's AAC encoder can hang on 48kHz mono that opens with long silence.
+      // -ac 2: ffmpeg's AAC encoder can hang on mono that opens with long silence.
       ...(audio ? ['-i', audio, '-af', `volume=${gain}dB,apad${fade}`, '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow',
       '-movflags', '+faststart', partial,
@@ -199,7 +200,7 @@ try {
       ff.on('error', rej);
       ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`))));
     });
-    // ffmpeg can exit mid-render (a bad --audio path); report that, not an unhandled rejection or EPIPE.
+    // ffmpeg can exit mid-render (a full disk); report that, not an unhandled rejection or EPIPE.
     done.catch(() => {});
     ff.stdin.on('error', () => {});
     const started = Date.now();
