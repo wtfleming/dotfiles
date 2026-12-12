@@ -64,10 +64,14 @@ Work in `~/demo-videos/<project>/` unless the user names somewhere else.
 
 ```sh
 D=~/demo-videos/<project> && mkdir -p "$D/assets" "$D/refs" && cd "$D" &&
-cp ~/.claude/skills/wtf-demo-video/assets/{index.html,kit.js} . &&
-npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
+if [ -e index.html ]; then echo "a film is already here; nothing copied or installed"; else
+  cp ~/.claude/skills/wtf-demo-video/assets/{index.html,kit.js} . && npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
+fi
 ~/.claude/skills/wtf-demo-video/scripts/check-deps.sh
 ```
+
+If a film is already there, revise it when that is what was asked for, and pick
+another name when it is not.
 
 The last line lists every missing tool with its install command. If `node` or
 `ffmpeg` is missing, tell the user exactly what is missing and the
