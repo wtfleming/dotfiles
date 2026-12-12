@@ -23,8 +23,9 @@
  * --check-text    skip the video; list text that is not held long enough to read, exit 1 if
  *                 any, 2 if the film has no text to check. Held means still, at its full
  *                 opacity and inside the frame. Text in a canvas or image is not seen, nor is
- *                 text hidden by a clip-path or by something drawn over it. terminal() output,
- *                 and text changing every few frames (typing, counters), is skipped.
+ *                 text hidden by a clip-path or by something drawn over it. Words that are flex
+ *                 or grid items are each judged as a line of their own. terminal() output,
+ *                 typing and counters are skipped, and the summary says how many.
  *
  * Requires ffmpeg on PATH, and playwright installed in the working directory:
  *   npm i -D playwright && npx playwright install chromium
@@ -78,6 +79,10 @@ if (atClash) {
   console.error(`--at has more than one time that would be written as at-${atClash}.png`);
   process.exit(2);
 }
+if (checkText && (checkLoop || stillsDir)) {
+  console.error('--check-text runs on its own, without --check-loop, --stills or --at');
+  process.exit(2);
+}
 if (!stillsDir && !checkLoop && !checkText && spawnSync('ffmpeg', ['-version']).error) {
   console.error('ffmpeg not found. Install it with:  brew install ffmpeg');
   process.exit(2);
@@ -101,34 +106,68 @@ const audioGain = (file, seconds) => {
   const gain = Math.min(-14 - Number(lufs), -1.5 - Number(peak));
   return Number.isFinite(gain) ? gain.toFixed(2) : 0; // silence measures -inf
 };
-/* Runs in the page: every block of text in the frame now, with the boxes its words sit in. */
+/* Runs in the page: every block of text now, as the text nodes it is built from. A node's
+   opacity is 0 while it is hidden, outside the frame or outside a box that clips it. */
 const readText = () => {
-  const ids = (window.__textIds ??= new Map()), blocks = new Map();
+  const known = (window.__textBlocks ??= []), blocks = new Map(), skipped = new Set();
+  const pathOf = (el) => { const p = []; for (let e = el; e.parentElement; e = e.parentElement) p.push([...e.parentElement.children].indexOf(e)); return p.join(); };
+  // Whether two neighbouring nodes with no whitespace between them still read as two words.
+  // Layout offsets ignore transforms, so letters in flight do not change the answer.
+  const apart = (a, b) => {
+    let top = a.parentElement;
+    while (!top.contains(b)) top = top.parentElement;
+    const under = (n) => { while (n.parentNode !== top) n = n.parentNode; return n; };
+    const p = under(a), q = under(b);
+    if (p.nodeType !== 1 || q.nodeType !== 1 || p.offsetParent !== q.offsetParent) return false;
+    const em = parseFloat(getComputedStyle(q).fontSize);
+    return q.offsetLeft - p.offsetLeft - p.offsetWidth > 0.15 * em || Math.abs(q.offsetTop - p.offsetTop) > 0.8 * em;
+  };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let space = false;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (!n.textContent.trim() || n.parentElement.closest('script,style')) continue;
-    // A title split into a span per word is still one line to read.
+    if (n.parentElement.closest('script,style')) continue;
+    if (!n.textContent.trim()) { space = true; continue; }
+    // A title split into a span per word or letter is still one line to read.
     let block = n.parentElement;
     while (getComputedStyle(block).display.startsWith('inline') && block.parentElement) block = block.parentElement;
-    if (block.querySelector('.kit-caret,.kit-prompt,.kit-out')) continue;
-    let opacity = getComputedStyle(n.parentElement).visibility === 'visible' ? 1 : 0;
-    for (let e = n.parentElement; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    if (block.querySelector('.kit-caret,.kit-prompt,.kit-out')) { skipped.add(block); continue; }
     const range = document.createRange();
     range.selectNodeContents(n);
     const r = range.getBoundingClientRect();
     if (!r.width) continue; // display: none
-    const b = blocks.get(block) ?? { text: '', opacity: 1, boxes: [], inside: true, seen: false };
-    b.text += n.textContent + ' ';
-    b.opacity = Math.min(b.opacity, opacity);
-    b.boxes.push(r.x, r.y);
-    b.inside &&= r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-    b.seen ||= r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
-    blocks.set(block, b);
+    const slack = 0.25 * parseFloat(getComputedStyle(n.parentElement).fontSize); // a tight mask trims the empty top of the line box
+    const box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    let opacity = getComputedStyle(n.parentElement).visibility === 'visible' ? 1 : 0;
+    let inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+    let escapes = null; // the ancestor an absolutely positioned box is laid out in: clips below it do not apply
+    for (let e = n.parentElement; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      opacity *= Number(cs.opacity);
+      if (escapes === e) escapes = null;
+      if (!escapes && e !== document.body && e !== document.documentElement && !cs.display.startsWith('inline ') && cs.display !== 'inline') {
+        const c = e.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') { box.left = Math.max(box.left, c.left); box.right = Math.min(box.right, c.right); inside &&= r.left >= c.left - slack && r.right <= c.right + slack; }
+        if (cs.overflowY !== 'visible') { box.top = Math.max(box.top, c.top); box.bottom = Math.min(box.bottom, c.bottom); inside &&= r.top >= c.top - slack && r.bottom <= c.bottom + slack; }
+      }
+      if (!escapes && (cs.position === 'absolute' || cs.position === 'fixed')) escapes = e.offsetParent ?? document.documentElement;
+    }
+    const onScreen = Math.min(r.right, box.right) > Math.max(r.left, box.left) && Math.min(r.bottom, box.bottom) > Math.max(r.top, box.top);
+    const nodes = blocks.get(block) ?? [];
+    const prev = nodes.at(-1);
+    nodes.push({ n, text: n.textContent, gap: !!prev && (space || apart(prev.n, n)), opacity: onScreen ? opacity : 0, x: r.x, y: r.y, inside });
+    blocks.set(block, nodes);
+    space = false;
   }
-  return [...blocks].filter(([, b]) => b.seen && b.opacity > 0.05).map(([el, b]) => {
-    if (!ids.has(el)) ids.set(el, ids.size);
-    return { ...b, id: ids.get(el), text: b.text.replace(/\s+/g, ' ').trim() };
+  const out = [...blocks].map(([el, nodes]) => {
+    const raw = nodes.map((b) => b.text).join('\n'), path = pathOf(el);
+    // A film may rebuild its elements on every seek, so a new one takes over from the one it replaced.
+    const gone = (k) => !k.el.isConnected;
+    let k = known.find((k) => k.el === el) ?? known.find((k) => gone(k) && k.raw === raw) ?? known.find((k) => gone(k) && k.path === path);
+    if (!k) known.push(k = { id: known.length });
+    Object.assign(k, { el, raw, path });
+    return { id: k.id, raw, nodes: nodes.map(({ n, ...rest }) => rest) };
   });
+  return { blocks: out, terminals: skipped.size };
 };
 const browser = await chromium.launch();
 let ff = null, done = null;
@@ -212,40 +251,53 @@ try {
     if (!ok) process.exitCode = 1;
   } else if (checkText) {
     const STEP = 0.1, count = Math.ceil(duration / STEP - 1e-9);
-    const shown = new Map(); // element and text -> the samples it is on screen for
+    const shown = new Map(); // block and text -> a sample per step it is in the page for
+    let terminals = 0;
     for (let i = 0; i < count; i++) {
       await paint(pages[0], i * STEP);
-      for (const s of await pages[0].evaluate(readText)) {
-        const key = `${s.id} ${s.text}`;
-        if (!shown.has(key)) shown.set(key, []);
-        shown.get(key).push({ ...s, i });
+      const now = await pages[0].evaluate(readText);
+      terminals = Math.max(terminals, now.terminals);
+      for (const b of now.blocks) {
+        const key = `${b.id} ${b.raw}`;
+        if (!shown.has(key)) shown.set(key, { id: b.id, samples: [] });
+        shown.get(key).samples.push({ nodes: b.nodes, i });
       }
     }
-    const replaced = (s) => [...shown.values()].some((o) => o[0].id === s.id && o[0].text !== s.text && o.some((x) => x.i === s.i + 1));
-    let checked = 0, short = 0;
-    for (const samples of shown.values()) {
-      const last = samples.at(-1), { text } = last;
-      // Gone in under 0.3s and replaced in the same element: typing or a counter, not a line.
-      if (samples.length <= 3 && replaced(last)) continue;
-      checked++;
-      const full = Math.max(...samples.map((s) => s.opacity)) - 0.02;
-      let run = 0, best = 0, from = samples[0].i;
-      samples.forEach((s, n) => {
-        const before = samples[n - 1];
-        const readable = s.inside && s.opacity >= full;
-        const still = run && before.i === s.i - 1 && before.boxes.length === s.boxes.length && s.boxes.every((v, k) => Math.abs(v - before.boxes[k]) < 1);
+    const lines = [];
+    for (const { id, samples } of shown.values()) {
+      const peak = samples[0].nodes.map((_, k) => Math.max(...samples.map((s) => s.nodes[k].opacity)));
+      const live = peak.flatMap((p, k) => (p > 0.05 ? [k] : [])); // nodes the film never shows are not part of the line
+      const on = samples.filter((s) => live.some((k) => s.nodes[k].opacity > 0.05));
+      if (!on.length) continue;
+      const text = live.map((k) => (samples[0].nodes[k].gap ? ' ' : '') + samples[0].nodes[k].text).join('').replace(/\s+/g, ' ').trim();
+      let run = 0, best = 0, from = on[0].i;
+      on.forEach((s, n) => {
+        const before = on[n - 1];
+        const readable = live.every((k) => s.nodes[k].inside && s.nodes[k].opacity >= peak[k] - 0.02);
+        const still = run && before.i === s.i - 1 && live.every((k) => Math.abs(s.nodes[k].x - before.nodes[k].x) < 1 && Math.abs(s.nodes[k].y - before.nodes[k].y) < 1);
         run = readable ? (still ? run + 1 : 1) : 0;
         if (run > best) { best = run; from = s.i - run + 1; }
       });
+      lines.push({ id, text, first: on[0].i, last: on.at(-1).i, shown: on.length, held: best * STEP, from: from * STEP });
+    }
+    // Typing grows into the next text; a counter changes only its digits, every few frames.
+    const bare = (s) => s.replace(/\s*[|_▌█]$/, ''), digits = (s) => s.replace(/\d[\d.,]*/g, '#');
+    const passing = (a) => lines.some((b) => b.id === a.id && b.first === a.last + 1 && b.text !== a.text
+      && (bare(b.text).startsWith(bare(a.text)) || (a.shown <= 3 && digits(a.text) === digits(b.text))));
+    const checked = lines.filter((l) => !passing(l));
+    let short = 0;
+    for (const l of checked) {
       // craft.md, Text: 0.5s plus 0.3s a word, and at least 2s for the line the film ends on.
-      const need = Math.max(0.5 + 0.3 * text.split(' ').length, last.i === count - 1 ? 2 : 0);
-      if (best * STEP < need - 1e-6) {
+      const need = Math.max(0.5 + 0.3 * l.text.split(' ').length, l.last === count - 1 ? 2 : 0);
+      if (l.held < need - 1e-6) {
         short++;
-        console.log(`t=${(from * STEP).toFixed(1)}s  held ${(best * STEP).toFixed(1)}s, needs ${need.toFixed(1)}s: "${text}"`);
+        console.log(`t=${l.from.toFixed(1)}s  held ${l.held.toFixed(1)}s, needs ${need.toFixed(1)}s: "${l.text}"`);
       }
     }
-    if (!checked) { console.log('no text found in the page; nothing was checked'); process.exitCode = 2; }
-    else { console.log(`${checked} pieces of text, ${short} too short to read`); if (short) process.exitCode = 1; }
+    const skips = [[lines.length - checked.length, 'typing or counter steps'], [terminals, 'terminal() blocks']].filter(([n]) => n).map(([n, what]) => `${n} ${what}`);
+    const note = skips.length ? ` (skipped ${skips.join(', ')})` : '';
+    if (!checked.length) { console.log(`no text to check${note}; nothing was checked`); process.exitCode = 2; }
+    else { console.log(`${checked.length} pieces of text, ${short} too short to read${note}`); if (short) process.exitCode = 1; }
   } else if (stillsDir) {
     mkdirSync(stillsDir, { recursive: true });
     const times = atTimes || Array.from({ length: Math.floor(duration) + 1 }, (_, s) => s);

@@ -63,7 +63,8 @@ mkdirSync(outDir, { recursive: true });
 async function cutOut(page, { selector, cutout: margin }, file, emptyFile) {
   const el = page.locator(selector).first();
   await el.scrollIntoViewIfNeeded();
-  await el.evaluate((e) => e.setAttribute('data-cutout', ''));
+  // The styles below are the document's, and do not reach into a shadow root.
+  if (!(await el.evaluate((e) => { e.setAttribute('data-cutout', ''); return e.getRootNode() === document; }))) throw new Error(`${selector} is inside a web component; cut out the component instead`);
   const b = await el.boundingBox();
   if (!b) throw new Error(`${selector} is not visible`);
   // Whole pixels, so the cutout lines up exactly when it is put back.
@@ -72,7 +73,7 @@ async function cutOut(page, { selector, cutout: margin }, file, emptyFile) {
   if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) throw new Error(`${selector} does not fit in the ${width}x${height} viewport`);
   const clip = { x, y, width: right - x, height: bottom - y };
   // Descendants the page hides itself stay hidden: only the element is forced visible.
-  const alone = await page.addStyleTag({ content: 'html,body{background:none!important}body::before,body::after,body *:not([data-cutout],[data-cutout] *){visibility:hidden!important}[data-cutout]{visibility:visible!important}' });
+  const alone = await page.addStyleTag({ content: 'html,body{background:none!important}body::before,body::after,body *:not([data-cutout],[data-cutout] *){visibility:hidden!important}[data-cutout]{visibility:visible!important}[data-cutout]::backdrop{background:none!important;backdrop-filter:none!important}' });
   await page.screenshot({ path: file, animations: 'disabled', clip, omitBackground: true });
   await alone.evaluate((e) => e.remove());
   await page.addStyleTag({ content: '[data-cutout]{opacity:0!important}' });

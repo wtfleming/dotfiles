@@ -244,7 +244,8 @@ of frames such as `ffmpeg -ss 3.5 -i final.mp4 -frames:v 6 -vf fps=12 stills/m%0
 for motion. List every stretch where the picture is frozen for 2 s or more:
 
 ```sh
-ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>&1 | grep freeze_
+ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>freeze.log \
+  && { grep freeze_ freeze.log || echo "no frozen stretches"; } || tail -3 freeze.log
 ```
 
 A hold on the last line is meant. One in the first three seconds is dead air.
