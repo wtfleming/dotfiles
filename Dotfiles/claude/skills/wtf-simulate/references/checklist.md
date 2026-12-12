@@ -15,8 +15,8 @@ of `references/flat-format.md`.
 - [ ] Every displayed number traces to a file and a line.
 - [ ] Every assumption is marked `// ASSUMED` at its point of definition.
 - [ ] Every slider changes a real model parameter, and takes effect immediately.
-- [ ] Dragging a slider mid-run changes the stations not yet reached, and does not
-      retroactively rewrite the ones already charged.
+- [ ] Dragging a slider mid-run changes the station being read and the ones not yet
+      reached, and does not retroactively rewrite the ones already left.
 
 ## The journey
 
@@ -52,7 +52,8 @@ of `references/flat-format.md`.
 - [ ] Every `body` is 60–110 words and contains at least one number.
 - [ ] Every `body` says why the stage exists, not only what it does.
 - [ ] At least one district points at something visible on screen.
-- [ ] At least one district invites a slider experiment and predicts the outcome.
+- [ ] At least one district invites a slider experiment and predicts the outcome,
+      and every such invitation has an entry in `tries`.
 - [ ] The reader is told what to trust and what to ignore.
 - [ ] The done card lands the lesson rather than saying "complete".
 - [ ] Read the `short`s in sequence — coherent summary of the whole system.
@@ -84,6 +85,7 @@ of `references/flat-format.md`.
 - [ ] The `node --check` loop from `SKILL.md` passes.
 - [ ] `scripts/smoke.mjs` reports zero console errors and zero page errors.
 - [ ] The smoke test reaches every station and finishes the run.
+- [ ] Its count of slider promises tried matches the ones in the copy.
 - [ ] **Every station screenshot has been looked at.** Occlusion and label
       collisions raise no errors.
 - [ ] One full first-visit tour watched at 1×, start to finish, without touching

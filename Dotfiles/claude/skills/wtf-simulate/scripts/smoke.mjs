@@ -13,6 +13,11 @@
  * Those are warnings, not failures: a deliberate layer, like a panel fading out under the
  * dock, reads the same to the check as a defect, so look at each in its screenshot.
  *
+ * At each station it then does what the write-up tells the reader to do: each entry in the
+ * district's `tries` (world.js) moves the real controls and compares a panel number before and
+ * after. A promise that does not hold is a failure; "drag" or "toggle" in a write-up with no
+ * `tries` is a warning.
+ *
  * LOOK AT THE SCREENSHOTS. Canvas labels are invisible to that check, and occlusion,
  * label collisions and plates landing on empty ground do not raise errors.
  *
@@ -102,6 +107,48 @@ async function textFit() {
 }
 
 const textWarnings = new Map();   // finding -> stations it was seen at
+/* One entry of a district's `tries`: { first, set, watch, expect }. `first` and `set` map a
+   control's element id to a value, `watch` names a [data-watch] element, whose data-value is
+   the number on screen, and `expect` is up, down or same. Returns a problem, or null. */
+async function runTry(t) {
+  const set = (values) => page.evaluate((vals) => {
+    const was = {};
+    for (const [id, v] of Object.entries(vals)) {
+      const el = document.getElementById(id);
+      if (!el) throw new Error(`no control #${id}`);
+      const box = el.type === 'checkbox';
+      was[id] = box ? el.checked : el.value;
+      if (box) el.checked = v; else el.value = v;
+      if (!box && Number(el.value) !== Number(v)) throw new Error(`#${id} cannot be set to ${v}`);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return was;
+  }, values || {});
+  const read = async () => {
+    await page.waitForTimeout(200);   // the panel repaints at most every 90 ms
+    const v = await page.evaluate((w) =>
+      document.querySelector(`[data-watch="${w}"]`)?.getAttribute('data-value'), t.watch);
+    if (v == null || v === '' || !Number.isFinite(Number(v))) throw new Error(`no number at [data-watch="${t.watch}"]`);
+    return Number(v);
+  };
+  try {
+    if (!['up', 'down', 'same'].includes(t.expect)) throw new Error(`expect is "${t.expect}", not up, down or same`);
+    const was = await set(t.first);
+    const before = await read();
+    const moved = await set(t.set);
+    const after = await read();
+    await set({ ...moved, ...was });
+    const got = Math.abs(after - before) < 1e-6 ? 'same' : after > before ? 'up' : 'down';
+    return got === t.expect ? null : `${t.watch} should go ${t.expect}, went ${before} → ${after}`;
+  } catch (e) {
+    return e.message.split('\n')[0];
+  }
+}
+
+const tried = new Set();          // districts whose `tries` have run
+let triesRun = 0;
+const untested = [];
 let seen = [];
 let finished = false;
 const shots = [];
@@ -131,6 +178,21 @@ if (!globals.length) {
       // A probe that cannot run is a warning too: it must not take the gate's report with it.
       const found = await textFit().catch((e) => [`text check could not run: ${e.message}`]);
       for (const f of found) textWarnings.set(f, [...(textWarnings.get(f) || []), st.station]);
+
+      const d = await page.evaluate((id) => {
+        const key = (window.World.stationToDistrict || {})[id] || id;
+        const hit = window.World.districts.find((x) => x.id === key);
+        return hit && { id: hit.id, body: hit.body, tries: hit.tries || [] };
+      }, st.station);
+      if (d && !tried.has(d.id)) {
+        tried.add(d.id);
+        if (!d.tries.length && /\b(drag|toggle)\b/i.test(d.body)) untested.push(d.id);
+        for (const t of d.tries) {
+          triesRun++;
+          const problem = await runTry(t);
+          if (problem) fail.push(`${d.id}: try ${JSON.stringify(t.set)}: ${problem}`);
+        }
+      }
     }
     if (st.station) seen.push(st.station);
   }
@@ -149,6 +211,8 @@ await browser.close();
 const unique = [...new Set(seen)];
 console.log(`stations visited (${unique.length}): ${unique.join(' → ') || '—'}`);
 console.log(`run finished: ${finished}`);
+console.log(`slider promises tried: ${triesRun}`);
+if (untested.length) console.log(`write-ups that invite the reader to move a control, with no tries: ${untested.join(', ')}`);
 console.log(`screenshots: ${[...shots, out].join(', ')}`);
 if (textWarnings.size) {
   console.log(`\ntext that may not fit (${textWarnings.size}) — check each in its screenshot:`);

@@ -62,7 +62,18 @@ That sentence teaches more than any description of sinusoidal encoding.
 > Toggle the version and watch the bar: on a 200 ms link, that one saved round
 > trip is worth more than any amount of extra bandwidth.
 
-An instruction plus a prediction turns a slider into an experiment.
+An instruction plus a prediction turns a slider into an experiment. It is also a
+claim about the model, so write it down as data beside the `body`:
+
+```js
+tries: [{ first: { rtt: 200 }, set: { mbps: 200 }, watch: 'transfer', expect: 'same' }]
+```
+
+`first` (optional) and `set` map a control's element id to a value. `watch` names
+the number, an element in the panel with `data-watch` and `data-value`. `expect`
+is `up`, `down` or `same`. `scripts/smoke.mjs` does each one at that stop, as the
+reader would, and fails if the number does something else. Pick the values the
+text names, and use the far end of the slider when it names none.
 
 **Name the consequence.** Explain why anyone should care.
 

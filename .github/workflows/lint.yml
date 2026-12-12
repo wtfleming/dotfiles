@@ -125,6 +125,11 @@ jobs:
       - name: explainer smoke test
         run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/explainer-smoke.sh
 
+      # wtf-simulate's smoke.mjs does what each write-up tells the reader to do, so its failure
+      # mode is a slider that does not move the number the text says it will, passed as fine.
+      - name: simulate smoke test
+        run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/simulate-smoke.sh
+
       # A skill, agent or command whose YAML header does not parse registers wrong or
       # not at all, and nothing else here would notice -- shellcheck skips markdown and
       # jq only sees settings.json.

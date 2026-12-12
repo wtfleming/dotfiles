@@ -78,8 +78,8 @@
     bindRange('dbq', 'v-dbq', function (v) { Sim.state.dbQueries = v | 0; return (v | 0) + ''; });
     bindRange('server', 'v-server', function (v) { Sim.state.serverMs = v; return v + ' ms'; });
 
-    el.tls13.addEventListener('change', function () { Sim.state.tls13 = el.tls13.checked; paint(true); });
-    el.edgehit.addEventListener('change', function () { Sim.state.edgeHit = el.edgehit.checked; paint(true); });
+    el.tls13.addEventListener('change', function () { Sim.state.tls13 = el.tls13.checked; Sim.recharge(); paint(true); });
+    el.edgehit.addEventListener('change', function () { Sim.state.edgeHit = el.edgehit.checked; Sim.recharge(); paint(true); });
     el.labels.addEventListener('change', function () { global.Renderer.setLabels(el.labels.checked); });
 
     el['btn-about'].addEventListener('click', function () { el.about.hidden = false; });
@@ -132,7 +132,7 @@
   function bindRange(id, out, fn) {
     var input = el[id];
     var apply = function () { el[out].textContent = fn(parseFloat(input.value)); };
-    input.addEventListener('input', apply);
+    input.addEventListener('input', function () { apply(); Sim.recharge(); paint(true); });
     apply();
   }
 
@@ -269,7 +269,7 @@
       var ms = paid ? s.charged[p.id] : p.ms;
       var zero = ms < 0.05;
       return '<div class="bar' + (paid ? ' paid' : '') + (live ? ' live' : '') + (zero ? ' cut' : '') + '"' +
-        ' title="' + escapeHtml(p.note) + '">' +
+        ' data-watch="' + p.id + '" data-value="' + ms + '" title="' + escapeHtml(p.note) + '">' +
         '<span class="lbl">' + escapeHtml(p.label) + '</span>' +
         '<span class="track"><span class="fill" style="width:' +
         (ms / max * 100).toFixed(1) + '%"></span></span>' +

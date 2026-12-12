@@ -118,6 +118,9 @@ home directory. Key consequences to keep in mind:
   `explainer-smoke.sh` drives `wtf-explainer`'s `check.mjs` and its film page, whose failure
   modes are a defect called clean, a film that opens on an empty frame and a frame that
   depends on the one painted before it. It needs `PLAYWRIGHT_DIR` too.
+  `simulate-smoke.sh` drives `wtf-simulate`'s template with its own `smoke.mjs`, whose failure
+  mode is a write-up that promises a slider will move a number when it does not. It needs
+  `PLAYWRIGHT_DIR` too.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.

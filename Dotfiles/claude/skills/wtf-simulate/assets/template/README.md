@@ -122,7 +122,8 @@ js/main.js          camera, input, frame loop
 
 `World.routes` holds the polylines the van drives and `World.stations` maps
 distances along them to station ids. `Sim` fires a station handler when the van
-arrives, which is where the model is charged for that stage. The van's gauge is
+arrives, which is where the model is charged for that stage. Moving a slider while
+the van is still at that stop charges it again. The van's gauge is
 drawn from `elapsedMs / plan.total`, so it is the actual budget spent, and the
 crates in its bed are the actual byte count.
 

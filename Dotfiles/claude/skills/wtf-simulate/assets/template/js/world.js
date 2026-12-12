@@ -113,7 +113,8 @@
   /* `tag` is three or four words. `short` is one sentence a reader can take in
      while the van is still slowing down. `body` is the paragraph the reading
      stop is timed against: concrete, numbered, and honest about what it is
-     leaving out. */
+     leaving out. `tries` is what the body tells the reader to do, as data:
+     scripts/smoke.mjs does it at that stop and fails if it is not so. */
   var DISTRICTS = [
     {
       id: 'render', name: 'Browser Desk', x: 7, y: 8, r: 4.4, color: C.steel,
@@ -131,13 +132,18 @@
       id: 'connect', name: 'Handshake Yard', x: 26, y: 8, r: 4.2, color: C.ochre,
       tag: 'TCP: three packets',
       short: 'A connection costs a full round trip before it can carry anything.',
-      body: 'SYN out, SYN-ACK back, and the request rides along with the final ACK. That is one round trip spent agreeing to talk. None of it depends on bandwidth: a fibre line and a phone on the far side of the world exchange exactly the same three packets, and only the distance between them decides the bill. This is why the Round trip slider moves almost every bar on the chart at once.'
+      body: 'SYN out, SYN-ACK back, and the request rides along with the final ACK. That is one round trip spent agreeing to talk. None of it depends on bandwidth: a fibre line and a phone on the far side of the world exchange exactly the same three packets, and only the distance between them decides the bill. This is why the Round trip slider moves almost every bar on the chart at once.',
+      tries: [
+        { set: { rtt: 200 }, watch: 'connect', expect: 'up' },
+        { set: { rtt: 200 }, watch: 'transfer', expect: 'up' }
+      ]
     },
     {
       id: 'secure', name: 'Certificate Vault', x: 35, y: 8, r: 4.2, color: C.plum,
       tag: 'TLS: prove it',
       short: 'Encryption is negotiated before the request is sent, and it is not free.',
-      body: 'The server presents a certificate chain, both sides agree on a cipher suite and derive session keys. TLS 1.2 needs two round trips for that. TLS 1.3 folded it into one, and a resumed session can put application data in the very first flight. Toggle the version and watch the bar: on a 200 ms link, that one saved round trip is worth more than any amount of extra bandwidth.'
+      body: 'The server presents a certificate chain, both sides agree on a cipher suite and derive session keys. TLS 1.2 needs two round trips for that. TLS 1.3 folded it into one, and a resumed session can put application data in the very first flight. Toggle the version and watch the bar: on a 200 ms link, that one saved round trip is worth more than any amount of extra bandwidth.',
+      tries: [{ first: { rtt: 200 }, set: { tls13: false }, watch: 'secure', expect: 'up' }]
     },
     {
       id: 'edge', name: 'Edge Depot', x: 44, y: 14, r: 4.6, color: C.teal,
@@ -155,13 +161,15 @@
       id: 'records', name: 'Records Hall', x: 46, y: 26, r: 4.0, color: C.sage,
       tag: 'Queries add up',
       short: 'Each query is small. The number of them in a row is what hurts.',
-      body: 'A single indexed lookup is a millisecond or two. Twenty of them, each one waiting for the answer to the last, is a visible fraction of the page load. Drag the query count up: nothing about the network changed, but the bar grows anyway. Serial round trips are the same problem inside a data centre as they are across an ocean, just three orders of magnitude smaller.'
+      body: 'A single indexed lookup is a millisecond or two. Twenty of them, each one waiting for the answer to the last, is a visible fraction of the page load. Drag the query count up: nothing about the network changed, but the bar grows anyway. Serial round trips are the same problem inside a data centre as they are across an ocean, just three orders of magnitude smaller.',
+      tries: [{ set: { dbq: 20 }, watch: 'records', expect: 'up' }]
     },
     {
       id: 'transfer', name: 'Return Road', x: 30, y: 31, r: 5.0, color: C.brick,
       tag: 'Slow start',
       short: 'A fresh connection does not get your bandwidth. It has to earn it.',
-      body: 'TCP will not fire a large response down a new connection at full speed. It sends about 14 KB — ten segments — waits for the acknowledgement, then doubles the window, and doubles again. A 400 KB page therefore needs several round trips just to get up to speed, and on a long link it is those round trips, not the width of the pipe, that decide the transfer time. Drag Bandwidth up on a 200 ms link and watch this bar refuse to move.'
+      body: 'TCP will not fire a large response down a new connection at full speed. It sends about 14 KB — ten segments — waits for the acknowledgement, then doubles the window, and doubles again. A 400 KB page therefore needs several round trips just to get up to speed, and on a long link it is those round trips, not the width of the pipe, that decide the transfer time. Drag Bandwidth up on a 200 ms link and watch this bar refuse to move.',
+      tries: [{ first: { rtt: 200 }, set: { mbps: 200 }, watch: 'transfer', expect: 'same' }]
     }
   ];
 
