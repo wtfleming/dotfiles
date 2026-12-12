@@ -2,7 +2,7 @@
  *
  *   node render.mjs [index.html] [--out final.mp4] [--fps 60] [--size 1920x1080]
  *                   [--workers 4] [--audio track.wav] [--stills stills/] [--at 3.4,3.6]
- *                   [--no-fade] [--check-loop]
+ *                   [--no-fade] [--check-loop] [--check-text]
  *
  * The page must define window.DURATION (seconds) and window.seek(t), which paints
  * the exact frame for time t and may return a promise. It may also set
@@ -20,6 +20,12 @@
  * --check-loop    skip the video; compare the frame at 0 with the frame at DURATION,
  *                 write loop-first.png / loop-last.png, exit 1 if they differ.
  *
+ * --check-text    skip the video; list text that is not held long enough to read, exit 1 if
+ *                 any, 2 if the film has no text to check. Held means still, at its full
+ *                 opacity and inside the frame. Text in a canvas or image is not seen, nor is
+ *                 text hidden by a clip-path or by something drawn over it. terminal() output,
+ *                 and text changing every few frames (typing, counters), is skipped.
+ *
  * Requires ffmpeg on PATH, and playwright installed in the working directory:
  *   npm i -D playwright && npx playwright install chromium
  * Exits 1 on any page error, so a broken frame never ships silently.
@@ -35,7 +41,7 @@ const args = process.argv.slice(2);
 const VALUED = ['out', 'fps', 'size', 'workers', 'audio', 'stills', 'at'];
 const flag = (name, dflt) => argFlag(args, name, dflt);
 const positional = args.filter((a, i) => !a.startsWith('--') && !VALUED.includes((args[i - 1] || '').slice(2)));
-rejectUnknown(args, [...VALUED, 'no-fade', 'check-loop']);
+rejectUnknown(args, [...VALUED, 'no-fade', 'check-loop', 'check-text']);
 const chromium = loadChromium();
 
 const filmPath = path.resolve(positional[0] || 'index.html');
@@ -51,6 +57,7 @@ const atArg = flag('at', null);
 const atTimes = atArg != null ? atArg.split(',').map((s) => (s.trim() === '' ? NaN : Number(s))) : null;
 const stillsDir = flag('stills', atArg != null ? 'stills' : null);
 const checkLoop = args.includes('--check-loop');
+const checkText = args.includes('--check-text');
 
 if (!existsSync(filmPath)) {
   console.error(`no such page: ${filmPath}`);
@@ -71,7 +78,7 @@ if (atClash) {
   console.error(`--at has more than one time that would be written as at-${atClash}.png`);
   process.exit(2);
 }
-if (!stillsDir && !checkLoop && spawnSync('ffmpeg', ['-version']).error) {
+if (!stillsDir && !checkLoop && !checkText && spawnSync('ffmpeg', ['-version']).error) {
   console.error('ffmpeg not found. Install it with:  brew install ffmpeg');
   process.exit(2);
 }
@@ -93,6 +100,35 @@ const audioGain = (file, seconds) => {
   const { input_i: lufs, input_tp: peak } = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf('{'), r.stderr.lastIndexOf('}') + 1));
   const gain = Math.min(-14 - Number(lufs), -1.5 - Number(peak));
   return Number.isFinite(gain) ? gain.toFixed(2) : 0; // silence measures -inf
+};
+/* Runs in the page: every block of text in the frame now, with the boxes its words sit in. */
+const readText = () => {
+  const ids = (window.__textIds ??= new Map()), blocks = new Map();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.textContent.trim() || n.parentElement.closest('script,style')) continue;
+    // A title split into a span per word is still one line to read.
+    let block = n.parentElement;
+    while (getComputedStyle(block).display.startsWith('inline') && block.parentElement) block = block.parentElement;
+    if (block.querySelector('.kit-caret,.kit-prompt,.kit-out')) continue;
+    let opacity = getComputedStyle(n.parentElement).visibility === 'visible' ? 1 : 0;
+    for (let e = n.parentElement; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (!r.width) continue; // display: none
+    const b = blocks.get(block) ?? { text: '', opacity: 1, boxes: [], inside: true, seen: false };
+    b.text += n.textContent + ' ';
+    b.opacity = Math.min(b.opacity, opacity);
+    b.boxes.push(r.x, r.y);
+    b.inside &&= r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+    b.seen ||= r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+    blocks.set(block, b);
+  }
+  return [...blocks].filter(([, b]) => b.seen && b.opacity > 0.05).map(([el, b]) => {
+    if (!ids.has(el)) ids.set(el, ids.size);
+    return { ...b, id: ids.get(el), text: b.text.replace(/\s+/g, ' ').trim() };
+  });
 };
 const browser = await chromium.launch();
 let ff = null, done = null;
@@ -127,7 +163,7 @@ try {
   if (!(await pages[0].evaluate(() => typeof window.seek === 'function'))) throw new Error('window.seek is not defined');
   if (atTimes && atTimes.some((t) => t > duration)) throw new Error(`--at has a time past the film's ${duration}s`);
 
-  const shoot = async (page, t) => {
+  const paint = async (page, t) => {
     const at = `t=${t.toFixed(3)}s`;
     try {
       await within(SEEK_MS, 'seek', page.evaluate((t) => window.seek(t), t));
@@ -135,6 +171,9 @@ try {
       throw new Error(`seek threw at ${at}: ${e.message.split('\n')[0]}`);
     }
     if (page.errors.length) throw new Error(`page error at ${at}: ${page.errors[0]}`);
+  };
+  const shoot = async (page, t) => {
+    await paint(page, t);
     return page.screenshot({ type: 'png' });
   };
 
@@ -171,6 +210,42 @@ try {
       ? `loop seamless: t=0 and t=${duration} match (${r.n} stray pixels)`
       : `loop BREAKS: ${r.n} pixels differ between t=0 and t=${duration}, in region ${r.box} (see loop-first.png, loop-last.png)`);
     if (!ok) process.exitCode = 1;
+  } else if (checkText) {
+    const STEP = 0.1, count = Math.ceil(duration / STEP - 1e-9);
+    const shown = new Map(); // element and text -> the samples it is on screen for
+    for (let i = 0; i < count; i++) {
+      await paint(pages[0], i * STEP);
+      for (const s of await pages[0].evaluate(readText)) {
+        const key = `${s.id} ${s.text}`;
+        if (!shown.has(key)) shown.set(key, []);
+        shown.get(key).push({ ...s, i });
+      }
+    }
+    const replaced = (s) => [...shown.values()].some((o) => o[0].id === s.id && o[0].text !== s.text && o.some((x) => x.i === s.i + 1));
+    let checked = 0, short = 0;
+    for (const samples of shown.values()) {
+      const last = samples.at(-1), { text } = last;
+      // Gone in under 0.3s and replaced in the same element: typing or a counter, not a line.
+      if (samples.length <= 3 && replaced(last)) continue;
+      checked++;
+      const full = Math.max(...samples.map((s) => s.opacity)) - 0.02;
+      let run = 0, best = 0, from = samples[0].i;
+      samples.forEach((s, n) => {
+        const before = samples[n - 1];
+        const readable = s.inside && s.opacity >= full;
+        const still = run && before.i === s.i - 1 && before.boxes.length === s.boxes.length && s.boxes.every((v, k) => Math.abs(v - before.boxes[k]) < 1);
+        run = readable ? (still ? run + 1 : 1) : 0;
+        if (run > best) { best = run; from = s.i - run + 1; }
+      });
+      // craft.md, Text: 0.5s plus 0.3s a word, and at least 2s for the line the film ends on.
+      const need = Math.max(0.5 + 0.3 * text.split(' ').length, last.i === count - 1 ? 2 : 0);
+      if (best * STEP < need - 1e-6) {
+        short++;
+        console.log(`t=${(from * STEP).toFixed(1)}s  held ${(best * STEP).toFixed(1)}s, needs ${need.toFixed(1)}s: "${text}"`);
+      }
+    }
+    if (!checked) { console.log('no text found in the page; nothing was checked'); process.exitCode = 2; }
+    else { console.log(`${checked} pieces of text, ${short} too short to read`); if (short) process.exitCode = 1; }
   } else if (stillsDir) {
     mkdirSync(stillsDir, { recursive: true });
     const times = atTimes || Array.from({ length: Math.floor(duration) + 1 }, (_, s) => s);

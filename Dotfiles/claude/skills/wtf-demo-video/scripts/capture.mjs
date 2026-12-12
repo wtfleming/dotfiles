@@ -19,7 +19,10 @@
  * text] as real keystrokes, for inputs that react to keyup), press (key), hover
  * (selector), waitFor (selector), wait (ms). "selector" crops the shot to one
  * element; "fullPage": true captures the whole scroll height, for a camera pan;
- * otherwise the viewport is captured. All shots share one browser
+ * otherwise the viewport is captured. "cutout": 40 with a selector writes the element
+ * alone on transparency as <name>.png, with a 40px margin for its shadow, and the same
+ * viewport without it as <name>-empty.png, and prints where the one sits in the other,
+ * so the element can leave its place and come back. All shots share one browser
  * context, so a login step in an early shot carries over to later ones.
  *
  * A failing shot is reported and skipped; the rest still run. Exits 1 if any failed.
@@ -40,16 +43,42 @@ if (!list || list.startsWith('--')) {
 }
 const { base = '', shots } = JSON.parse(readFileSync(list, 'utf8'));
 // Each name is an output file, so a missing or repeated one would overwrite another shot.
-const names = shots.map((s) => s.name);
+const names = shots.flatMap((s) => (s.cutout != null && s.name ? [s.name, `${s.name}-empty`] : [s.name]));
 const bad = names.findIndex((n, i) => !n || names.indexOf(n) !== i);
 if (bad >= 0) {
   console.error(names[bad] ? `shot name "${names[bad]}" is used twice` : 'every shot needs a "name"');
+  process.exit(2);
+}
+const badCut = shots.find((s) => s.cutout != null && !(Number.isFinite(s.cutout) && s.cutout >= 0 && s.selector && !s.fullPage));
+if (badCut) {
+  console.error(`shot "${badCut.name}": "cutout" is a margin in px, and needs a "selector" and no "fullPage"`);
   process.exit(2);
 }
 const outDir = flag('out', 'assets');
 const [width, height] = flag('size', '1440x900').split('x').map(Number);
 const dpr = Number(flag('dpr', 2));
 mkdirSync(outDir, { recursive: true });
+
+/* Returns where the cutout sits in the empty shot, in CSS px. */
+async function cutOut(page, { selector, cutout: margin }, file, emptyFile) {
+  const el = page.locator(selector).first();
+  await el.scrollIntoViewIfNeeded();
+  await el.evaluate((e) => e.setAttribute('data-cutout', ''));
+  const b = await el.boundingBox();
+  if (!b) throw new Error(`${selector} is not visible`);
+  // Whole pixels, so the cutout lines up exactly when it is put back.
+  const x = Math.max(0, Math.floor(b.x - margin)), y = Math.max(0, Math.floor(b.y - margin));
+  const right = Math.min(width, Math.ceil(b.x + b.width + margin)), bottom = Math.min(height, Math.ceil(b.y + b.height + margin));
+  if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) throw new Error(`${selector} does not fit in the ${width}x${height} viewport`);
+  const clip = { x, y, width: right - x, height: bottom - y };
+  // Descendants the page hides itself stay hidden: only the element is forced visible.
+  const alone = await page.addStyleTag({ content: 'html,body{background:none!important}body::before,body::after,body *:not([data-cutout],[data-cutout] *){visibility:hidden!important}[data-cutout]{visibility:visible!important}' });
+  await page.screenshot({ path: file, animations: 'disabled', clip, omitBackground: true });
+  await alone.evaluate((e) => e.remove());
+  await page.addStyleTag({ content: '[data-cutout]{opacity:0!important}' });
+  await page.screenshot({ path: emptyFile, animations: 'disabled' });
+  return clip;
+}
 
 const browser = await chromium.launch();
 const context = await browser.newContext({
@@ -80,6 +109,12 @@ for (const shot of shots) {
     // A blinking caret or a half-finished transition would otherwise be baked into the asset.
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
     const file = path.join(outDir, `${shot.name}.png`);
+    if (shot.cutout != null) {
+      const emptyFile = path.join(outDir, `${shot.name}-empty.png`);
+      const c = await cutOut(page, shot, file, emptyFile);
+      console.log(`ok    ${file}  ${c.width}x${c.height} at ${c.x},${c.y} in ${emptyFile}`);
+      continue;
+    }
     if (shot.selector) await page.locator(shot.selector).first().screenshot({ path: file, animations: 'disabled' });
     else await page.screenshot({ path: file, animations: 'disabled', fullPage: !!shot.fullPage });
     console.log(`ok    ${file}`);
