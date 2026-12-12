@@ -78,8 +78,9 @@ fi
 "$V"/scripts/check-deps.sh
 ```
 
-If a film is already there and it has a `scene.js`, it is an earlier explainer: revise
-that. If it has none, it is a demo film, so pick another name.
+If a film is already there and it has a `kit.js`, it is a demo film, perhaps with an
+explainer inside it: pick another name. If it has none, it is an earlier explainer:
+revise that.
 
 If `node` or `ffmpeg` is missing, give the user the `brew install` line and stop.
 
@@ -143,9 +144,9 @@ ls -lh film.gif   # over 5 MB: --size 960x540
 Slides are stills at each step's end, which are every second time in the lint's
 `--at` list after the 0.
 
-**As a beat in a `wtf-demo-video` film**, copy `blueprint.js`, its `LICENSE`,
-`film.js` and `scene.js` beside its `index.html`, load them in that order, and give it a
-full-frame element:
+**As a beat in a `wtf-demo-video` film**, copy `blueprint.js`, `film.js`, `scene.js`
+and `LICENSE` beside its `index.html`. Load the three scripts in that order, and give
+the beat a full-frame element:
 
 ```js
 const how = EXPLAINER.mount(document.getElementById('how'), SCENE, { intro: false });
