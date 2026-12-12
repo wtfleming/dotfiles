@@ -156,6 +156,7 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
       const lb = Math.abs(at.dx) >= Math.abs(at.dy) ? box(at.x - tw / 2, at.y - 15, tw, 12) : box(at.x + 5, at.y - 6, tw, 12);
       lineLabels[lid] = lb;
       texts.push([`the label of line "${lid}"`, lb, lid, shown(lid)]);
+      if (lb.x < 0 || lb.y < 0 || lb.x + lb.w > W || lb.y + lb.h > H) warn.push(`the label of line "${lid}" runs off the sheet (move the line or set "labelPos")`);
     }
     // Notes: where each one sits and while it is up.
     tl.notes.forEach((m, i) => {
