@@ -64,12 +64,14 @@ const endId = r => { if (Array.isArray(r)) return null; const m = PORT_RE.exec(S
 // Every note and swapped-in label in a step, at any depth: they also hang off "then" and a run's "arrive".
 const shownTexts = (o) => Object.entries(o).flatMap(([k, v]) => (k === 'note' ? [v].flat().map((n) => n?.text) : k === 'set' ? Object.values(v ?? {}).map((x) => x?.text) : v && typeof v === 'object' ? shownTexts(v) : []));
 
-// How many rows of at most `cols` characters a caption wraps to.
+// How many rows of at most `cols` characters a caption wraps to. A word longer than a row breaks.
 const rowsOf = (text, cols) => {
   let rows = 1, used = 0;
   for (const w of String(text).split(/\s+/)) {
-    if (used && used + 1 + w.length > cols) { rows++; used = 0; }
-    used += (used ? 1 : 0) + w.length;
+    const wide = BP.cols(w);
+    if (used && used + 1 + wide > cols) { rows++; used = 0; }
+    used += (used ? 1 : 0) + wide;
+    while (used > cols) { rows++; used -= cols; }
   }
   return rows;
 };
@@ -252,6 +254,7 @@ for (const shape of scene.tall ? ['wide', 'tall'] : ['wide']) {
     });
     if (shape === 'wide') {
       for (const p of scene.parts) if (!p.source && !['zone', 'label', 'dot'].includes(p.kind)) warn.push(`part "${p.id}" has no "source": name the file, page or command it was read from`);
+      for (const p of scene.parts) if (['zone', 'label', 'dot'].includes(p.kind) && !p.source && /\d/.test(String(p.label ?? '').replace(/\(\d+\)/g, ''))) warn.push(`the label of ${p.kind} "${p.id}" states a number with no "source"`);
       for (const l of scene.lines ?? []) if (/\d/.test(l.label) && !l.source) warn.push(`the label of line "${l.id}" states a number with no "source"`);
       scene.steps.forEach((s, i) => {
         if (s.view) warn.push(`step ${i + 1}: "view" is not used here, since the film opens and ends on the whole drawing; make the drawing smaller or split the subject`);

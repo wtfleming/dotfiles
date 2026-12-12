@@ -52,7 +52,7 @@
     host.append(cap, sheet);
     Object.assign(cap.style, {
       position: 'absolute', left: `${50 * (1 - CAPTION.width)}%`, width: `${100 * CAPTION.width}%`, top: box.top + 'px', height: box.capH + 'px',
-      font: `600 ${CAPTION.size * box.u}px/${CAPTION.line} ${font}`, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance',
+      font: `600 ${CAPTION.size * box.u}px/${CAPTION.line} ${font}`, color: scene.colors.ink, textAlign: 'center', textWrap: 'balance', overflowWrap: 'anywhere',
     });
     Object.assign(sheet.style, { position: 'absolute', left: box.x + 'px', top: box.y + 'px', width: box.w + 'px' });
 

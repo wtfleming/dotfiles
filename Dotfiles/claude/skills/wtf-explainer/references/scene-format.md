@@ -37,7 +37,8 @@ Ids are letters, digits, `_` and `-`. Parts and lines share one namespace.
 - `label`: about 14 characters a line, `\n` for a second line.
 - `labelAt`: `in` (default for `box`, `screen`), `s` (below, default for most), `n`, `e`, `w`, `top`
   (default for `zone`).
-- `source`: where you read that this part exists. Only `zone`, `label` and `dot` may leave it out.
+- `source`: where you read that this part exists. Only `zone`, `label` and `dot` may leave it out,
+  and only when their label has no number in it.
 - `muted`, and `hatch` on a `box`: a quieter label, and a solid fill.
 - A state key from the table sets how the part starts.
 
