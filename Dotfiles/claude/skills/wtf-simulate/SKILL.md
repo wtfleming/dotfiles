@@ -17,7 +17,8 @@ description: >-
   single chart, graph or plot (use dataviz); a whole dashboard (use
   wtf-dashboard-design); a quick sketch of a
   shape — a call tree, a file tree, a diff of either, or a diagram stepped
-  through with nothing computed (use wtf-show-me); a
+  through with nothing computed (use wtf-show-me); a GIF or video of a mechanism
+  that plays by itself (use wtf-explainer); a
   static diagram or flowchart (use artifact-diagramming); a slide deck; a game
   with win conditions and scoring; a 3D scene needing WebGL or real
   perspective; a UI mockup.

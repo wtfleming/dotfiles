@@ -336,6 +336,26 @@ accuracy, feeding the fidelity ledger), the flat-schematic form
 (`references/flat-format.md`), and a verification fallback via the
 chrome-devtools MCP for machines without Playwright.
 
+## Animated explainers
+
+`wtf-explainer` draws one mechanism as a film that plays by itself, for the places that run no
+JavaScript: a GIF in a README or a PR, an MP4, or a PNG per step for slides. It sits between
+`wtf-show-me`, which bans autoplay because its reader sets the pace, and `wtf-simulate`, which
+needs a real model underneath. Rendering is `wtf-demo-video`'s `render.mjs`, and a scene can
+also be one beat inside a demo film, for a project with no screens to show.
+
+A scene is data: parts, lines and steps. That is what makes a first draft come out legible, and
+what lets `check.mjs` find a line through a label without a browser. What it cannot find is a
+story that is wrong. The first scene written with it said that rendering in four browser pages is
+fast, and it linted clean; timing it showed four pages saving 9%. So the lint fails on a part
+with no `source`, and on a number with none in a caption, a note or a label.
+
+Adapted from [Blueprint](https://github.com/intincrab/blueprint) (MIT). `assets/blueprint.js` is
+vendored **unchanged**, so it can be refreshed; everything local is in `film.js`, which drops the
+patent-sheet styling, opens on the finished drawing, adds a portrait layout and draws the
+highlight ring clear of the text beside it. `check.mjs` is adapted. Left out: its exporters, web
+component, caption translations and linked sheets.
+
 ## Sketching a shape
 
 `wtf-show-me` draws the shape of a system, a change or a flow: pseudocode, a call tree, a

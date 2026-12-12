@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>explainer</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  #stage { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="blueprint.js"></script>
+<script src="film.js"></script>
+<script src="scene.js"></script>
+<script>
+document.body.style.background = SCENE.colors.bg;
+const film = EXPLAINER.mount(document.getElementById('stage'), SCENE);
+window.DURATION = film.duration;
+window.seek = film.seek;
+
+/* Opened by hand rather than by the renderer: loop in real time, or hold one
+   frame with ?t=3.5. navigator.webdriver is true under Playwright. */
+if (!navigator.webdriver) {
+  const hold = new URLSearchParams(location.search).get('t');
+  if (hold != null) seek(Number(hold));
+  else {
+    const t0 = performance.now();
+    (function loop() { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+  }
+}
+</script>
+</body>
+</html>

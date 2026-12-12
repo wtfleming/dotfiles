@@ -7,7 +7,8 @@ description: >-
   video, launch video, promo clip, product reel, animated walkthrough or "a
   video of this project": "make a video demoing this", "build a 15-second
   launch video", "/wtf-demo-video". NOT for screen-recording a live session,
-  editing existing footage, an interactive explainer someone clicks through
+  editing existing footage, explaining how a mechanism works with no product to
+  show (wtf-explainer), an interactive explainer someone clicks through
   (wtf-simulate), or a GIF of a UI bug.
 argument-hint: '[what to demo, length, format — e.g. "15s launch video, 16:9 and 9:16"]'
 ---
@@ -62,11 +63,15 @@ Work in `~/demo-videos/<project>/` unless the user names somewhere else.
 `npm install` adds thousands of them.
 
 ```sh
-D=~/demo-videos/<project> && mkdir -p "$D/assets" "$D/refs" && cd "$D"
-cp ~/.claude/skills/wtf-demo-video/assets/{index.html,kit.js} .
-npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
+D=~/demo-videos/<project> && mkdir -p "$D/assets" "$D/refs" && cd "$D" &&
+if [ -e index.html ]; then echo "a film is already here; nothing copied or installed"; else
+  cp ~/.claude/skills/wtf-demo-video/assets/{index.html,kit.js} . && npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
+fi
 ~/.claude/skills/wtf-demo-video/scripts/check-deps.sh
 ```
+
+If a film is already there, revise it when that is what was asked for, and pick
+another name when it is not.
 
 The last line lists every missing tool with its install command. If `node` or
 `ffmpeg` is missing, tell the user exactly what is missing and the
@@ -111,6 +116,9 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
     logged-in state. Ask first, or leave those features out.
   - For a CLI, paste real command output into `terminal()` rather than
     inventing it.
+  - For a library or a service with nothing to see, show the mechanism for one
+    beat: `~/.claude/skills/wtf-explainer/SKILL.md`, Render, has how to place one
+    in this film.
   - Don't invent features, numbers or quotes.
 - **Reference.** Say what to take from the reference, such as palette, type,
   pacing or grain, and what to ignore, which is usually the subject. Naming a
@@ -231,7 +239,7 @@ does:
 node $R --check-loop   # exit 1, and the region that differs, if t=0 and t=DURATION don't match
 ```
 
-Then render the video. By default it spreads frames across 4 browser pages,
+Then render the video. By default it spreads frames across 4 browsers,
 and `--workers` changes that.
 
 ```sh

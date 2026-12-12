@@ -8,7 +8,7 @@
  * the exact frame for time t and may return a promise. It may also set
  * window.READY to a promise the renderer awaits first, e.g. for web fonts that
  * no element has used yet. Frames are seek()ed and
- * screenshotted across --workers browser pages at once (seek is pure, so any page
+ * screenshotted across --workers browsers at once (seek is pure, so any of them
  * can paint any frame), then piped in order straight into ffmpeg.
  *
  * --audio FILE    set to -14 LUFS, or quieter if its peaks would clip, by one fixed gain
@@ -174,11 +174,12 @@ const readText = () => {
   });
   return { blocks: out, terminals: skipped.size };
 };
-const browser = await chromium.launch();
+// A browser per worker, not a page: pages in one browser take their screenshots in turn.
+const browsers = await Promise.all(Array.from({ length: checkLoop || checkText || stillsDir ? 1 : workers }, () => chromium.launch()));
 let ff = null, done = null;
 try {
   // Each page keeps its own errors, so a failure is pinned to the frame that page was painting.
-  const openPage = async () => {
+  const openPage = async (browser) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(e.message));
@@ -201,7 +202,7 @@ try {
     if (page.errors.length) throw new Error(`page error while loading ${filmPath}: ${page.errors[0]}`);
     return page;
   };
-  const pages = [await openPage()];
+  const pages = [await openPage(browsers[0])];
   const duration = await pages[0].evaluate(() => window.DURATION);
   if (!(Number.isFinite(duration) && duration > 0)) throw new Error('window.DURATION is not a positive number');
   if (!(await pages[0].evaluate(() => typeof window.seek === 'function'))) throw new Error('window.seek is not defined');
@@ -227,7 +228,7 @@ try {
     writeFileSync('loop-last.png', last);
     // A whole-frame average hides a small leftover element, so count changed pixels.
     // A channel off by more than 8/255 is a real change; compositing noise stays under 6.
-    const cmp = await browser.newPage();
+    const cmp = await browsers[0].newPage();
     const r = await cmp.evaluate(async ([a, b]) => {
       const pixels = async (b64) => {
         const img = new Image();
@@ -327,7 +328,7 @@ try {
     }
     console.log(`wrote ${times.length} stills to ${stillsDir}`);
   } else {
-    while (pages.length < workers) pages.push(await openPage());
+    pages.push(...await Promise.all(browsers.slice(1).map(openPage)));
     const frames = Math.round(duration * fps);
     const gain = audio ? audioGain(audio, duration) : 0;
     const fade = args.includes('--no-fade') ? '' : `,afade=t=out:st=${Math.max(0, duration - 1.2)}:d=${Math.min(1.2, duration)}`;
@@ -374,5 +375,5 @@ try {
     rmSync(partial, { force: true });
   }
 } finally {
-  await browser.close();
+  await Promise.all(browsers.map((b) => b.close()));
 }

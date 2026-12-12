@@ -108,7 +108,8 @@ jobs:
 
       # render.mjs --check-text lists the lines of a wtf-demo-video film that may not be up
       # long enough to read, so its failure modes are a short line left off the list and an
-      # ordinary way of building a title put on it. The skill runs on Playwright, pinned here so a release
+      # ordinary way of building a title put on it. It also checks that frames painted in
+      # several browsers come out in order. The skill runs on Playwright, pinned here so a release
       # cannot change what CI asserts.
       - name: install playwright
         run: |
@@ -118,6 +119,11 @@ jobs:
 
       - name: check-text smoke test
         run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/check-text-smoke.sh
+
+      # wtf-explainer's lint is the only check on a scene before a person looks at it, so its
+      # failure modes are a defect called clean, and a film that opens on an empty frame.
+      - name: explainer smoke test
+        run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/explainer-smoke.sh
 
       # A skill, agent or command whose YAML header does not parse registers wrong or
       # not at all, and nothing else here would notice -- shellcheck skips markdown and

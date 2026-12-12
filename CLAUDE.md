@@ -112,9 +112,12 @@ home directory. Key consequences to keep in mind:
   `text-fit.sh` is the only measured check on text in a `wtf-show-me` page, a
   `wtf-demo-video` frame or a `wtf-simulate` panel, so its failure modes are spilled text
   passing and a probe that never ran reading as a pass.
-  `check-text-smoke.sh` drives `wtf-demo-video`'s `render.mjs --check-text`, whose failure
-  modes are a line too short to read left off its list and an ordinary way of building
-  a title put on it. It is the only test that needs Playwright, named by `PLAYWRIGHT_DIR`.
+  `check-text-smoke.sh` drives `wtf-demo-video`'s `render.mjs`, whose failure modes are a
+  line too short to read left off `--check-text`'s list, an ordinary way of building a
+  title put on it, and frames from several browsers put out of order. It needs Playwright, named by `PLAYWRIGHT_DIR`.
+  `explainer-smoke.sh` drives `wtf-explainer`'s `check.mjs` and its film page, whose failure
+  modes are a defect called clean, a film that opens on an empty frame and a frame that
+  depends on the one painted before it. It needs `PLAYWRIGHT_DIR` too.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.
