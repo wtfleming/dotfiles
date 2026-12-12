@@ -2,7 +2,7 @@
  *
  *   node render.mjs [index.html] [--out final.mp4] [--fps 60] [--size 1920x1080]
  *                   [--workers 4] [--audio track.wav] [--stills stills/] [--at 3.4,3.6]
- *                   [--check-loop]
+ *                   [--no-fade] [--check-loop]
  *
  * The page must define window.DURATION (seconds) and window.seek(t), which paints
  * the exact frame for time t and may return a promise. It may also set
@@ -11,6 +11,8 @@
  * screenshotted across --workers browser pages at once (seek is pure, so any page
  * can paint any frame), then piped in order straight into ffmpeg.
  *
+ * --audio FILE    levelled to about -14 LUFS and faded out over the last 1.2s.
+ * --no-fade       keep the audio at full level to the last frame, for a film that loops.
  * --stills DIR    skip the video; write one PNG per whole second for review.
  * --at T,T,...    with --stills (DIR defaults to stills/): write at-<T>.png for just
  *                 these times instead, to look at the moments between whole seconds.
@@ -32,7 +34,7 @@ const args = process.argv.slice(2);
 const VALUED = ['out', 'fps', 'size', 'workers', 'audio', 'stills', 'at'];
 const flag = (name, dflt) => argFlag(args, name, dflt);
 const positional = args.filter((a, i) => !a.startsWith('--') && !VALUED.includes((args[i - 1] || '').slice(2)));
-rejectUnknown(args, [...VALUED, 'check-loop']);
+rejectUnknown(args, [...VALUED, 'no-fade', 'check-loop']);
 const chromium = loadChromium();
 
 const filmPath = path.resolve(positional[0] || 'index.html');
@@ -173,11 +175,13 @@ try {
   } else {
     while (pages.length < workers) pages.push(await openPage());
     const frames = Math.round(duration * fps);
+    const fade = args.includes('--no-fade') ? '' : `,afade=t=out:st=${Math.max(0, duration - 1.2)}:d=${Math.min(1.2, duration)}`;
     ff = spawn('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
       // apad pads a short track with silence, so -shortest always cuts to the video's length.
-      ...(audio ? ['-i', audio, '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
+      // loudnorm resamples to 192kHz, hence -ar.
+      ...(audio ? ['-i', audio, '-af', `loudnorm=I=-14:TP=-1.5:LRA=11,apad${fade}`, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow',
       '-movflags', '+faststart', partial,
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
