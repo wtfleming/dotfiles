@@ -219,6 +219,15 @@
     return best;
   }
 
+  /* Whether (x, y) is clear of every building, and not just in front of one,
+     where a tree would hide what the building is there to show. */
+  function clearOf(x, y, gap) {
+    return buildings.every(function (b) {
+      var w = b.w || 4, d = b.d || 4, bx = b.w ? b.x : b.x - 2, by = b.d ? b.y : b.y - 2;
+      return x < bx - gap || y < by - gap || x > bx + w + gap + 1.5 || y > by + d + gap + 1.5;
+    });
+  }
+
   /* The cache drums on the depot floor: one per object the edge is holding. */
   var CACHE_COLS = 4, CACHE_MAX = 12;
   function cachePos(i) {
@@ -288,31 +297,31 @@
     block(28.0, 34.6, { w: 3.4, d: 2.2, h: 1.8, color: '#d6b8ac', cols: 4, lit: C.brick });
     block(20.0, 34.8, { w: 2.6, d: 2.0, h: 2.2, color: '#cfaea1', cols: 3, lit: C.brick });
 
-    /* -- scenery ----------------------------------------------------------- */
-    var spots = [
-      [12, 3], [21, 14], [31, 14], [38, 3], [42, 3], [12, 16], [16, 20],
-      [24, 20], [32, 20], [22, 25], [14, 25], [30, 25], [8, 21], [50, 32],
-      [54, 24], [36, 26], [34, 34], [10, 34], [48, 8], [52, 10]
-    ];
-    spots.forEach(function (s, i) {
-      if (distToRoutes(s[0], s[1]) < 2.6) return;
-      var n = Iso.hash2(s[0], s[1], 3);
-      if (n < 0.34) {
-        block(s[0], s[1], {
-          w: 1.8 + n * 1.6, d: 1.6 + n, h: 1.4 + n * 1.6,
-          color: n < 0.18 ? '#d8cfbe' : '#cfc7b6', cols: 2, lit: '#8b9aa4',
-          roof: '#b09a86', roofH: 0.5
-        });
-      } else {
-        props.push({ kind: n < 0.72 ? 'tree' : 'lamp', x: s[0], y: s[1], seed: i });
-      }
+    /* -- scenery: a few houses, then trees, in groves with open ground between
+       them. Each draw has a hash of its own (the last argument): one number
+       used for two things ties them together, and the tie shows. --------- */
+    Iso.scatter(52, 34, 9, 41).forEach(function (s) {
+      var x = s[0] + 2, y = s[1] + 2, n = Iso.hash2(x * 10, y * 10, 3);
+      if (distToRoutes(x + 1, y + 1) < 3.6 || !clearOf(x + 1, y + 1, 2.4)) return;
+      block(x, y, {
+        w: 1.8 + n * 0.6, d: 1.6 + n * 0.4, h: 1.3 + Iso.hash2(x * 10, y * 10, 4) * 0.6,
+        color: n < 0.5 ? '#d8cfbe' : '#cfc7b6', cols: 2, lit: '#8b9aa4',
+        roof: '#b09a86', roofH: 0.5
+      });
+    });
+    Iso.scatter(56, 36, 1.9, 42).forEach(function (s) {
+      var x = s[0] + 1, y = s[1] + 1;
+      var grove = Iso.noise2(x / 9, y / 9, 43) > 0.53;
+      if (Iso.hash2(x * 10, y * 10, 44) > (grove ? 0.9 : 0.1)) return;
+      if (distToRoutes(x, y) < 2.8 || !clearOf(x, y, 1)) return;
+      props.push({ kind: 'tree', x: x, y: y });
     });
     /* Lamps down the outbound road, alternating sides at a fixed setback so
        they never occlude the van. Sparse on purpose: a dense row of poles
        reads as clutter and competes with the landmarks for attention. */
     for (var k = 0; k < 4; k++) {
       var lx = 13 + k * 9;
-      props.push({ kind: 'lamp', x: lx, y: k % 2 ? 10.1 : 5.9, seed: lx });
+      props.push({ kind: 'lamp', x: lx, y: k % 2 ? 10.1 : 5.9 });
     }
   }
 

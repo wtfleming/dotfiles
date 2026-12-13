@@ -5,8 +5,8 @@
  * camera in this projection), and it is painted back to front. Get that one
  * pass right and the scene composites correctly for free.
  *
- * Layers, in order: sky, ground, district washes, roads, THE SORTED PASS,
- * overlays that are meant to sit on top of everything, then screen-space
+ * Layers, in order: sky, ground, district washes, roads and the shadows that
+ * fall on them, THE SORTED PASS, overlays that are meant to sit on top of everything, then screen-space
  * labels with the world transform removed.
  */
 (function (global) {
@@ -40,7 +40,34 @@
     ];
   }
 
-  var GRASS = ['#8aa96a', '#93b073', '#83a463', '#9ab77c'];
+  /* Meadow, in patches the size slow noise gives them. Discs of one colour run
+     together where they touch, so a patch has a ragged edge and no visible
+     parts. Built once: it never moves. */
+  var meadow = null;
+  function growMeadow() {
+    var long = new Path2D(), short = new Path2D(), blades = new Path2D();
+    function spot(path, x, y, r) {
+      var p = P(x, y, 0), a = r * Iso.TW * 1.41421;
+      path.moveTo(p.x + a, p.y);
+      path.ellipse(p.x, p.y, a, a / 2, 0, 0, 6.2832);
+    }
+    for (var gx = 1.5; gx < World.GW - 1.6; gx += 1.5) {
+      for (var gy = 1.5; gy < World.GH - 1.6; gy += 1.5) {
+        var n = Iso.noise2(gx / 11, gy / 11, 17);
+        var x = gx + Iso.hash2(gx * 2, gy * 2, 18) * 0.4, y = gy + Iso.hash2(gx * 2, gy * 2, 19) * 0.4;
+        if (n > 0.57) spot(long, x, y, 0.9 + Iso.hash2(gx * 2, gy * 2, 20) * 0.35);
+        else if (n < 0.42) spot(short, x, y, 0.9 + Iso.hash2(gx * 2, gy * 2, 20) * 0.35);
+      }
+    }
+    Iso.scatter(World.GW - 2, World.GH - 2, 1.7, 21).forEach(function (s) {
+      var p = P(s[0] + 1, s[1] + 1, 0);
+      [-3, 0, 3].forEach(function (lean) {
+        blades.moveTo(p.x + lean * 0.5, p.y);
+        blades.lineTo(p.x + lean * 1.3, p.y - 5 + Math.abs(lean) * 0.5);
+      });
+    });
+    return { long: long, short: short, blades: blades };
+  }
 
   function drawGround() {
     /* a shadow skirt, so the plate reads as a solid object on the sky */
@@ -50,16 +77,14 @@
     ctx.fillStyle = '#93b073';
     Iso.poly(ctx, plate(0, 0));
 
-    /* Deterministic tufts: hash2, never Math.random(), or the whole field
-       shimmers on every frame. */
-    for (var gx = 1; gx < World.GW; gx += 2) {
-      for (var gy = 1; gy < World.GH; gy += 2) {
-        var n = Iso.hash2(gx, gy, 17);
-        if (n < 0.45) continue;
-        ctx.fillStyle = GRASS[(n * 4) | 0];
-        Iso.disc(ctx, gx + n, gy + (1 - n), 0, 0.7 + n * 0.5);
-      }
-    }
+    meadow = meadow || growMeadow();
+    ctx.fillStyle = '#89a869';
+    ctx.fill(meadow.long);
+    ctx.fillStyle = '#9db97f';
+    ctx.fill(meadow.short);
+    ctx.strokeStyle = 'rgba(88,118,66,0.5)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke(meadow.blades);
 
     ctx.strokeStyle = 'rgba(74,69,64,0.28)';
     ctx.lineWidth = 1.4;
@@ -127,7 +152,9 @@
       ctx.fillStyle = 'rgba(90,88,78,0.16)';
       for (i = 0; i < route.segs.length; i++) {
         s = route.segs[i];
-        Iso.ribbon(ctx, s.a.x + 0.5, s.a.y + 0.5, s.b.x + 0.5, s.b.y + 0.5, width, 0.02);
+        var za = s.a.z || 0, zb = s.b.z || 0;
+        Iso.ribbon(ctx, s.a.x + Iso.SUN.x * za, s.a.y + Iso.SUN.y * za,
+          s.b.x + Iso.SUN.x * zb, s.b.y + Iso.SUN.y * zb, width, 0.02);
       }
     }
 
@@ -194,8 +221,27 @@
   function drawRoads() {
     drawRoute(World.routes.out, { width: 2.6 });
     drawRoute(World.routes.inland, { width: 2.2, surface: '#d2ccbd' });
+    drawShadows();      /* over the ground and its roads, under the flyover */
     drawPillars();
     drawRoute(World.routes.back, { width: 2.4, surface: '#dcd2c4', dash: 'rgba(168,90,68,0.45)' });
+  }
+
+  /* How much ground each landmark covers and how tall it is, for its shadow:
+     [w, d, h, z], centred on it. A kind left out casts none. */
+  var SHADOW = {
+    screen: [1.8, 1.4, 2.6, 0], dish: [0.7, 0.7, 2, 0], gatePost: [0.56, 0.56, 3.1, 0], gateBeam: [0.6, 3.7, 0.42, 3.1],
+    vault: [4.4, 3.2, 2.9, 0], stack: [1.2, 1.2, 5.2, 0], drums: [3.8, 2.4, 1.6, 0]
+  };
+
+  function drawShadows() {
+    var solids = World.buildings.filter(function (b) { return b.w || SHADOW[b.kind]; }).map(function (b) {
+      var s = SHADOW[b.kind];
+      return s ? { x: b.x - s[0] / 2, y: b.y - s[1] / 2, w: s[0], d: s[1], h: s[2], z: s[3] } : b;
+    });
+    World.props.forEach(function (p) {
+      if (p.kind === 'tree') solids.push({ x: p.x, y: p.y, z: 0.7, r: treeSize(p) * 0.8 });
+    });
+    Iso.shadows(ctx, solids);
   }
 
   /* ----------------------------------------------------------- landmarks  */
@@ -352,14 +398,30 @@
     Iso.box(ctx, { x: p.x - 0.28, y: p.y - 0.22, z: 2.7, w: 0.56, d: 0.44, h: 0.18, color: '#c8c2b2' });
   }
 
+  var LEAVES = ['#6b9656', '#5f8a52', '#7ba05b', '#6d9068'];
+  function treeSize(p) { return 0.5 + Iso.hash2(p.x * 10, p.y * 10, 1) * 0.28; }
+
+  /* A crown is a few overlapping balls, painted dark, then in the leaf's own
+     colour, then light, each time smaller and nearer the sun. */
   function drawTree(p) {
-    var n = Iso.hash2(p.x, p.y, p.seed || 1);
-    Iso.cylinder(ctx, { x: p.x, y: p.y, z: 0, r: 0.18, h: 0.9 + n * 0.4, color: '#8a7358' });
-    var r = 0.85 + n * 0.5;
-    ctx.fillStyle = n < 0.5 ? '#5f8a52' : '#6d9068';
-    Iso.disc(ctx, p.x, p.y, 1.5 + n * 0.8, r);
-    ctx.fillStyle = Iso.rgba('#ffffff', 0.16);
-    Iso.disc(ctx, p.x - r * 0.25, p.y - r * 0.25, 1.62 + n * 0.8, r * 0.6);
+    var R = treeSize(p) * 34, i, tone;
+    Iso.cylinder(ctx, { x: p.x, y: p.y, z: 0, r: 0.1, h: 1, color: '#8a7358' });
+    var c = P(p.x, p.y, 0.9), leaf = LEAVES[(Iso.hash2(p.x * 10, p.y * 10, 2) * 4) | 0], balls = [[0, -R * 0.75, R * 0.8]];
+    for (i = 0; i < 5; i++) {
+      var a = (i / 5 + Iso.hash2(p.x * 10 + i, p.y * 10, 5) * 0.15) * 6.2832;
+      balls.push([Math.cos(a) * R * 0.62, -R * 0.75 + Math.sin(a) * R * 0.5, R * (0.42 + Iso.hash2(p.x * 10 + i, p.y * 10, 6) * 0.16)]);
+    }
+    [['rgba(70,74,58,0.55)', 0, 1, 1], [Iso.shade(leaf, 0.76), 0, 1, 0], [leaf, 0.14, 0.86, 0], [Iso.mix(leaf, '#f2f3c4', 0.22), 0.36, 0.5, 0]].forEach(function (t) {
+      tone = t;
+      ctx.fillStyle = tone[0];
+      ctx.beginPath();
+      balls.forEach(function (b) {
+        var r = b[2] * tone[2] + tone[3], x = c.x + b[0] + b[2] * tone[1] * 0.7, y = c.y + b[1] - b[2] * tone[1];
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, 6.2832);
+      });
+      ctx.fill();
+    });
   }
 
   /* --------------------------------------------------------------- the van

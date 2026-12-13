@@ -119,8 +119,11 @@ home directory. Key consequences to keep in mind:
   modes are a defect called clean, a film that opens on an empty frame and a frame that
   depends on the one painted before it. It needs `PLAYWRIGHT_DIR` too.
   `simulate-smoke.sh` drives `wtf-simulate`'s template with its own `smoke.mjs`, whose failure
-  mode is a write-up that promises a slider will move a number when it does not. It needs
-  `PLAYWRIGHT_DIR` too.
+  modes are a write-up that promises a slider will move a number when it does not, and a
+  `Math.random()` that moves one when no slider did. It needs `PLAYWRIGHT_DIR` too.
+  `procgen-smoke.sh` drives `wtf-procgen`'s kit and its `check.mjs`, whose failure modes are a
+  scene called good that breaks on another seed or frame order, feet that slide, and a lookup
+  table that names a function the kit does not have. It needs `PLAYWRIGHT_DIR` too.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.

@@ -107,6 +107,10 @@ Gentle steps, not dramatic ones. Pale surfaces keep their colour and the scene
 reads as a paper model rather than a render. Steeper steps (0.5 / 0.6)
 turn a pale cylinder nearly black — if a solid looks muddy, this is why.
 
+`shade()` also turns a colour a little bluer as it darkens, because a shadow is
+lit by the sky. Use it for every darker tone. Multiplying the channels yourself
+gives the grey, dead shadow it exists to avoid.
+
 For an arbitrary footprint, shade from the face's own outward normal:
 
 ```js
@@ -121,6 +125,34 @@ Both +x and +y lean toward the camera, so a face is visible only when
 Every solid gets a soft pencil outline, `rgba(88,78,64,0.30)`. It is what makes
 the scene read as a drawn diagram rather than a flat render, and it is the single
 highest-value stylistic choice in the whole renderer.
+
+## Shadows
+
+A solid with no shadow floats. `Iso.shadows(ctx, solids)` draws all of them as
+one shape, so ground under two shadows is not darkened twice, and `Iso.SUN` says
+which way they fall: away from the lit +x wall. Anything else that casts one, such
+as an elevated road, uses `Iso.SUN` too.
+
+They go over the ground and its roads and under an elevated deck, before the
+sorted pass. A building with `w`, `d` and `h` gets its shadow by itself. A custom
+`kind` needs a line in `SHADOW` in `render.js`.
+
+## Ground and scenery
+
+Three helpers, each for a different question:
+
+| You want | Use |
+|---|---|
+| one thing to differ from the next | `hash2(x, y, s)` |
+| places to differ: woods here, open ground there | `noise2(x / size, y / size, s)` |
+| things spread out with no clumps and no rows | `scatter(w, h, gap, s)` |
+
+Scatter points, keep some by `noise2`, and drop the ones near a road or in front
+of a building (`distToRoutes` and `clearOf` in `world.js`). Do not type in a list
+of spots: it always looks placed, and it is wrong again after every layout change.
+
+Keep the ground quiet: two tones close to the base colour. The eye must land on
+the landmarks.
 
 ## Painting on a wall
 
@@ -176,7 +208,12 @@ function hash2(x, y, s) { /* integer hash → [0,1) */ }
 All scenery variation — window lights, grass tufts, crate colours, tree size —
 comes from a hash of the object's own coordinates. **Never `Math.random()` in a
 draw call.** It is re-evaluated every frame, so the whole world shimmers, and it
-is one of those bugs that looks like a canvas problem for an hour.
+is one of those bugs that looks like a canvas problem for an hour. `smoke.mjs`
+fails on any call to it, with the file and line.
+
+**One hash for each decision.** Change the last argument for each: position,
+colour, size. If one number sets all three, they move together, and a meadow of
+"random" tufts comes out as diagonal rows with the big ones all one colour.
 
 Cache derived colours, and **quantise before caching**:
 

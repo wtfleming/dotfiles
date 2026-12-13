@@ -81,6 +81,7 @@ to this, when the text around it supports the fact:
 | [`wtf-explainer`](Dotfiles/claude/skills/wtf-explainer/SKILL.md) | A short animation of one mechanism, as a GIF, a video or stills. It plays where no JavaScript runs. | "a GIF of the retry queue for the README" |
 | [`wtf-simulate`](Dotfiles/claude/skills/wtf-simulate/SKILL.md) | An interactive page with a real simulation underneath, a guided tour and sliders that move real numbers. | "build an interactive explainer for TLS" |
 | [`wtf-demo-video`](Dotfiles/claude/skills/wtf-demo-video/SKILL.md) | A launch or demo video of a project, made from screenshots of its real interface. | "make a 15-second launch video" |
+| [`wtf-procgen`](Dotfiles/claude/skills/wtf-procgen/SKILL.md) | A world, a landscape or a creature drawn by code from a seed, with no image files: a live page, a GIF, a video, stills, or code for your game. | "generate a pixel-art island I can reroll" |
 | [`wtf-dashboard-design`](Dotfiles/claude/skills/wtf-dashboard-design/SKILL.md) | A whole dashboard screen, designed, built or critiqued. It checks that the numbers agree before it looks at the pixels. | "is this dashboard any good?" |
 
 ### What they look like
@@ -103,6 +104,11 @@ submitForm
 carries one web request through a town and each building adds its milliseconds:
 
 ![Isometric town with a van stopped at the Edge Depot, beside a panel that shows where the request's time goes](docs/images/wtf-simulate.webp)
+
+`wtf-procgen` draws places that don't exist. This is one of the two scenes it ships with,
+given four seeds:
+
+![Four different pixel-art islands seen from above, with moving sea, villages, rivers and forests](docs/images/wtf-procgen.webp)
 
 ## Learning
 

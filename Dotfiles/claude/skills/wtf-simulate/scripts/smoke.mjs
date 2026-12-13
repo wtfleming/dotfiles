@@ -18,6 +18,8 @@
  * after. A promise that does not hold is a failure; "drag" or "toggle" in a write-up with no
  * `tries` is a warning.
  *
+ * A call to Math.random() from the page's own files is a failure too, with its file and line.
+ *
  * LOOK AT THE SCREENSHOTS. Canvas labels are invisible to that check, and occlusion,
  * label collisions and plates landing on empty ground do not raise errors.
  *
@@ -87,6 +89,21 @@ page.on('console', (m) => {
 });
 page.on('pageerror', (e) => fail.push(`pageerror: ${e.message}`));
 page.on('requestfailed', (r) => fail.push(`requestfailed: ${r.url()}`));
+/* A draw that rolls dice shimmers, and a model that does changes its numbers when no control
+   moved. Neither raises an error, so note who calls Math.random(). */
+await page.addInitScript(() => {
+  const random = Math.random, callers = window.__random = new Set();
+  Math.random = () => {
+    // The first frame from a file: a callback has Array.map or the like in between.
+    const from = new Error().stack.match(/((?:https?|file):\/\/[^\s()]+):(\d+):\d+/);
+    if (from) {
+      const at = new URL(from[1]);
+      // A library from another site is not the page's own. An address that ends in / is the page itself.
+      if (at.protocol === 'file:' || at.origin === location.origin) callers.add(`${at.pathname.split('/').pop() || 'index.html'}:${from[2]}`);
+    }
+    return random();
+  };
+});
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForTimeout(1000);
@@ -205,6 +222,7 @@ if (!globals.length) {
   if (!finished) fail.push(`run did not finish within ${maxSteps} steps`);
 }
 
+for (const at of await page.evaluate(() => [...window.__random])) fail.push(`Math.random() at ${at}: use a seeded hash, so a redraw or a rerun gives the same result`);
 await page.screenshot({ path: out });
 await browser.close();
 
