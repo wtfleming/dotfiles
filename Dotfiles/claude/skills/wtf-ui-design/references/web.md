@@ -28,7 +28,7 @@ the place or product is at a glance, before reading and before being asked for a
 a real screenshot, or the real interface built in HTML. **With no pictures**, lead with type, a fact set large (the
 date, the price, the menu), or a drawing that shows what a photo could not, such as how the thing comes apart. Ask
 for photos in the report, and never leave grey boxes where they would go. A page with three facts is a short page,
-not a padded one.
+not a padded one. Let something show at the bottom edge of the first screen, so nobody takes it for the whole page.
 
 ## Operate and read
 
@@ -43,6 +43,7 @@ not a padded one.
 - Try the copy on a business in another trade. If it still fits, it says nothing: put in a fact, not a synonym.
 - Use each device once on a page: a two-fragment heading, "X, not Y", a joke at the end of a paragraph.
 - A button names its result: "Save changes", "Book a table". It keeps that name in the dialog and the toast.
+- A link says where it goes. "Learn more" and "Explore" say nothing.
 - Errors say what went wrong and what to do next. Empty screens say what will be here and how to start.
 - One admitted limit ("Mac only", "closed Mondays") earns more trust than another benefit. It must be true.
 - Sentence case, unless the project does otherwise.
@@ -116,9 +117,10 @@ Pick by what the page has, and use one or two on a page, not the set:
 @keyframes closer { to { scale: 1.12; } }
 ```
 
-Animate `transform`, `scale`, `translate`, `opacity` and, for small areas, `clip-path`. Never zoom a picture that has
-text in it. Anything that starts by itself and runs past five seconds beside other content needs a pause control (WCAG
-2.2.2). Scroll-driven animation reached every major browser only in October 2026, so the page must be right without it.
+Animate `transform`, `scale`, `translate`, `opacity` and, for small areas, `clip-path`. Never zoom a picture that
+has text in it. Anything that starts by itself and runs past five seconds beside other content needs a pause control
+(WCAG 2.2.2). Scroll-driven animation reached every major browser only in October 2026, so the page must be right
+without it.
 
 ## Interface rules
 
@@ -131,14 +133,15 @@ text in it. Anything that starts by itself and runs past five seconds beside oth
   shrink.
 - **Images**: width and height set, `alt` that says what matters (empty when decorative), lazy below the first
   screen and never on it.
-- **Page**: a title, a description, `lang`, the viewport tag, `color-scheme`, `theme-color`. Filters and tabs live
-  in the URL. Never disable zoom.
+- **Page**: a title, a description, `lang`, the viewport tag, `color-scheme`, `theme-color`, an icon for the tab,
+  and an image for when the link is shared. Filters and tabs live in the URL. Never disable zoom.
 
 ## The checker
 
 `scripts/check.mjs` renders the page at each width, saves a screenshot of every screenful, and reports sideways
 scroll, text that spills or collides, low contrast, crowded tap targets, focus that cannot be seen, broken images
-and exceptions. It needs Playwright, which goes in the scratch directory and not in the user's project.
+and exceptions. Without `--widths` it also tries every 40px from 320 to 1920 for sideways scroll. It needs
+Playwright, which goes in the scratch directory and not in the user's project.
 
 ```bash
 mkdir -p "$SCRATCH/check" && cd "$SCRATCH/check"

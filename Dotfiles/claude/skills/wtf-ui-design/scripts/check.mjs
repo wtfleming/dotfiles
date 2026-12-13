@@ -6,7 +6,7 @@
  * At every width it scrolls the page, saves one screenshot per screenful and one of the whole
  * page, and reports:
  *
- *   overflow  the page scrolls sideways
+ *   overflow  the page scrolls sideways; without --widths, also looked for every 40px from 320 to 1920
  *   text      text spilling out of its box or over other text (~/.claude/scripts/text-fit.js)
  *   contrast  text below WCAG AA: 4.5:1, or 3:1 when large
  *   image     an image that did not load
@@ -34,7 +34,7 @@ const usage = (why) => {
   console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark]`);
   process.exit(64);
 };
-const opts = { out: 'shots', widths: '1440,768,390', dark: false };
+const opts = { out: 'shots', widths: '', dark: false };
 let target;
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -44,7 +44,7 @@ for (let i = 2; i < process.argv.length; i++) {
   else target = a;
 }
 if (!target) usage('no page given');
-const widths = opts.widths.split(',').map(Number);
+const widths = (opts.widths || '1440,768,390').split(',').map(Number);
 if (!widths.every((w) => Number.isInteger(w) && w >= 200)) usage(`bad --widths ${opts.widths}`);
 const isUrl = /^(https?|file):/.test(target);
 if (!isUrl && !existsSync(target)) usage(`no such file: ${target}`);
@@ -284,6 +284,19 @@ try {
       console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
     }
     await context.close();
+  }
+  if (!opts.widths) {
+    const page = await browser.newPage({ bypassCSP: true }), wide = [];
+    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+    for (let width = 320; width <= 1920; width += 40) {
+      await page.setViewportSize({ width, height: 900 });
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (extra > 1) wide.push(`${width}px (by ${extra})`);
+    }
+    if (wide.length) {
+      count++;
+      console.log(`\nbetween widths: 1 found\n  overflow  the page scrolls sideways at ${wide.join(', ')}`);
+    }
   }
 } catch (e) {
   await browser.close();

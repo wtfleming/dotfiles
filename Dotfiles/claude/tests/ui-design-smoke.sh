@@ -48,6 +48,7 @@ check "a clean page" 0 "nothing found, 4 Tab stops" "" ""
 [ -s "$WORK/shots/390-01.png" ] && [ -s "$WORK/shots/1440-full.png" ] || { echo "  FAIL  no screenshots" >&2; failures=$((failures + 1)); }
 
 check "a page wider than a phone" 1 'sideways; furthest out is div#wide' "" '<div id="wide" style="width:500px">x</div>'
+check "a page wider than the window only between widths" 1 'sideways at 880px (by 120)' "@media(min-width:870px) and (max-width:890px){#mid{width:1000px}}" '<div id="mid">x</div>'
 check "text out of its box" 1 "spills" ".b{width:60px;border:1px solid;white-space:nowrap}" '<p class="b">much too long for this</p>'
 check "pale text" 1 "#999999 on #ffffff is 2.85:1" "" '<p style="color:#999">pale</p>'
 check "large text needs less" 0 "nothing found" "" '<p style="color:#888;font-size:24px">large</p>'

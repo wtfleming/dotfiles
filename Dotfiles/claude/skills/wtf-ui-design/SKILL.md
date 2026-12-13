@@ -58,15 +58,16 @@ real images. Then write two lists.
 - **Have**, each with its source: what it is in one plain sentence, who it is for, the **one action** the screen
   exists for (what the visitor does, and the control that gets them there: "come along" by way of "add to
   calendar"), what they use today instead, what is true here and nowhere else, real numbers, names and quotes, the
-  words its users use, an honest limit, the pictures that exist, and **how the page should feel** to the person
-  reading it, in two or three plain words ("warm, unhurried"; "urgent, blunt"; "precise, expensive"). Where nobody
-  says, work it out from who they are and where they read it. Then set its **strength**: quiet, firm or loud. A
-  boxing gym, a protest and a games launch are loud; a hospice is quiet; a trading tool is firm. There is no default,
-  and what the last page looked like is no reason.
+  words its users use, what makes a visitor hesitate and the fact that answers it, an honest limit, the pictures
+  that exist, and **how the page should feel** to the person reading it, in two or three plain words ("warm,
+  unhurried"; "urgent, blunt"; "precise, expensive"). Where nobody says, work it out from who they are and where
+  they read it. Then set its **strength**: quiet, firm or loud. A boxing gym, a protest and a games launch are loud;
+  a hospice is quiet; a trading tool is firm. There is no default, and what the last page looked like is no reason.
 - **Missing**: what the screen needs and nobody has given.
 
-Ask about the missing ones once, in one message, and only those that would change the design: audience, action,
-real material, existing brand, anything off limits. With nobody to ask, go on without them.
+Ask about the missing ones once, in one message, and only those that would change the design: audience, action, real
+material, existing brand, anything off limits, and two or three sites they like or can't stand, with why. With
+nobody to ask, go on without them.
 
 **A missing fact stays missing.** Its section shrinks or goes, and the final report lists it. Never invent a
 customer, a figure, a quote, a logo, a price, an award or a person, and never build a form that pretends to have
@@ -157,15 +158,15 @@ Done when each section in the contract exists, every control works, and you have
    > is this, who is it for, and what should they do next, from the first screen alone? What does the eye land on
    > first, and should it? What three words describe how it feels, and do they match the contract? Would this page
    > suit a neighbouring trade if the name were swapped? Could any shape be taken for something rude or unfortunate?
-   > Is any text hard to read where it sits? Which claims have no source in the brief? Then name the ONE change that
-   > would improve it most: where it is, what the reader suffers, and what to do, using no fact the brief lacks.
-   > Leave out everything smaller. End with SHIP if that change is optional, or FIX if it is not. You may not edit
-   > anything.
+   > Is any text hard to read where it sits? Which claims have no source in the brief? What three things would a
+   > blunt client complain about? Then name the ONE change that would improve it most: where it is, what the reader
+   > suffers, and what to do, using no fact the brief lacks. Leave out everything smaller. End with SHIP if that
+   > change is optional, or FIX if it is not. You may not edit anything.
 
-4. On **SHIP**, stop, and put the optional change in the report. On **FIX**, copy the current version aside, make
-   that one change, re-run the checker, and send new screenshots to a new critic. **Three rounds at most.** Keep
-   the best version rather than the last: if a round made it worse, go back. If no subagent can be dispatched, say
-   the page had no independent review.
+4. On **SHIP**, stop, and put the optional change and the three complaints in the report. Critics pass pages too
+   easily. On **FIX**, copy the current version aside, make that one change, re-run the checker, and send new
+   screenshots to a new critic. **Three rounds at most.** Keep the best version rather than the last: if a round
+   made it worse, go back. If no subagent can be dispatched, say the page had no independent review.
 
 ## 7. Report
 
@@ -180,10 +181,12 @@ from another project's. Take it from the page as built, not from the contract, a
 
 - **The values**, where the stack keeps them (a theme file, a Tailwind config), or else `tokens.css`: colours by role,
   type sizes and weights, spacing, corners, line weights, motion times. Each value once.
-- **The components** the page has (button, link, field, table, header), each with its states, in the project's own form
-  or else `components.css`. Nothing the page does not use.
-- **`DESIGN.md`**, about a page: the idea and how strong it is; where the signature may appear and where it may not;
-  what each colour and size is for; how sections are laid out; the drawing style, if any; three things never to do.
+- **The components** the page has (button, link, field, table, header), each with its states, in the project's own
+  form or else `components.css`. Nothing the page does not use.
+- **`DESIGN.md`**, about a page, with these headings in this order, which other tools also read: Overview (the idea,
+  how strong it is, where the signature may and may not appear), Colors, Typography, Layout, Shapes, Motion, Voice,
+  Components, Do's and Don'ts. Say what each is for and point to the values; do not copy them. Link it from the
+  project's `CLAUDE.md`, or nothing will read it.
 
 Then make the approved page use those files, and check that it looks the same as before.
 
