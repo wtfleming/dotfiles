@@ -85,6 +85,10 @@ drawing that started wrong, so get the shape right first and start again when it
    one corner radius and one line weight across the set.
 6. **Look at it large**, alone, for parts that float, gaps and wobbly edges. Three rounds at most. Then place it.
 
+Code-drawn scenes drift cute: plump shapes, toy proportions, a bubbly headline face to match. That suits a few
+subjects. For the rest, use the real object's proportions and plain lettering. Where the weather or season is yours
+to choose, show the place at its best.
+
 ## Motion
 
 On a page that persuades, motion that shows what the thing does can say it faster than the headline: tools leaving a
