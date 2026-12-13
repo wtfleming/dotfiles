@@ -9,7 +9,7 @@ const makeCanvas = (w, h) => Object.assign(document.createElement('canvas'), { w
 // ---------------------------------------------------------------- the day. t: 0 midnight, 0.25 dawn, 0.5 noon, 0.75 dusk
 const KEYS = [[0, 'night'], [0.21, 'night'], [0.27, 'dawn'], [0.36, 'day'], [0.64, 'day'], [0.73, 'dusk'], [0.79, 'night'], [1, 'night']];
 /* The sky at a moment. sky: { night, dawn, day, dusk }, each [top, horizon] as "#rrggbb". Gives top and horizon, night
-   (0 by day .. 1), and where the sun and moon are: x 0 rising .. 2 setting, y their height, below 0 when set. */
+   (0 by day .. 1), and where the sun and moon are: x 0 rising .. 1 setting (1 .. 2 while down), y their height, below 0 when set. */
 function dayCycle(sky, t) {
   t = wrap(t, 1);
   const i = Math.max(0, KEYS.findIndex(([at]) => at > t) - 1), [ta, a] = KEYS[i], [tb, b] = KEYS[i + 1], u = (t - ta) / (tb - ta);
@@ -176,8 +176,15 @@ function inkedLine(g, lineAt, w, h, { colour, ink = 1, depth = 1, scroll = 0 }) 
 
 // ---------------------------------------------------------------- over the whole picture, in this order
 /* What is drawn above a line, mirrored below it with a ripple (a wet street, a lake). base: the line, a share of h. */
+let above;
 function mirrorBelow(g, w, h, { base, alpha = 0.5, ripple = 2, t }) {
   const y0 = Math.round(h * base), strip = Math.max(1, Math.round(h / 100)), s = g.getTransform().a; // canvas pixels per unit
+  // One copy to read from: drawing a canvas onto itself copies all of it, for every strip.
+  above ??= makeCanvas(1, 1);
+  if (above.width !== g.canvas.width || above.height !== g.canvas.height) Object.assign(above, { width: g.canvas.width, height: g.canvas.height });
+  const copy = above.getContext('2d');
+  copy.globalCompositeOperation = 'copy';
+  copy.drawImage(g.canvas, 0, 0);
   g.save();
   for (let y = 0; y + y0 < h && y0 - y - strip >= 0; y += strip) {
     const deep = y / (h - y0);
@@ -185,7 +192,7 @@ function mirrorBelow(g, w, h, { base, alpha = 0.5, ripple = 2, t }) {
     g.save();
     g.translate(Math.sin(t * 2 + (y / strip) * 0.7) * ripple * (deep + 0.2), y0 + y + strip);
     g.scale(1, -1);
-    g.drawImage(g.canvas, 0, (y0 - y - strip) * s, w * s, strip * s, 0, 0, w, strip);
+    g.drawImage(above, 0, (y0 - y - strip) * s, w * s, strip * s, 0, 0, w, strip);
     g.restore();
   }
   g.restore();
@@ -230,7 +237,7 @@ function vignette(g, w, h, amount) {
 }
 /* Film or paper grain, amount 0..1. It holds still, so it costs a GIF little. */
 let grainTile;
-function grain(g, w, h, amount, mode = 'overlay') {
+function grain(g, w, h, amount) {
   if (!grainTile) {
     grainTile = makeCanvas(256, 256);
     const c = grainTile.getContext('2d'), im = c.createImageData(256, 256);
@@ -239,7 +246,7 @@ function grain(g, w, h, amount, mode = 'overlay') {
   }
   g.save();
   g.globalAlpha = amount;
-  g.globalCompositeOperation = mode;
+  g.globalCompositeOperation = 'overlay';
   g.fillStyle = g.createPattern(grainTile, 'repeat');
   g.fillRect(0, 0, w, h);
   g.restore();

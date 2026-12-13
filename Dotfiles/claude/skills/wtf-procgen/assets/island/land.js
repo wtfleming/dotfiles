@@ -81,7 +81,7 @@ function makeLand(SEED, W, H, look) {
       for (let y = y0; y < y0 + d; y++) for (let x = x0; x < x0 + w; x++) used[at(x, y)] = 1;
       const [cover, roof] = random.pick(STYLES[k]);
       houses.push({ id: houses.length, x: x0 + (w >> 1), y: y0 + d - 1, sprite: look.house({ w, d, cover, roof: hex(roof), tall: random.int(4, 6),
-        kind: random.pick(['gable', 'hip']), wall: random.chance(0.6) ? C.plaster : C.timber, door: random.int(1, w - 3), chimney: true }) });
+        kind: random.pick(['gable', 'hip']), wall: random.chance(0.6) ? C.plaster : C.timber, door: random.int(1, w - 3) }) });
       built++;
     }
     for (let y = v.y - 42; y <= v.y + 42; y++) // fields round it, in plots laid at the village's own angle

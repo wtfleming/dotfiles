@@ -25,7 +25,14 @@ if (/^\d+$/.test(ask) && many < 2) stop('--seeds needs at least 2, or a list: --
 const seeds = [null, ...(many ? Array.from({ length: many - 1 }, (_, i) => `seed-${i + 1}`) : ask.split(',').map((s) => s.trim()).filter(Boolean))];
 const at = flag(args, 'at', null), out = flag(args, 'out', 'seeds.png');
 if (at !== null && !(at.trim() !== '' && Number(at) >= 0)) stop('--at takes a time in seconds');
-const chromium = loadChromium();
+const chromium = loadChromium(), LIMIT = 30_000;
+// page.evaluate has no timeout of its own, so a seed that loops for ever would hang the check.
+const within = (ms, pending) => {
+  let timer;
+  pending.catch(() => {});
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(`did not finish in ${ms / 1000}s: a loop that never ends?`), { late: true })), ms); });
+  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
+};
 
 /* Runs in the page before its scripts: notes who calls what would make two runs differ. The clock still works. */
 const watch = () => {
@@ -66,20 +73,22 @@ const compare = async ([a, b]) => {
   return { flat: most / (p.length / 4), differ };
 };
 
-const browser = await chromium.launch(), failures = [], shots = [], times = [];
+const failures = [], shots = [], times = [];
+const record = (why) => { failures.push(why); console.error(`FAIL  ${why}`); };
+const browser = await chromium.launch().catch((e) => stop(`could not start the browser: ${e.message}`));
 try {
   const helper = await browser.newPage();
   for (const seed of seeds) {
-    const name = seed ?? "the page's own seed", errors = [], fail = (why) => failures.push(`${name}: ${why}`);
+    const name = seed ?? "the page's own seed", errors = [], fail = (why) => record(`${name}: ${why}`);
     const page = await browser.newPage({ viewport: { width: 768, height: 432 } });
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message + (e.stack?.match(/\/([^/\s]+:\d+):\d+\)?$/m)?.[1].replace(/^/, ' at ') ?? '')));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${path.basename(m.location().url)}`.trim()); });
     await page.addInitScript(watch);
-    try {
+    const look = async () => {
       await page.goto(pathToFileURL(file).href + (seed === null ? '' : `?seed=${encodeURIComponent(seed)}`), { waitUntil: 'load' });
       await page.evaluate(() => window.READY);
       const duration = await page.evaluate(() => (typeof window.seek === 'function' ? window.DURATION : null));
-      if (!(duration > 0)) { fail(errors[0] ?? 'the page sets no window.seek and window.DURATION'); continue; }
+      if (!(duration > 0)) { if (!errors.length) fail('the page sets no window.seek and window.DURATION'); return; }
       const t = at === null ? duration / 6 : Number(at), shoot = async (when) => {
         await page.evaluate((s) => window.seek(s), when);
         return (await page.screenshot()).toString('base64');
@@ -91,18 +100,23 @@ try {
       if (differ) fail(`the frame at ${t.toFixed(2)}s changed after another was drawn: ${differ} pixels differ. It may only depend on t`);
       shots.push({ name, png: first });
       // One pixel read back, so the time includes the drawing and not only the asking for it.
-      times.push(...(await page.evaluate((from) => Array.from({ length: 20 }, (_, i) => {
+      const took = (await page.evaluate((from) => Array.from({ length: 20 }, (_, i) => {
         const start = window.__now();
         window.seek(from + i / 30);
         document.querySelector('canvas')?.getContext('2d')?.getImageData(0, 0, 1, 1);
         return window.__now() - start;
-      }), t)));
+      }), t)).sort((a, b) => a - b);
+      times.push({ name, ms: took[took.length >> 1] });
       for (const what of await page.evaluate(() => [...window.__impure])) if (!failures.some((f) => f.endsWith(what))) fail(`calls ${what}`);
+    };
+    try {
+      await within(LIMIT, look());
     } catch (e) {
-      if (!errors.length) errors.push(e.message.split('\n')[0]);
+      if (e.late) errors.unshift(e.message); // first, as only three are printed
+      else if (!errors.length) errors.push(e.message.split('\n')[0]);
     } finally {
-      if (errors.length) fail(`page error: ${errors[0]}`);
-      await page.close();
+      for (const e of [...new Set(errors)].slice(0, 3)) fail(`page error: ${e}`);
+      await within(5_000, page.close()).catch(() => {});
     }
   }
   if (shots.length) {
@@ -120,12 +134,12 @@ try {
     }, shots);
     writeFileSync(out, await sheet.screenshot({ fullPage: true }));
   }
-} finally {
-  await browser.close();
+} catch (e) {
+  stop(`could not finish: ${e.message}`);
 }
-times.sort((a, b) => a - b);
-if (times.length) console.log(`a frame takes ${times[times.length >> 1].toFixed(1)} ms, ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms at worst (over 33 ms will not play smoothly)`);
-if (shots.length > 1 && new Set(shots.map((s) => s.png)).size === 1) failures.push('every seed draws the same picture: is the seed used?');
+await within(5_000, browser.close()).catch(() => {});
+times.sort((a, b) => a.ms - b.ms);
+if (times.length) console.log(`a frame takes ${times[times.length >> 1].ms.toFixed(1)} ms, and ${times.at(-1).ms.toFixed(1)} ms on the slowest seed, ${times.at(-1).name} (over 33 ms will not play smoothly)`);
+if (shots.length > 1 && new Set(shots.map((s) => s.png)).size === 1) record('every seed draws the same picture: is the seed used?');
 if (shots.length) console.log(`wrote ${out}: ${shots.length} seeds. Look at it.`);
-for (const f of failures) console.error(`FAIL  ${f}`);
 process.exit(failures.length ? 1 : 0);

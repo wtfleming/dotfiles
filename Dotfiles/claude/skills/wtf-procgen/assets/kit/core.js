@@ -86,14 +86,14 @@ const slopes = (seed) => (x, y) => latticeRandom(x, y, seed) * TAU;
 const gradientNoise = (x, y, seed = 0) => clamp(0.5 + gradients(x, y, slopes(seed)));
 /* Several scales added, each finer one fainter: land, clouds, moisture. It hugs the middle: half of it lies within
    0.41..0.59, so a threshold of 0.7 is rare. Use levelCut to ask for a share instead. */
-function fractalNoise(x, y, seed = 0, octaves = 4, gain = 0.5, lacunarity = 2) {
+function fractalNoise(x, y, seed = 0, octaves = 4, gain = 0.5) {
   let sum = 0, amp = 1, total = 0;
   for (let o = 0; o < octaves; o++) {
     sum += amp * gradients(x, y, slopes(seed + o * 101));
     total += amp;
     amp *= gain;
-    x *= lacunarity;
-    y *= lacunarity;
+    x *= 2;
+    y *= 2;
   }
   return clamp(0.5 + sum / total);
 }

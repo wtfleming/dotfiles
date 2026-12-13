@@ -1,7 +1,7 @@
 /* look.js: how the island looks. Every colour is here, graded together, and every sprite is drawn from them once. */
 function makeLook(SEED) {
   const { SeededRandom, hexToRgb, gradeColour, packRgb, hueShiftTone, buffer, fillEllipse, fillCapsule, lineCells, outlinePass,
-    trimSprite, spriteFromRows, leafCrown, barkTrunk, roofPlan, roofTone, branchingTree, footStep, gaitTiming, coatColours, genomeFrom } = KIT;
+    trimSprite, spriteFromRows, leafCrown, barkTrunk, roofPlan, roofTone, branchingTree, footStep, strideRate, gaitTiming, coatColours, genomeFrom } = KIT;
 
   // ------------------------------------------------------------ colour
   // One grade over every colour: change the mood of the whole island here.
@@ -74,7 +74,7 @@ function makeLook(SEED) {
   })();
 
   // ------------------------------------------------------------ what people build
-  function house({ w, d, tall, kind, cover, roof, wall, door, chimney }) {
+  function house({ w, d, tall, kind, cover, roof, wall, door }) {
     const r = buffer(w + 6, d + tall + 9), x = (w >> 1) + 3, y = d + tall + 6, left = x - (w >> 1), windows = [];
     for (let j = 0; j < tall; j++)
       for (let i = 0; i < w; i++) {
@@ -88,7 +88,7 @@ function makeLook(SEED) {
     }
     const plan = roofPlan(kind, w, d, 1, x, y - tall);
     for (let j = plan.yN; j <= plan.yS; j++) for (let i = plan.x0; i <= plan.x1; i++) r.px[j * r.w + i] = tone(roof, roofTone(plan, cover, i, j));
-    if (chimney) for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) r.px[(plan.yR - 3 + j) * r.w + x + (w >> 2) + i] = tone(C.stone, j ? -i : 1);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) r.px[(plan.yR - 3 + j) * r.w + x + (w >> 2) + i] = tone(C.stone, j ? -i : 1);
     outlinePass(r, C.ink);
     return { ...r, ax: x, ay: y, windows, flue: [w >> 2, plan.yR - 4 - y] };
   }
@@ -104,13 +104,13 @@ function makeLook(SEED) {
   }
   const DEER = { size: [0.85, 1.1], antlers: { chance: 0.4 }, hue: [24, 36] };
   function deer(random, fawn) {
-    const g = genomeFrom(DEER, random), s = g.size * (fawn ? 0.72 : 1), { legs } = gaitTiming('walk');
+    const g = genomeFrom(DEER, random), s = g.size * (fawn ? 0.72 : 1), { legs, duty } = gaitTiming('walk'), STRIDE = 1;
     const coat = coatColours(random, { hue: g.hue, spread: 8, s: [0.35, 0.5], l: [0.4, 0.5] }), back = packRgb(...coat.back), belly = packRgb(...coat.belly);
     const draw = (phase, grazing) => {
       const r = buffer(19, 15), y = 12, dot = (x, j, c) => (r.px[Math.round(j) * r.w + Math.round(x)] = c);
       for (const side of ['far', 'near'])
         legs.forEach((pair, k) => {
-          const f = footStep(phase + pair[side], 1, 1, 0.65), x = (k ? 6.5 : 11.5) + f.x + (side === 'far' ? 0.6 : 0);
+          const f = footStep(phase + pair[side], STRIDE, 1, duty), x = (k ? 6.5 : 11.5) + f.x + (side === 'far' ? 0.6 : 0);
           for (let j = 9; j <= y - (f.y > 0.5 ? 1 : 0); j++) dot(x, j, side === 'far' ? tone(back, -1) : back);
         });
       fillEllipse(r, 9, 7.5, 3.8 * s, 2 * s, back);
@@ -124,7 +124,7 @@ function makeLook(SEED) {
       outlinePass(r, C.ink);
       return { ...r, ax: 9, ay: y };
     };
-    return { walk: Array.from({ length: 8 }, (_, i) => draw((i / 8) * Math.PI * 2, false)), graze: draw(0, true) };
+    return { walk: Array.from({ length: 8 }, (_, i) => draw((i / 8) * Math.PI * 2, false)), graze: draw(0, true), turn: strideRate(STRIDE, duty) };
   }
   const gull = [['#...#', '.#.#.', '..#..'], ['.....', '##.##', '..#..']].map((rows) => spriteFromRows(rows, () => C.gull));
 

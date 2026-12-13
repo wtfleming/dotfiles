@@ -15,10 +15,11 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
   document.body.prepend(canvas);
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
     html, body { margin: 0; height: 100%; background: #10141c; overflow: hidden; }
-    body { display: grid; grid-template-rows: 1fr auto; place-items: center; font: 14px system-ui, sans-serif; color: #dfe5ee; }
+    body { display: grid; grid-template: 1fr auto / minmax(0, 1fr); place-items: center; font: 14px system-ui, sans-serif; color: #dfe5ee; }
     canvas { display: block; ${pixels ? 'image-rendering: pixelated;' : ''} }
-    form { display: flex; gap: 12px; align-items: center; padding: 10px; }
-    input, button { font: inherit; }` }));
+    form { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; align-items: center; padding: 10px; }
+    input, button { font: inherit; }
+    @media (pointer: coarse) { input, button { min-height: 44px; font-size: 16px; } }` }));
   const paint = scene(KIT.seedOf(words), g);
 
   let now = 0;

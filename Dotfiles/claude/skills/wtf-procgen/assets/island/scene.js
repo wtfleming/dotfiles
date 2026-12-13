@@ -1,9 +1,9 @@
 /* scene.js: the island through a day. The ground is painted once. A frame is the ground, its moving water, everything
    standing on it, the weather, the light of the hour, and then whatever glows, in that order. */
 KIT.stage({ w: 384, h: 216, duration: 24, pixels: true, seed: 'otter-point', scene: (SEED, g) => {
-  const { clamp, smoothstep, wrap, indexRandom, latticeHash, fractalNoise, SeededRandom, replay, packRgb, mixPacked, ditheredBorder, bayerThreshold, shadeEllipse,
+  const { clamp, smoothstep, wrap, indexRandom, latticeHash, fractalNoise, SeededRandom, replay, mixPacked, ditheredBorder, shadeEllipse,
     ditherEllipse, blitSprite, lineCells, wallShade, scalePacked, waterTime, waterPixel, hourLight, hourTables, gradeFrame, cloudShadows, fogBanks, lightningFlash,
-    flockStep, fleeVector, formationSlot, gaitTiming, strideRate, particleField, fall, hover, wrapAround } = KIT;
+    flockStep, fleeVector, formationSlot, particleField, fall, hover, wrapAround } = KIT;
   const W = 384, H = 216, LIFT = 4, DAY = 24; // LIFT: how many pixels a terrace stands above the one below. DAY: seconds in a day
   const look = makeLook(SEED), land = makeLand(SEED, W, H, look), { C, SEA, RIVER, tone } = look, { at, level } = land;
   const liftAt = (x, y) => Math.max(0, level[at(x, y)]) * LIFT;
@@ -59,7 +59,7 @@ KIT.stage({ w: 384, h: 216, duration: 24, pixels: true, seed: 'otter-point', sce
   }
 
   // ------------------------------------------------------------ who lives here. Everything that changes is inside make(), so any frame can be asked for
-  const cast = new SeededRandom(SEED + 5), WALK = gaitTiming('walk'), STRIDE = 2.2;
+  const cast = new SeededRandom(SEED + 5);
   const folk = land.roads.flatMap((line) => Array.from({ length: Math.min(4, 1 + Math.floor(line.length / 40)) }, () => ({ line, sprites: look.person(cast) })));
   const meadow = land.trees.concat([land.summit]).map((p) => ({ x: p.x, y: p.y + 6 })) // open grass, away from people
     .filter((p) => level[at(p.x, p.y)] >= 1 && land.main.has(at(p.x, p.y)) && !land.used[at(p.x, p.y)] && p.y < H - 10)
@@ -91,7 +91,7 @@ KIT.stage({ w: 384, h: 216, duration: 24, pixels: true, seed: 'otter-point', sce
       d.vx += (fx * 60 + (home > 16 ? (meadow.x - d.x) * 0.3 : 0)) * dt;
       d.vy += (fy * 60 + (home > 16 ? (meadow.y - d.y) * 0.3 : 0)) * dt;
       if (!grass(d.x, d.y)) Object.assign(d, { x: old.x, y: old.y, vx: -old.vx * 0.5, vy: -old.vy * 0.5 });
-      d.phase = old.phase + Math.hypot(d.x - old.x, d.y - old.y) * strideRate(STRIDE, WALK.duty);
+      d.phase = old.phase + Math.hypot(d.x - old.x, d.y - old.y) * herd[k].turn;
       if (Math.abs(d.vx) > 0.6) d.flip = d.vx < 0;
       return d;
     });

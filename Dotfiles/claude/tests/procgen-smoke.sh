@@ -79,9 +79,12 @@ kit "scattered points keep their distance" '
   if (p.length < 250) return `only ${p.length} points`;
   for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]) < 6) return `two are too near`;'
 kit "a sprite with its anchor between pixels is drawn" '
-  const r = K.buffer(9, 9), s = { ...K.buffer(3, 3), ax: 1.5, ay: 1.5 };
-  s.px.fill(1); K.blitSprite(r, s, 4, 4); K.blitSprite(r, s, 4, 4, { flip: true });
-  return r.px.some((c) => c) ? "" : "nothing was drawn";'
+  const s = { ...K.buffer(3, 1), ax: 1.5, ay: 0.5 }; s.px.set([1, 2, 3]);
+  for (const flip of [false, true]) {
+    const r = K.buffer(9, 9); K.blitSprite(r, s, 4, 4, { flip });
+    const got = [...r.px].filter((c) => c).join("");
+    if (got !== (flip ? "321" : "123")) return `flip ${flip} drew "${got}"`;
+  }'
 kit "a shadow leaves empty pixels empty, and a crown leaves other drawing alone" '
   const r = K.buffer(40, 40), near = K.packRgb(1, 0, 0);
   K.shadeEllipse(r, 9, 9, 5, 5); if (r.px.some((c) => c)) return "the shadow drew on nothing";
@@ -89,6 +92,41 @@ kit "a shadow leaves empty pixels empty, and a crown leaves other drawing alone"
   return r.px[0] === near ? "" : "a far pixel was painted";'
 kit "two very long number seeds differ" '
   return K.seedOf("9007199254740992") !== K.seedOf("9007199254740993") && K.seedOf("9".repeat(400)) < 1e6 && K.seedOf("42") === 42 ? "" : "they do not";'
+kit "a spine keeps its length and bends no further than asked" '
+  let p = Array.from({ length: 12 }, (_, i) => [-i * 5, 0]);
+  for (let f = 1; f < 300; f++) {
+    p = K.followSpine(p, [Math.sin(f / 9) * 40, Math.cos(f / 7) * 40], 5, 0.4);
+    for (let i = 1; i < p.length; i++) {
+      const at = (k) => Math.atan2(p[k][1] - p[k - 1][1], p[k][0] - p[k - 1][0]);
+      if (Math.abs(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) - 5) > 1e-9) return `length, frame ${f}`;
+      if (i > 1 && Math.abs(K.angleDiff(at(i - 1), at(i))) > 0.4 + 1e-9) return `bend, frame ${f}`;
+    }
+  }'
+kit "a foot seen from above waits, then steps to its place" '
+  let f = { x: 0, y: 0, t: 1 };
+  f = K.plantedFoot(f, [2.9, 0], 6, { dt: 0.05 }); if (f.x || f.t !== 1) return "moved too soon";
+  f = K.plantedFoot(f, [9, 0], 6, { dt: 0.05, mayStep: false }); if (f.x) return "moved when told not to";
+  for (let i = 0; i < 9; i++) f = K.plantedFoot(f, [3.1, 0], 6, { dt: 0.05 });
+  return f.x === 3.1 && f.z === 0 ? "" : `ended at ${f.x}`;'
+kit "a walker keeps to the tiles it may enter" '
+  const free = (x, y) => x >= 0 && y >= 0 && x < 6 && y < 6 && (x + y * 3) % 5 !== 4, random = new K.SeededRandom(2), seen = new Set();
+  let a = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+  for (let i = 0; i < 5000; i++) {
+    a = K.gridWalk(a, 0.1, { speed: 3, random, canStep: (x, y, i, j) => free(i, j) });
+    const x = Math.floor(a.x), y = Math.floor(a.y);
+    if (!free(x, y)) return `stood on ${x},${y}`;
+    seen.add(x + "," + y);
+  }
+  return seen.size > 3 ? "" : "it hardly moved";'
+kit "a straightened path has fewer corners and crosses nothing" '
+  const free = (x, y) => !(x > 3 && x < 7 && y < 8), clear = (a, b) => K.segmentClear(...a, ...b, 0.1, free);
+  const path = [...Array(10).keys()].map((y) => [1, y]).concat([...Array(8).keys()].map((i) => [i + 2, 9]), [...Array(9).keys()].map((i) => [9, 8 - i]));
+  const out = K.straightenPath(path, clear);
+  if (out.length >= path.length / 2) return `${out.length} corners left`;
+  for (let i = 1; i < out.length; i++) if (!clear(out[i - 1], out[i])) return `crosses at corner ${i}`;'
+kit "a polygon fills its square and nothing else" '
+  const r = K.buffer(9, 9); K.fillPolygon(r, [[1.5, 1.5], [5.5, 1.5], [5.5, 5.5], [1.5, 5.5]], 1);
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!!r.px[y * 9 + x] !== (x > 1 && x < 6 && y > 1 && y < 6)) return `wrong at ${x},${y}`;'
 kit "replay gives one state for a time, whatever was asked before" '
   const at = K.replay(0.1, () => ({ r: new K.SeededRandom(1), x: 0 }), (s) => (s.x += s.r.next())), first = at(2).x;
   at(5); at(0.3);
@@ -114,10 +152,10 @@ scene() {
 }
 SEEDS=12 scene "the island holds on 12 seeds" island 0 "12 seeds"
 SEEDS=12 scene "the valley holds on 12 seeds" valley 0 "12 seeds"
-scene "a page that throws" island 1 "page error: nope is not defined" scene.js "paintGround(t);
+scene "a page that throws" island 1 "page error: nope is not defined at scene.js:" scene.js "paintGround(t);
     paintThings" "nope(t);
     paintThings"
-scene "a page that throws for one seed only" island 1 "seed-1: no river" land.js "const inRiver =" "if (SEED !== KIT.seedOf('otter-point')) throw new Error('no river');
+scene "a page that throws for one seed only" island 1 "seed-1: page error: no river at land.js:" land.js "const inRiver =" "if (SEED !== KIT.seedOf('otter-point')) throw new Error('no river');
   const inRiver ="
 scene "a blank frame" valley 1 "is blank" scene.js "t = time;" "return;"
 scene "a frame that remembers the last one" valley 1 "changed after another was drawn" scene.js "t = time;" "t = time + (KIT.n = (KIT.n ?? 0) + 1) / 5;"
@@ -125,9 +163,44 @@ scene "a draw that rolls dice" valley 1 "calls Math.random() at scene.js:" scene
 scene "a clock in the world" island 1 "calls Date.now() at land.js:" land.js "const ROWS = H + 32;" "const ROWS = H + 32; Date.now();"
 scene "a seed nobody reads" island 1 "is the seed used?" scene.js "const look = makeLook(SEED)" "SEED = 7; const look = makeLook(SEED)"
 
-rc=0
-out=$(node "$SKILL/scripts/check.mjs" "$WORK/none.html" 2>&1) || rc=$?
-report "no page to check is not a pass" "$([ "$rc" = 2 ] && echo 1 || echo 0)" "exit $rc: $out"
+scene "a seed that never finishes drawing" valley 1 "seed-1: page error: did not finish in" scene.js "t = time;" "t = time; if (t && SEED === KIT.seedOf('seed-1')) { console.error('something else'); for (;;); }"
+
+# cannot LABEL PATTERN COMMAND...: the check could not run, which is neither a pass nor a bad scene.
+cannot() {
+  local label=$1 want=$2 rc=0 out ok=0
+  shift 2
+  out=$("$@" 2>&1) || rc=$?
+  if [ "$rc" = 2 ] && grep -qF -- "$want" <<<"$out"; then ok=1; fi
+  report "$label" "$ok" "exit $rc: $out"
+}
+rm -rf "$WORK/scene" && mkdir "$WORK/scene" && cp -R "$SKILL/assets/kit" "$SKILL/assets/island/." "$WORK/scene/"
+cannot "no page to check" "no such page" node "$SKILL/scripts/check.mjs" "$WORK/none.html"
+cannot "a sheet that cannot be written" "could not finish" node "$SKILL/scripts/check.mjs" "$WORK/scene/index.html" --seeds 2 --out "$WORK/none/seeds.png"
+cannot "no browser installed" "could not start the browser" env PLAYWRIGHT_BROWSERS_PATH="$WORK/none" node "$SKILL/scripts/check.mjs" "$WORK/scene/index.html"
+
+# Playwright sets navigator.webdriver, which hides the controls, so this one page is opened without it.
+cat > "$WORK/person.cjs" <<'JS'
+const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));
+(async () => {
+  const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), bad = [];
+  page.on("pageerror", (e) => bad.push(e.message));
+  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  await page.goto("file://" + process.argv[2]);
+  const at = () => page.evaluate(() => +document.forms[0].at.value);
+  await page.waitForFunction(() => +document.forms[0].at.value > 0.2, null, { timeout: 15000 }).catch(() => bad.push("it does not play"));
+  await page.click("[name=play]");
+  const paused = await at();
+  await page.waitForTimeout(300);
+  if ((await at()) !== paused) bad.push("Pause does not stop it");
+  bad.push(...(await page.evaluate(() => [...document.querySelectorAll("canvas, input, button")]
+    .filter((e) => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.bottom > innerHeight; }).map((e) => `off a phone screen: ${e.name || e.tagName}`))));
+  if (await page.evaluate(() => [...document.querySelectorAll("input, button")].some((e) => e.offsetHeight < 44))) bad.push("a control is too small to touch");
+  console.log(bad.join("; "));
+  await browser.close();
+})();
+JS
+out=$(node "$WORK/person.cjs" "$WORK/scene/index.html" 2>&1) || true
+report "opened by a person it plays, pauses and fits a phone" "$([ -z "$out" ] && echo 1 || echo 0)" "$out"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"
