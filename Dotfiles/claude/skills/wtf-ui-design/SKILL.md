@@ -69,6 +69,19 @@ Ask about the missing ones once, in one message, and only those that would chang
 material, existing brand, anything off limits, and two or three sites they like or can't stand, with why. With
 nobody to ask, go on without them.
 
+**Picture the reader before the page.** Name the one or two people most likely to open it, and for each: where they
+are and what on, what just happened to send them here, what they already know, and what would lose them. It changes
+what leads, not only the wording.
+
+| | A diner in the mountains | An electrician |
+|---|---|---|
+| Who | mostly tourists, planning or already driving | mostly locals, often with something broken |
+| Knows | nothing about the area | the towns, not whether to trust this firm |
+| Leads with | what the place is, whether it is open, how to get there | the phone number, the towns covered, how soon someone can come |
+| Never assumes | road nicknames, "the plaza", local distances | that they want a story |
+
+Where two readers want different things, decide who comes first and give the other a clear way on.
+
 **A missing fact stays missing.** Its section shrinks or goes, and the final report lists it. Never invent a
 customer, a figure, a quote, a logo, a price, an award or a person, and never build a form that pretends to have
 sent something. A fact worked out from given ones (the next date of "first Saturday") is fine, and goes in the
@@ -125,7 +138,7 @@ Done when one direction is picked, by the user or the roll.
 
 About 20 lines, in the scratch directory, before the real build. Every later choice is checked against it.
 
-- Who reads it and where, the mode, the one action, how it should feel and how strong it is
+- Who reads it, where, what they know already and what would lose them, the mode, the one action, how it should feel and how strong it is
 - The idea in one sentence, and the **signature**: the one new thing a visitor would describe to a friend. Everything
   round it is familiar and quiet: links, buttons, reading order and forms work as people expect. A second novelty
   has to earn its place, and when in doubt take one away
@@ -160,6 +173,7 @@ Done when each section in the contract exists, every control works, and you have
    > is this, who is it for, and what should they do next, from the first screen alone? What does the eye land on
    > first, and should it? What three words describe how it feels, and do they match the contract? Would this page
    > suit a neighbouring trade if the name were swapped? Could any shape be taken for something rude or unfortunate?
+   > Read it as the person the contract names: what would they not know, and what do they need that comes too late?
    > Is any text hard to read where it sits? Which claims have no source in the brief? What three things would a
    > blunt client complain about? Then name the ONE change that would improve it most: where it is, what the reader
    > suffers, and what to do, using no fact the brief lacks. Leave out everything smaller. End with SHIP if that
