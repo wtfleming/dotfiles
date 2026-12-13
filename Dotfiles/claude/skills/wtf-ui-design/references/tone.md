@@ -22,4 +22,7 @@ ask, choose by the reader and the people behind it, and say so.
 | Playful (children, games, events) | illustration, display type, strong colour | corporate greys |
 | Precise (tools, engineering, science) | the real product, technical drawing, figures | decoration that shows nothing |
 
+Size counts as much as trade. A small or family firm is hired for its people, so show them at work. A larger company
+can lead with the product, a render or a technical drawing, which would make a firm of five look like a brochure.
+
 The table is where to start, and the subject can overrule it: a family firm may want to look like a family.

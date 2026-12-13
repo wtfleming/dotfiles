@@ -41,9 +41,11 @@ drawing that started wrong, so get the shape right first and start again when it
    one corner radius and one line weight across the set.
 6. **Look at it large**, alone, for parts that float, gaps and wobbly edges. Three rounds at most. Then place it.
 
-Flat scenes drift cute: plump shapes, toy proportions, a bubbly headline face to match. Where the subject is
-playful, enjoy it. Elsewhere use the real object's proportions and plain lettering, or another style. Where the
-weather or season is yours to choose, show the place at its best.
+Flat scenes drift cute, and the cause is mostly too little true information: parts as plain rectangles, with nothing
+showing how they are made or joined. Colour and a straight-on view matter less. Where the subject is playful, enjoy
+it. Elsewhere use real parts at real sizes, fine lines of more than one weight, one hard shadow that follows the
+shape, and plain lettering, or use another style. Gradients on a flat drawing look fake, and a thick even outline
+makes it more of a cartoon. Where the weather or season is yours to choose, show the place at its best.
 
 ## Motion
 
