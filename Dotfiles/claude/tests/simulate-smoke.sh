@@ -9,7 +9,8 @@ set -Eeuo pipefail
 SKILL="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-simulate"
 cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installed}"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+server=
+trap '[ -z "$server" ] || kill "$server" 2>/dev/null; rm -rf "$WORK"' EXIT
 failures=0
 
 report() { # LABEL OK DETAIL
@@ -55,6 +56,19 @@ smoke "a draw that rolls dice" "$WORK/dice" 1 "Math.random() at render.js:"
 
 copy dice-map render.js "function treeSize(p) { return 0.5 +" "function treeSize(p) { [0].map(Math.random); return 0.5 +"
 smoke "dice rolled through a callback" "$WORK/dice-map" 1 "Math.random() at render.js:"
+
+# Served at /, an inline script has no file name in the stack.
+cp -R "$SKILL/assets/template" "$WORK/inline"
+echo '<script>Math.random()</script>' >> "$WORK/inline/index.html"
+port=$((20000 + RANDOM % 20000)) rc=0
+python3 -m http.server "$port" --bind 127.0.0.1 --directory "$WORK/inline" >/dev/null 2>&1 &
+server=$!
+curl -s --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null "http://127.0.0.1:$port/"
+out=$(node "$SKILL/scripts/smoke.mjs" "http://127.0.0.1:$port/" --out "$WORK/shot.png" 2>&1) || rc=$?
+kill "$server"
+wait "$server" 2>/dev/null || true
+server=
+report "dice in an inline script" "$([ "$rc" = 1 ] && grep -qF "Math.random() at index.html:" <<<"$out" && echo 1 || echo 0)" "exit $rc: $out"
 
 # What the panel says about a request must hold while that request is still on the road.
 cat > "$WORK/trip.js" <<'JS'

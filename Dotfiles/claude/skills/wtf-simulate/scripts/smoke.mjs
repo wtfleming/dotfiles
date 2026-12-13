@@ -95,8 +95,9 @@ await page.addInitScript(() => {
   const random = Math.random, callers = window.__random = new Set();
   Math.random = () => {
     // The first frame from a file: a callback has Array.map or the like in between.
-    const from = new Error().stack.match(/(?:https?|file):\S*?([\w.-]+\.(?:js|html):\d+):\d+/);
-    if (from) callers.add(from[1]);
+    // An address that ends in / is the page itself.
+    const from = new Error().stack.match(/(?:https?|file):\S*?([\w.-]+\.(?:js|html)|\/)(?:\?[^\s:]*)?:(\d+):\d+/);
+    if (from) callers.add(`${from[1] === '/' ? 'index.html' : from[1]}:${from[2]}`);
     return random();
   };
 });

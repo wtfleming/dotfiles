@@ -321,7 +321,7 @@
        reads as clutter and competes with the landmarks for attention. */
     for (var k = 0; k < 4; k++) {
       var lx = 13 + k * 9;
-      props.push({ kind: 'lamp', x: lx, y: k % 2 ? 10.1 : 5.9, seed: lx });
+      props.push({ kind: 'lamp', x: lx, y: k % 2 ? 10.1 : 5.9 });
     }
   }
 
