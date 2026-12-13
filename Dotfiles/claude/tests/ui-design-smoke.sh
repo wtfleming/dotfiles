@@ -13,6 +13,7 @@ cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installe
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 failures=0
+SR=".sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}"
 
 # page CSS BODY: the clean page with more CSS and more at the end of its body.
 page() {
@@ -62,6 +63,9 @@ check "crowded small targets" 1 "too close to" ".t a{display:inline-block;font-s
 check "a small target with room" 0 "nothing found" ".t a{font-size:10px;line-height:12px;display:inline-block;margin:24px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
 check "focus nobody can see" 1 'button "Go" looks the same with and without focus' "button.x:focus-visible{outline:none}" '<button class="x">Go</button>'
 check "focus shown on the label" 0 "nothing found" "label:focus-within{outline:3px solid #06c}input{outline:none;opacity:0}" '<label>Pick <input type="checkbox"></label>'
+check "focus shown on the far edge of a big label" 0 "nothing found" ".big{display:block;height:200px;padding:40px;border-bottom:4px solid #fff}.big:focus-within{border-color:#06c}.big input{outline:none}" '<label class="big"><input type="checkbox"> Pick</label>'
+check "focus a big label does not show" 1 "looks the same with and without focus" ".big{display:block;height:200px;padding:40px}.big input{outline:none}" '<label class="big"><input type="checkbox"> Pick</label>'
+check "text only a screen reader gets" 0 "nothing found" "$SR" '<p class="sr">Words for a <b>screen</b> reader</p><fieldset><legend class="sr">Your tools</legend>One</fieldset><table><thead class="sr"><tr><th>Name</th><th><span>Price</span></th></tr></thead><tr><td>Saw</td><td>4</td></tr></table>'
 check "a Tab that never leaves" 0 'focus past button#s "Stay"' "" \
   '<button id="s">Stay</button><script>onkeydown=(e)=>{if(e.key==="Tab"){e.preventDefault();s.focus()}}</script>'
 check "a div with a click handler" 1 'div.card "Open" looks clickable' ".card{cursor:pointer}" '<div class="card"><b>Open</b></div>'

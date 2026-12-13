@@ -23,7 +23,8 @@ matches its one action and borrow single sections from the others.
 | **Subscribe** (newsletter, podcast) | the email field or the latest episode, in the first screen | a real issue, who makes it, the archive | the archive, or the field again |
 | **Listen** (band, film, publication) | the new release, with its links side by side | the release, dates, earlier work | dates or catalogue |
 
-The first screen shows **the thing itself**: the room, the cover, the running product. A picture of the product is
+The first screen shows **the thing itself**: the room, the cover, the running product. A stranger should know what
+the place or product is at a glance, before reading and before being asked for anything. A picture of the product is
 a real screenshot, or the real interface built in HTML. **With no pictures**, lead with type, a fact set large (the
 date, the price, the menu), or a drawing that shows what a photo could not, such as how the thing comes apart. Ask
 for photos in the report, and never leave grey boxes where they would go. A page with three facts is a short page,
@@ -61,9 +62,12 @@ not a padded one.
 
 ## Motion
 
-One moment that means something, or none. Motion answers the user or reports work in progress. The more often an
-action is repeated, the less it should move. Content is visible without it: no section waits on a scroll to appear,
-and the page reads with JavaScript off. Name the properties in a transition, and honour `prefers-reduced-motion`.
+On a page that persuades, motion that shows what the thing does can say it faster than the headline: tools leaving a
+wall, a file being read line by line. Build it around the subject, not around sections fading in. On a screen people
+work in, motion only answers the user or reports progress, and the more often an action is repeated, the less it
+should move. Nothing loops beside text someone is reading. Content is visible without it: no section waits on a
+scroll to appear, and the page reads with JavaScript off. Name the properties in a transition, and honour
+`prefers-reduced-motion`.
 
 ## Interface rules
 

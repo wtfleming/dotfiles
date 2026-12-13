@@ -70,6 +70,10 @@ function measure({ phone, first: firstWidth }) {
     return `${el.tagName.toLowerCase()}${id}${text ? ` "${text}"` : ''}`;
   };
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const forReaders = (el) => {   // clipped to a dot, so only a screen reader gets it
+    for (let a = el; a; a = a.parentElement) if (a.offsetWidth < 8 && a.offsetHeight < 8 && getComputedStyle(a).overflowX !== 'visible') return true;
+    return false;
+  };
   const root = document.documentElement;
 
   const extra = root.scrollWidth - root.clientWidth;
@@ -130,13 +134,13 @@ function measure({ phone, first: firstWidth }) {
   const seen = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,svg,:disabled,[aria-disabled=true]') || !shown(el)) continue;
+    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,svg,:disabled,[aria-disabled=true]') || !shown(el) || forReaders(el)) continue;
     seen.add(el);
     const range = document.createRange();
     range.selectNodeContents(n);
     const first = () => [...range.getClientRects()].find((r) => r.width > 2 && r.height > 2);
     const box = el.getBoundingClientRect();
-    if (!first() || box.width < 2 || box.height < 2) continue;   // visually hidden text
+    if (!first() || box.width < 2 || box.height < 2) continue;
     // Centring a box wider than the window can leave its text outside.
     let r;
     for (const inline of ['center', 'start', 'end']) {
@@ -210,16 +214,20 @@ async function walkFocus(page, width, height) {
     const at = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) return null;
-      const r = el.getBoundingClientRect(), again = !!el.dataset.walked;
+      const again = !!el.dataset.walked;
+      // Its labels count: a card that is one big label often shows the focus on its own edge.
+      const boxes = [el, ...(el.labels ?? [])].map((e) => e.getBoundingClientRect());
+      const x = Math.min(...boxes.map((r) => r.left)), y = Math.min(...boxes.map((r) => r.top));
+      const w = Math.max(...boxes.map((r) => r.right)) - x, h = Math.max(...boxes.map((r) => r.bottom)) - y;
       el.dataset.walked = '1';
       const text = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('name') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      return { again, x: r.x, y: r.y, w: r.width, h: r.height, frame: el.tagName === 'IFRAME', name: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${text ? ` "${text}"` : ''}` };
+      return { again, x, y, w, h, frame: el.tagName === 'IFRAME', name: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${text ? ` "${text}"` : ''}` };
     });
     if (!at) { ended = true; break; }
     if (at.again) { skipped[`focus past ${at.name}, where Tab goes round in a loop`] = []; ended = true; break; }
     stops++;
     if (at.frame) break;
-    // Padded, so a ring drawn outside the element and a styled parent or label are in the patch.
+    // Padded, so a ring drawn outside the element and a styled parent are in the patch.
     const x = Math.max(0, at.x - 12), y = Math.max(0, at.y - 12);
     const clip = { x, y, width: Math.min(width, at.x + at.w + 12) - x, height: Math.min(height, at.y + at.h + 12) - y };
     if (clip.width < 1 || clip.height < 1) { found.push(['focus', `${at.name} takes focus while off the screen`]); continue; }

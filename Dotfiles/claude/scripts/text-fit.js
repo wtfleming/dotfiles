@@ -14,10 +14,10 @@
  *   overlap   two pieces of text whose boxes cross.
  *
  * Boxes are bounding rectangles, so text inside a circle or a rounded corner is judged by
- * the shape's box, not its curve. Text that is hidden or fully transparent is skipped, and
- * so is text running past an ancestor that truncates it (text-overflow: ellipsis,
- * line-clamp) or scrolls, since it is hidden there on purpose. Text that fits inside such
- * an ancestor is judged like any other. Canvas text is invisible here.
+ * the shape's box, not its curve. Text that is hidden, fully transparent or clipped to a dot
+ * for screen readers is skipped, and so is text running past an ancestor that truncates it
+ * (text-overflow: ellipsis, line-clamp) or scrolls, since it is hidden there on purpose. Text
+ * that fits inside such an ancestor is judged like any other. Canvas text is invisible here.
  */
 (function () {
   const SLACK = 1;   // px of overhang that is antialiasing, not overflow
@@ -28,6 +28,7 @@
     for (let e = el; e && e.nodeType === 1; e = e.parentElement || e.parentNode) {
       const cs = getComputedStyle(e);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+      if (clips(cs) && e.offsetWidth < 8 && e.offsetHeight < 8) return false;   // kept for screen readers
     }
     return true;
   }

@@ -58,7 +58,9 @@ real images. Then write two lists.
 - **Have**, each with its source: what it is in one plain sentence, who it is for, the **one action** the screen
   exists for (what the visitor does, and the control that gets them there: "come along" by way of "add to
   calendar"), what they use today instead, what is true here and nowhere else, real numbers, names and quotes, the
-  words its users use, an honest limit, the pictures that exist.
+  words its users use, an honest limit, the pictures that exist, and **how the page should feel** to the person
+  reading it, in two or three plain words ("warm, unhurried"). Where nobody says, work it out from who they are and
+  where they read it, and lean towards easy on the eyes. Loud needs a reason in the brief.
 - **Missing**: what the screen needs and nobody has given.
 
 Ask about the missing ones once, in one message, and only those that would change the design: audience, action,
@@ -85,16 +87,18 @@ Skip this when the user has already fixed both the look and the layout.
 3. **Write three directions** that differ in composition, type, colour *and* what the first screen shows. Two that
    would look alike after swapping palettes are one direction. One that would suit a neighbouring trade as well
    needs pushing further. Where the project has a design system, its type and colour hold, and the three differ in
-   composition and in what leads.
+   composition and in what leads. All three have the feel from step 2: distinctive does not mean forceful. On a
+   *persuade* or *experience* page, at least one uses motion to show what the subject does.
 4. **Sketch the first screen of each**, in one throwaway file apiece in a scratch directory, with real words and
-   real material and no lorem ipsum. Keep them rough: no states, no lower sections. Screenshot all three at one
-   size, look at them, and redo any two that converged.
-5. **Show the pictures first**, then one line on each idea, and let the user pick or combine. Do not say which is
-   your favourite unless asked.
+   real material and no lorem ipsum. On a page for strangers, each shows what the thing is before it asks for
+   anything: a form, a price or a membership card does not lead. Keep them rough: no states, no lower sections.
+   Screenshot all three at one size, look at them, and redo any two that converged.
+5. **Show the pictures first**, and the files where one moves, then one line on each idea. Let the user pick or
+   combine. Do not say which is your favourite unless asked.
 
 **Unattended** (nobody can answer, or the user said to decide): roll for it, and build what comes up. Choosing
-yourself leads back to the safe one. Say in the report that it was rolled, and where
-the other sketches are.
+yourself leads back to the safe one. Say in the report that it was rolled, and where the other
+sketches are.
 
 ```bash
 node -p '1 + Math.floor(Math.random() * 3)'
@@ -106,7 +110,7 @@ Done when one direction is picked, by the user or the roll.
 
 About 20 lines, in the scratch directory, before the real build. Every later choice is checked against it.
 
-- Who reads it and where, the mode, the one action
+- Who reads it and where, the mode, the one action, how it should feel
 - The idea in one sentence, and the **signature**: the one place boldness is spent. Everything else stays quiet
 - Type: faces, sizes, weights. Colour: each one's role. Spacing and corner scale
 - The first screen: what is on it, and what the eye meets first, second and third
@@ -136,10 +140,11 @@ Done when each section in the contract exists, every control works, and you have
 
    > You did not build this page. Look at every screenshot before you read the contract. Then answer in order. What
    > is this, who is it for, and what should they do next, from the first screen alone? What does the eye land on
-   > first, and should it? Would this page suit a neighbouring trade if the name were swapped? Which claims have no
-   > source in the brief? Then name the ONE change that would improve it most: where it is, what the reader
-   > suffers, and what to do, using no fact the brief lacks. Leave out everything smaller. End with SHIP if that
-   > change is optional, or FIX if it is not. You may not edit anything.
+   > first, and should it? What three words describe how it feels, and do they match the contract? Would this page
+   > suit a neighbouring trade if the name were swapped? Which claims have no source in the brief? Then name the ONE
+   > change that would improve it most: where it is, what the reader suffers, and what to do, using no fact the
+   > brief lacks. Leave out everything smaller. End with SHIP if that change is optional, or FIX if it is not. You
+   > may not edit anything.
 
 4. On **SHIP**, stop, and put the optional change in the report. On **FIX**, copy the current version aside, make
    that one change, re-run the checker, and send new screenshots to a new critic. **Three rounds at most.** Keep
