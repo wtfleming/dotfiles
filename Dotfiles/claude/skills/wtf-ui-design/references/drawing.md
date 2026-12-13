@@ -1,7 +1,7 @@
 # Drawing pictures with these scripts
 
 Copy the skill's `scripts/draw/` and `scripts/blender/` into a scratch directory, run `npm ci` in `draw/`, and run the
-commands from that directory. `node <script>` alone shows its usage. [styles.md](styles.md) says which picture suits
+commands from the scratch directory itself. `node <script>` alone shows its usage. [styles.md](styles.md) says which picture suits
 what.
 
 | Picture | Command |
@@ -30,7 +30,8 @@ Copy `draw/valve.mjs` into the project and point its import at `draw/shapes.mjs`
 - Camera: `fov` 15 to 30, from far off. Wider distorts.
 - Manual: near-white, one or two mid tones, one accent.
 - Screen print: use 0 or 1 for flat areas. Values between become grain, and grain everywhere looks dirty.
-- Map: at most 10 km across. Answer 502 or 504 means a busy server: wait, then run it again.
+- Map: at most 10 km across. Answer 502 or 504 means a busy server: wait, then run it again. "The map
+  server did not finish" means too much was asked for: use a smaller bbox.
 
 ## Blender
 

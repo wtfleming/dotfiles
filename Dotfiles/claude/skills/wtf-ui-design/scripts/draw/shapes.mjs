@@ -36,8 +36,12 @@ export function extrude(shape, back, front, curveSegments = 24) {
 /* Turned on a lathe round the y axis. The profile is [radius, height] points, from the bottom up. */
 export const lathe = (profile, segments = 48) => new LatheGeometry(profile.map((p) => new Vector2(...p)), segments);
 
-/* A path with each corner turned on a true radius, as pipe and cable are bent. */
-export function bend(points, radius, step = 3) {
+const BEND_STEP = 3;   // mm between points round a bend
+const TUBE_SIDES = 24;
+const LONGEST_MITRE = 3;   // times the tube's width, so that a hairpin does not end in a spike
+
+/* A path with each corner turned on a true radius, as pipe and cable are bent. With a radius of 0 it stays sharp. */
+export function bend(points, radius) {
   const path = [points[0].clone()];
   points.slice(1, -1).forEach((corner, i) => {
     const before = points[i];
@@ -45,19 +49,18 @@ export function bend(points, radius, step = 3) {
     const toBefore = before.clone().sub(corner).normalize();
     const toAfter = after.clone().sub(corner).normalize();
     const angle = toBefore.angleTo(toAfter);
-    if (angle > Math.PI - 0.02) {
+    if (radius === 0 || angle > Math.PI - 0.02) {
       path.push(corner.clone());
       return;
     }
-    const wanted = Array.isArray(radius) ? radius[i] : radius;
     const room = 0.49 * Math.min(corner.distanceTo(before), corner.distanceTo(after));
-    const setback = Math.min(wanted / Math.tan(angle / 2), room);
+    const setback = Math.min(radius / Math.tan(angle / 2), room);
     const actual = setback * Math.tan(angle / 2);
     const centre = toBefore.clone().add(toAfter).normalize().multiplyScalar(actual / Math.sin(angle / 2)).add(corner);
     const from = corner.clone().addScaledVector(toBefore, setback).sub(centre);
     const to = corner.clone().addScaledVector(toAfter, setback).sub(centre);
     const sweepAngle = from.angleTo(to);
-    const steps = Math.max(3, Math.ceil(sweepAngle * actual / step));
+    const steps = Math.max(3, Math.ceil(sweepAngle * actual / BEND_STEP));
     for (let k = 0; k <= steps; k++) {
       const fromShare = Math.sin((1 - k / steps) * sweepAngle) / Math.sin(sweepAngle);
       const toShare = Math.sin((k / steps) * sweepAngle) / Math.sin(sweepAngle);
@@ -69,25 +72,31 @@ export function bend(points, radius, step = 3) {
 }
 
 /* A solid tube along a path, `radius` across its side and `depth` the other way. */
-export function sweep(path, radius, depth = radius, segments = 24, side = new Vector3(1, 0, 0)) {
+export function sweep(path, radius, depth = radius) {
+  const segments = TUBE_SIDES;
   const positions = [];
   const normals = [];
   const triangles = [];
   const normal = new Vector3();
   path.forEach((point, i) => {
-    const before = path[Math.max(i - 1, 0)];
-    const after = path[Math.min(i + 1, path.length - 1)];
-    const along = after.clone().sub(before).normalize();
+    const leaving = path[Math.min(i + 1, path.length - 1)].clone().sub(path[Math.min(i, path.length - 2)]).normalize();
+    const arriving = path[Math.max(i, 1)].clone().sub(path[Math.max(i - 1, 0)]).normalize();
+    const along = arriving.add(leaving).normalize();
     if (i === 0) {
-      normal.copy(side);
-      if (Math.abs(side.dot(along)) > 0.998) normal.set(0, 0, 1);
+      normal.set(1, 0, 0);
+      if (Math.abs(normal.dot(along)) > 0.998) normal.set(0, 0, 1);
     }
+    // A cut across a corner is longer than the tube is wide, as in a mitre joint.
+    const halfTurn = along.dot(leaving);   // its cosine
+    const outwards = leaving.clone().addScaledVector(along, -halfTurn).normalize();
     normal.addScaledVector(along, -normal.dot(along)).normalize();
     const across = along.clone().cross(normal);
     for (let k = 0; k < segments; k++) {
       const cos = Math.cos(k / segments * Math.PI * 2);
       const sin = Math.sin(k / segments * Math.PI * 2);
-      positions.push(...point.clone().addScaledVector(normal, cos * radius).addScaledVector(across, sin * depth));
+      const offset = normal.clone().multiplyScalar(cos * radius).addScaledVector(across, sin * depth);
+      offset.addScaledVector(outwards, offset.dot(outwards) * (Math.min(1 / halfTurn, LONGEST_MITRE) - 1));
+      positions.push(...offset.add(point));
       normals.push(...normal.clone().multiplyScalar(cos / radius).addScaledVector(across, sin / depth).normalize());
     }
   });
@@ -138,7 +147,8 @@ export function part(material, geometry, { turn = [0, 0, 0], move = [0, 0, 0], m
 }
 
 export function tube(material, points, radius, { bendRadius = 0, depth = radius } = {}) {
-  const path = bend(points.map((p) => new Vector3(...p)), bendRadius);
+  const places = points.map((p) => new Vector3(...p));
+  const path = bend(places.filter((place, i) => i === 0 || !place.equals(places[i - 1])), bendRadius);
   return part(material, sweep(path, radius, depth), { tubeRadius: radius });
 }
 

@@ -87,8 +87,10 @@ export function createScene(items, view, wall) {
   const lightOn = ({ point, normal }, direction, far = Infinity) => {
     const facing = normal.dot(direction);
     if (facing <= 0) return 0;
-    const blocker = cast(point.clone().addScaledVector(normal, CLEARANCE), direction, 0, far);
-    return blocker && partOfFace[blocker.faceIndex].shadow !== false ? 0 : facing;
+    const from = point.clone().addScaledVector(normal, CLEARANCE);
+    let blocker = cast(from, direction, 0, far);
+    while (blocker && partOfFace[blocker.faceIndex].shadow === false) blocker = cast(from, direction, blocker.distance + 0.01, far);
+    return blocker ? 0 : facing;
   };
 
   /* How far off the nearest part is. The wall counts as background. */

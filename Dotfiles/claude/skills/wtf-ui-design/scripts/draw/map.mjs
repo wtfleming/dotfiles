@@ -20,8 +20,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadFeatures, loadHeights } from './map-data.mjs';
-import { findWalk } from './map-route.mjs';
-import { areaOf, blur, contours, distance, escapeText, pathData, simplify } from './paths.mjs';
+import { canWalk, findWalk } from './map-route.mjs';
+import { areaOf, blur, contours, distance, escapeText, pathData, simplify, wind, wrap } from './paths.mjs';
 
 const COLORS = {
   land: '#e3e6cf', shade: '#b5bfbb', wood: '#8fa873', grass: '#f0efdc', rock: '#6f7468', contour: '#7d7448',
@@ -49,10 +49,9 @@ const folder = join(dirname(placeFile), 'map-data');
 const features = await loadFeatures(bbox, folder);
 const waysWhere = (test) => features.filter((feature) => feature.type === 'way' && feature.tags && test(feature.tags));
 
-/* A lake or wood can be a relation, whose outline comes as separate ways to be joined end to end. */
-function ringsOf(feature) {
-  if (feature.type === 'way') return [feature.geometry.map(toPage)];
-  const pieces = feature.members.filter((member) => member.geometry).map((member) => member.geometry.map(toPage));
+/* Joins lines end to end into rings. */
+function joinRings(lines) {
+  const pieces = [...lines];
   const rings = [];
   while (pieces.length) {
     let ring = pieces.pop();
@@ -66,6 +65,16 @@ function ringsOf(feature) {
     rings.push(ring);
   }
   return rings;
+}
+
+/* A lake or wood can be a relation, whose outlines and holes come as separate ways. */
+function ringsOf(feature) {
+  if (feature.type === 'way') return [wind(feature.geometry.map(toPage), false)];
+  const members = feature.members.filter((member) => member.geometry);
+  return [false, true].flatMap((isHole) => {
+    const lines = members.filter((member) => (member.role === 'inner') === isHole).map((member) => member.geometry.map(toPage));
+    return joinRings(lines).map((ring) => wind(ring, isHole));
+  });
 }
 
 function areas(test) {
@@ -148,8 +157,10 @@ function drawPeak({ name, side }) {
   if (!peak) throw new Error(`no peak called ${name} inside the bbox`);
   const [x, y] = toPage(peak);
   const [dx, dy, anchor] = { left: [-9, 4, 'end'], right: [9, 4, 'start'], above: [0, -9, 'middle'] }[side];
+  const metres = /^(-?\d+(\.\d+)?)( ?m)?$/.exec(peak.tags.ele)?.[1];   // a number, perhaps with m after it
+  const summit = metres ? `<tspan class="height" dx="6">${Math.round(metres)} m</tspan>` : '';
   return `<path fill="${COLORS.ink}" d="M${x - 5.5} ${y + 4}h11l-5.5 -9z"/>
-<text class="peak" text-anchor="${anchor}" x="${x + dx}" y="${y + dy}">${escapeText(name)}<tspan class="height" dx="6">${Math.round(peak.tags.ele)} m</tspan></text>`;
+<text class="peak" text-anchor="${anchor}" x="${x + dx}" y="${y + dy}">${escapeText(name)}${summit}</text>`;
 }
 
 function drawLabel({ text, at: [lat, lon], style, turn = 0, align = 'middle' }) {
@@ -158,7 +169,7 @@ function drawLabel({ text, at: [lat, lon], style, turn = 0, align = 'middle' }) 
 }
 
 function drawRoute() {
-  const ways = waysWhere((tags) => tags.highway && tags.access !== 'private');
+  const ways = waysWhere((tags) => tags.highway && canWalk(tags));
   const walk = findWalk(ways, route);
   console.log(`the route is ${(walk.metres / 1000).toFixed(1)} km`);
   const d = linePath(walk.places);
@@ -172,12 +183,14 @@ function drawMarker() {
 }
 
 function drawFooter() {
-  const scaleMetres = [100, 200, 500, 1000, 2000, 5000].findLast((metres) => metres * pixelsPerMetre < width / 4);
+  const scaleMetres = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].findLast((metres) => metres * pixelsPerMetre < width / 4) ?? 10;
   const scale = scaleMetres < 1000 ? `${scaleMetres} m` : `${scaleMetres / 1000} km`;
   const bar = scaleMetres * pixelsPerMetre;
   const credits = ['© OpenStreetMap contributors'];
   if (hills) credits.push(`Heights: ${hills.credit}`);
-  const rows = width < 600 ? credits : [credits.join('. ')];
+  // 6.5px is a wide guess for a letter, since the font that shows may not be Gill Sans.
+  const room = width - 12 - (bar + 18 + scale.length * 6.5 + 12);
+  const rows = (width < 600 ? credits : [credits.join('. ')]).flatMap((credit) => wrap(credit, room / 6.5));
   const baseline = height - 10 - (rows.length - 1) * 16;
   const creditRows = rows.map((row, i) => (
     `<text class="footer" text-anchor="end" x="${width - 12}" y="${baseline + i * 16}">${escapeText(row)}</text>`));
@@ -217,7 +230,7 @@ ${hills ? await drawHills() : ''}
 <path fill="none" stroke="${COLORS.ink}" stroke-width=".5" opacity=".8" d="${cliffTicks()}"/>
 <path fill="none" stroke="${COLORS.stream}" stroke-width=".8" d="${lines(isStream)}"/>
 <path fill="none" stroke="${COLORS.water}" stroke-width="1.8" d="${lines((tags) => tags.waterway === 'river')}"/>
-<path fill="${COLORS.water}" fill-rule="evenodd" d="${areas((tags) => tags.natural === 'water')}"/>
+<path fill="${COLORS.water}" d="${areas((tags) => tags.natural === 'water')}"/>
 <path fill="none" stroke="${COLORS.path}" stroke-width=".8" stroke-dasharray="3.4 2.3" stroke-linecap="butt" d="${lines(isPath)}"/>
 <g fill="none" stroke="${COLORS.roadEdge}"><path stroke-width="4.1" d="${roads}"/><path stroke-width="2.2" d="${lanes}"/></g>
 <g fill="none" stroke="${COLORS.road}"><path stroke-width="2.5" d="${roads}"/><path stroke-width="1.1" d="${lanes}"/></g>

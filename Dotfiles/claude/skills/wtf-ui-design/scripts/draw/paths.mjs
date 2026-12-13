@@ -2,14 +2,20 @@
 
 export const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-export function areaOf(loop) {
+/* Positive when the loop runs clockwise on the page. */
+function signedArea(loop) {
   let doubled = 0;
   loop.forEach((p, i) => {
     const q = loop[(i + 1) % loop.length];
     doubled += p[0] * q[1] - q[0] * p[1];
   });
-  return Math.abs(doubled) / 2;
+  return doubled / 2;
 }
+
+export const areaOf = (loop) => Math.abs(signedArea(loop));
+
+/* Outlines all run one way and holes the other, so overlapping areas add up and only a hole is left empty. */
+export const wind = (loop, isHole) => (signedArea(loop) > 0 === isHole ? [...loop].reverse() : loop);
 
 /* Drops the points that sit within `tolerance` of a straight line (Douglas-Peucker). */
 export function simplify(points, tolerance) {
@@ -165,6 +171,16 @@ export function blur(values, width, height) {
 }
 
 export const escapeText = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+/* Text broken between words into rows of at most `letters`. */
+export function wrap(text, letters) {
+  const rows = [];
+  for (const word of text.split(' ')) {
+    if (rows.length && rows.at(-1).length + 1 + word.length <= letters) rows[rows.length - 1] += ` ${word}`;
+    else rows.push(word);
+  }
+  return rows;
+}
 
 /* The d attribute of an SVG path. */
 export function pathData(lines, { closed = false } = {}) {

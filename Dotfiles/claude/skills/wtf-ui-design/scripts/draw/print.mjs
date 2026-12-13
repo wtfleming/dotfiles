@@ -34,6 +34,10 @@ const items = build();
 const scene = createScene(items.filter((item) => !item.glass), cameras[cameraName], wall);
 const glassItems = items.filter((item) => item.glass);
 const glassScene = glassItems.length ? createScene(glassItems, cameras[cameraName]) : null;
+if (glassScene) {
+  const clearOfGlass = glassScene.isVisible;
+  glassScene.isVisible = (point, ...rest) => clearOfGlass(point, ...rest) && scene.isVisible(point);
+}
 const { width, height } = scene;
 
 const clamp = (v, low = 0, high = 1) => Math.min(high, Math.max(low, v));

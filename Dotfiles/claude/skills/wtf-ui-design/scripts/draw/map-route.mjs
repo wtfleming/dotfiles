@@ -4,6 +4,15 @@
 const COST = { path: 1, footway: 1, bridleway: 1, steps: 1, pedestrian: 1, track: 1.1 };
 const ROAD_COST = 2.5;
 
+const NOT_FOR_WALKERS = ['motorway', 'motorway_link', 'construction', 'proposed', 'raceway'];
+const CLOSED = ['no', 'private', 'use_sidepath'];
+
+/* foot says who may walk there, and overrules both access and the kind of road. */
+export function canWalk({ highway, foot, access }) {
+  if (foot) return !CLOSED.includes(foot);
+  return !NOT_FOR_WALKERS.includes(highway) && !CLOSED.includes(access);
+}
+
 const METRES_PER_DEGREE = 111250;
 function metresBetween(a, b) {
   const eastWest = (a.lon - b.lon) * METRES_PER_DEGREE * Math.cos(a.lat * Math.PI / 180);
@@ -11,24 +20,52 @@ function metresBetween(a, b) {
   return Math.hypot(eastWest, northSouth);
 }
 
-function buildNetwork(ways) {
-  const network = new Map();
-  const junction = (place) => {
-    const key = `${place.lat} ${place.lon}`;
-    if (!network.has(key)) network.set(key, { place, links: [] });
-    return network.get(key);
-  };
+/* Every stretch between two points of a way. Ways meet where they share a node: a bridge and the path under it can have
+ * a point at the same place and not meet. */
+function stretchesOf(ways) {
+  const junctions = new Map();
+  const stretches = [];
   for (const way of ways) {
     const cost = COST[way.tags.highway] ?? ROAD_COST;
-    way.geometry.slice(1).forEach((place, i) => {
-      const a = junction(way.geometry[i]);
-      const b = junction(place);
-      const metres = metresBetween(a.place, b.place);
-      a.links.push({ to: b, metres, cost: metres * cost });
-      b.links.push({ to: a, metres, cost: metres * cost });
+    const along = way.nodes.map((node, i) => {
+      if (!junctions.has(node)) junctions.set(node, { place: way.geometry[i], links: [] });
+      return junctions.get(node);
     });
+    along.slice(1).forEach((b, i) => stretches.push({ a: along[i], b, cost }));
   }
-  return [...network.values()];
+  return stretches;
+}
+
+/* How far along a stretch, 0 to 1, it comes closest to a place, and how close. */
+function closest({ a, b }, stop) {
+  const metresFrom = ({ lat, lon }) => [
+    (lon - stop.lon) * METRES_PER_DEGREE * Math.cos(stop.lat * Math.PI / 180),
+    (lat - stop.lat) * METRES_PER_DEGREE,
+  ];
+  const [x, y] = metresFrom(a.place);
+  const [endX, endY] = metresFrom(b.place);
+  const [dx, dy] = [endX - x, endY - y];
+  const share = Math.min(1, Math.max(0, -(x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+  return { share, metres: Math.hypot(x + dx * share, y + dy * share) };
+}
+
+/* The junction at the nearest point of any stretch, which is split there if it has none. */
+function joinNearest(stretches, stop) {
+  let best = { metres: Infinity };
+  for (const stretch of stretches) {
+    const { share, metres } = closest(stretch, stop);
+    if (metres < best.metres) best = { stretch, share, metres };
+  }
+  const { stretch, share } = best;
+  if (!stretch) throw new Error('there is no path or road to walk on the map');
+  const { a, b, cost } = stretch;
+  if (share === 0) return a;
+  if (share === 1) return b;
+  const between = (from, to) => from + (to - from) * share;
+  const middle = { place: { lat: between(a.place.lat, b.place.lat), lon: between(a.place.lon, b.place.lon) }, links: [] };
+  stretch.b = middle;
+  stretches.push({ a: middle, b, cost });
+  return middle;
 }
 
 /* Dijkstra's search. Returns the links to walk, in order. */
@@ -59,14 +96,15 @@ function cheapestWay(start, end) {
   return links;
 }
 
-/* From stop to stop, each [lat, lon] and moved to the nearest path. Returns { places, metres }. */
+/* From stop to stop, each [lat, lon] and moved to the nearest point of a path. Returns { places, metres }. */
 export function findWalk(ways, stops) {
-  const network = buildNetwork(ways);
-  const nearest = ([lat, lon]) => {
-    const distances = network.map((junction) => metresBetween(junction.place, { lat, lon }));
-    return network[distances.indexOf(Math.min(...distances))];
-  };
-  const junctions = stops.map(nearest);
+  const stretches = stretchesOf(ways);
+  const junctions = stops.map(([lat, lon]) => joinNearest(stretches, { lat, lon }));
+  for (const { a, b, cost } of stretches) {
+    const metres = metresBetween(a.place, b.place);
+    a.links.push({ to: b, metres, cost: metres * cost });
+    b.links.push({ to: a, metres, cost: metres * cost });
+  }
   const links = junctions.slice(1).flatMap((junction, i) => cheapestWay(junctions[i], junction));
   return {
     places: [junctions[0].place, ...links.map((link) => link.to.place)],
