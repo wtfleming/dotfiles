@@ -14,9 +14,9 @@ in the trade should check it.
 | Treated photos | making mixed or ordinary photos a set | food, property, anything where the true colour informs |
 | Real map | inns, trails, delivery areas, venues | live directions, places with thin map data |
 
-The first four come from a 3D model built in code, in real units. Keep the camera level so
-uprights stay upright, and frame it once for wide screens and again for phones: crop to the part that matters instead of
-shrinking the whole.
+The scripts for all but the photos are in the skill, and [drawing.md](drawing.md) says how to run them. The first
+four come from one 3D model built in code, in real units. Keep the camera level so uprights stay upright, and frame
+it once for wide screens and again for phones: crop to the part that matters instead of shrinking the whole.
 
 - **Realistic render.** Blender, run from a script with `blender -b --factory-startup -P scene.py`. It handles cloth and
   food as well as made things, and is weak at faces and animals. Soft light from one side, rounded edges, some surface

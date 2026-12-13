@@ -487,6 +487,10 @@ a reference for game UI can sit beside it later. There isn't one yet.
 next session. Finished components are not shared between sites, because that is how sites end up
 looking alike.
 
+`scripts/draw/` and `scripts/blender/` make pictures from code: a line drawing, a manual-style print, a
+cutaway, a screen print, a map and a realistic render. One model of a subject serves all but the map. Each
+result is judged by eye, so CI does not run them.
+
 Dashboards stay with `wtf-dashboard-design`, and the list of generated looks stays in
 `reference/ui-slop-patterns.md`.
 

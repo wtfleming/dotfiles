@@ -11,16 +11,17 @@ this:
 > You did not build this page. Look at every screenshot before you read the contract. Then answer in order. What is
 > this, who is it for, and what should they do next, from the first screen alone? What does the eye land on first,
 > and should it? What three words describe how it feels, and do they match the contract? Would this page suit a
-> neighbouring trade if the name were swapped? Could any shape be taken for something rude or unfortunate? Read it
-> as the person the contract names: what would they not know, and what do they need that comes too late? Then read
-> it as someone who works there: what would they be proud of, and what would make them wince? Is any text hard to
-> read where it sits? Which claims have no source in the brief? What three things would a blunt client complain
-> about? Then name the ONE change that would improve it most: where it is, what the reader suffers, and what to do,
-> using no fact the brief lacks. Leave out everything smaller. End with SHIP if that change is optional, or FIX if
-> it is not. You may not edit anything.
+> neighbouring trade if the name were swapped? Could any shape, drawn, rendered or photographed, be taken for
+> something rude or unfortunate? Read it as the person the contract names: what would they not know, and what do
+> they need that comes too late? Then read it as someone who works there: what would they be proud of, and what
+> would make them wince? Is any text hard to read where it sits? Which claims have no source in the brief? What
+> three things would a blunt client complain about? Then name the ONE change that would improve it most: where it
+> is, what the reader suffers, and what to do, using no fact the brief lacks. Leave out everything smaller. End with
+> SHIP if that change is optional, or FIX if it is not. You may not edit anything.
 
-On **SHIP**, stop, and put the optional change and the three complaints in the report. Critics pass pages too
-easily. On **FIX**, copy the current version aside, make that one change, re-run the checker, and send new
+On **SHIP**, stop, and put the optional change and the three complaints in the report. Make it all the same when the
+errand or another judge raised the same thing, since agreement is worth more than one verdict. Critics pass pages
+too easily. On **FIX**, copy the current version aside, make that one change, re-run the checker, and send new
 screenshots to a new critic. **Three rounds at most.** Keep the best version rather than the last: if a round made
 it worse, go back.
 
@@ -31,7 +32,9 @@ with the moment they are in and no hint of where the answer is: "It is Sunday ni
 do you call, and what will it cost?" Give a fresh subagent the errand and the working page at that reader's screen
 size, not the brief or the contract. It may only look, scroll and click, starting at the top, and it reports what it
 did in order, the answer it reached, how sure it was, and where it hesitated. Check the answer yourself. A wrong
-answer, or a right one found by luck, is a fault in the page. It stands in for a real person and is not one.
+answer, or a right one found by luck, is a fault in the page. Run the errand and the line-up beside the first critic
+and fix what they all found in one go. Rerun an errand whose answer was wrong. It stands in for a real person and is
+not one.
 
 ## The line-up
 
