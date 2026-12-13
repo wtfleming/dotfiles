@@ -19,18 +19,19 @@ export function localTime(now, zone) {
  * Open or shut, and when that changes.
  * week: { mon: [['08:00', '18:00']], ... }, a missing day is shut. closures: [{ from, to }], both days included.
  * Open: { open: true, closes }. Shut: { open: false, opens: { date, time, daysAway } or null, closure if one is why }.
+ * One is why when it cancels hours the business would have kept.
  */
 export function openState(now, { zone, week, closures }) {
   const { date: today, time } = localTime(now, zone);
   let closure;
   for (let daysAway = 0; daysAway <= 366; daysAway++) {
     const date = addDays(today, daysAway), shut = closureOn(date, closures);
+    const [next] = (week[weekday(date)] ?? []).filter(([, to]) => daysAway > 0 || time < to).sort(([a], [b]) => a.localeCompare(b));
+    if (!next) continue;
     if (shut) { closure ??= shut; continue; }
-    for (const [from, to] of week[weekday(date)] ?? []) {
-      if (daysAway === 0 && time >= to) continue;
-      if (daysAway === 0 && time >= from) return { open: true, closes: to };
-      return { open: false, opens: { date, time: from, daysAway }, closure };
-    }
+    const [from, to] = next;
+    if (daysAway === 0 && time >= from) return { open: true, closes: to };
+    return { open: false, opens: { date, time: from, daysAway }, closure };
   }
   return { open: false, opens: null, closure };
 }
@@ -51,13 +52,14 @@ export function nextSession(now, { zone, sessions, closures }) {
 /** The instant a local date and time happens in `zone`. */
 export function instant(date, time, zone) {
   const wanted = Date.parse(`${date}T${time}Z`);
-  let at = wanted;
-  // Twice, because the first guess can land on the other side of a clock change.
-  for (let i = 0; i < 2; i++) {
+  const corrected = (at) => {
     const seen = localTime(at, zone);
-    at += wanted - Date.parse(`${seen.date}T${seen.time}Z`);
-  }
-  return new Date(at);
+    return at + wanted - Date.parse(`${seen.date}T${seen.time}Z`);
+  };
+  // Twice, because the first guess can land on the other side of a clock change.
+  const first = corrected(wanted), second = corrected(first);
+  // Where the clocks skip that time neither is right, and the later one counts on from before the change, as calendars do.
+  return new Date(corrected(second) === second ? second : Math.max(first, second));
 }
 
 /** A calendar file for one event. Give it to a link as 'data:text/calendar;charset=utf-8,' + encodeURIComponent(file). */

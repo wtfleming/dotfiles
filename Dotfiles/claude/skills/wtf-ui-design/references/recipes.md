@@ -14,7 +14,7 @@ that must open straight from disk, paste it into a `<script type="module">` and 
 ```js
 const HOURS = { zone: 'America/New_York', week: { thu: [['08:00', '18:00']], fri: [['08:00', '18:00']] },
   closures: [{ from: '2026-12-09', to: '2026-12-16' }] };
-openState(new Date(), HOURS); // { open: false, opens: { date: '2026-12-17', time: '08:00', daysAway: 4 }, closure: {…} }
+openState(new Date('2026-12-10T15:00Z'), HOURS); // { open: false, opens: { date: '2026-12-17', time: '08:00', daysAway: 7 }, closure: {…} }
 ```
 
 - **Two periods in a day** (lunch and dinner) are two entries for that day. Hours that run past midnight are not handled.
