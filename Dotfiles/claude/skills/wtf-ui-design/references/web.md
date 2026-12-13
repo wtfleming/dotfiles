@@ -51,6 +51,7 @@ not a padded one.
 
 - Choose a face for what it says about the subject. Two families at most, and a third only for real code. Load
   the weights you use, with `font-display: swap`. Self-host where the project allows.
+- Words meant to be read run level. Text on its side or along a curve is decoration.
 - Make the steps between sizes obvious. Body is 16px or more. Very large headings are set tighter, never below
   -0.04em. Use `text-wrap: balance` on headings and tabular figures in columns.
 - Name colours by role, and give each a job before a value. One accent, kept for the action and what is selected.
@@ -71,7 +72,8 @@ drawing that started wrong, so get the shape right first and start again when it
    `<use>` and `transform`. Parts that join overlap, so no gap shows. Long freehand curves are where drawings go
    wrong.
 3. **Test the outline.** Fill it all black and screenshot it at 100px. If it cannot be named without its label,
-   throw it away and draw a second version from a new plan. Do not patch it.
+   throw it away and draw a second version from a new plan. Do not patch it. Do the same if it could be taken for
+   something rude or grim: long rounded upright shapes are the usual culprit.
 4. **Shade with three tones a material**: base, shade and light, as crisp shapes. One light direction for the whole
    scene. Never darken every edge. Gradients only for something round and shiny, and a shadow where it stands.
 5. **Add only the details that identify it**: the drill's chuck and trigger, the mixer's drum ring and wheel. Keep

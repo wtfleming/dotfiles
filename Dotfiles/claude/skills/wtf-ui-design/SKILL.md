@@ -151,10 +151,11 @@ Done when each section in the contract exists, every control works, and you have
    > You did not build this page. Look at every screenshot before you read the contract. Then answer in order. What
    > is this, who is it for, and what should they do next, from the first screen alone? What does the eye land on
    > first, and should it? What three words describe how it feels, and do they match the contract? Would this page
-   > suit a neighbouring trade if the name were swapped? Which claims have no source in the brief? Then name the ONE
-   > change that would improve it most: where it is, what the reader suffers, and what to do, using no fact the
-   > brief lacks. Leave out everything smaller. End with SHIP if that change is optional, or FIX if it is not. You
-   > may not edit anything.
+   > suit a neighbouring trade if the name were swapped? Could any shape be taken for something rude or unfortunate?
+   > Is any text hard to read where it sits? Which claims have no source in the brief? Then name the ONE change that
+   > would improve it most: where it is, what the reader suffers, and what to do, using no fact the brief lacks.
+   > Leave out everything smaller. End with SHIP if that change is optional, or FIX if it is not. You may not edit
+   > anything.
 
 4. On **SHIP**, stop, and put the optional change in the report. On **FIX**, copy the current version aside, make
    that one change, re-run the checker, and send new screenshots to a new critic. **Three rounds at most.** Keep
