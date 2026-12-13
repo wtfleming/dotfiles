@@ -40,7 +40,7 @@ kit() {
 }
 
 kit "a foot on the ground does not slide" '
-  for (const gait of ["walk", "trot", "bound", "stride", "run"]) {
+  for (const gait of ["walk", "trot", "pace", "bound", "stride", "run"]) {
     const { duty } = K.gaitTiming(gait), turn = K.strideRate(3, duty);
     for (let d = 0, was; d < 40; d += 0.01) {
       const f = K.footStep(d * turn, 3, 1, duty), x = d + f.x;
@@ -78,6 +78,10 @@ kit "scattered points keep their distance" '
   const p = K.poissonPoints(200, 100, 6, new K.SeededRandom(3));
   if (p.length < 250) return `only ${p.length} points`;
   for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]) < 6) return `two are too near`;'
+kit "a sprite with its anchor between pixels is drawn" '
+  const r = K.buffer(9, 9), s = { ...K.buffer(3, 3), ax: 1.5, ay: 1.5 };
+  s.px.fill(1); K.blitSprite(r, s, 4, 4); K.blitSprite(r, s, 4, 4, { flip: true });
+  return r.px.some((c) => c) ? "" : "nothing was drawn";'
 kit "replay gives one state for a time, whatever was asked before" '
   const at = K.replay(0.1, () => ({ r: new K.SeededRandom(1), x: 0 }), (s) => (s.x += s.r.next())), first = at(2).x;
   at(5); at(0.3);

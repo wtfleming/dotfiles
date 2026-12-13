@@ -17,7 +17,7 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 | the same luck for thing number i every time | `indexRandom(i, seed)` |
 | the same luck for a grid point | `latticeRandom(x, y, seed)`, or `latticeHash` for an integer |
 | to hash a string or an integer | `hashString(s)`, `hash32(n)` |
-| clouds, moisture, where the woods are | `fractalNoise(x / size, y / size, seed, octaves, gain)` |
+| clouds, moisture, where the woods are | `fractalNoise(x / size, y / size, seed, octaves, gain)`, 0..1 but mostly 0.3 to 0.7 |
 | one smooth scale of noise | `gradientNoise(x, y, seed)` |
 | cracks, veins, ridges | `ridgedNoise(x, y, seed, octaves)` |
 | a gust, a drift, anything along one line | `noiseLine(x, seed)` |
@@ -49,7 +49,7 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 |---|---|
 | an island's height at a tile, 0..1 | `islandHeight(x, y, size, seed, { rough, long })` |
 | exactly 40% water | `levelCut(heights, 0.4)`, the height to flood to |
-| distance from the shore, a road, a wall, everywhere | `chamferDistance(mask, w, h)`, in thirds of a pixel |
+| distance from the shore, a road, a wall, everywhere | `chamferDistance(mask, w, h)`, in thirds of a pixel, to the nearest cell marked **0**. So mark the road 0 and the rest 1 |
 | a river | `windingRiver(x, y, seed, level) > 0`, then keep the run that reaches the sea |
 | separate islands, what can be reached, nearest first | `floodFill(start, w, n, open)` |
 | fields or city blocks at an angle | `plotGrid(x, y, size, angle)` |
@@ -81,7 +81,7 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 | I need | Call |
 |---|---|
 | branches: a tree, coral, antlers | `branchingTree(x, y, { levels, forks, spread, decay, length, width, lean, curl }, random)`, which gives `segments` and `tips` |
-| kelp, reeds, grass, a banner | `swayingChain(x, y, { segments, length, sway, speed, lean }, t, i)` |
+| kelp, reeds, grass, a banner | `swayingChain(x, y, { segments, length, sway, speed, lean }, t, i)`. It grows up; `lean: Math.PI` hangs it |
 | a pixel crown of leaves, and a trunk | `leafCrown(r, random, cx, cy, rx, ry, leaf, { clumps, bloom, bloomEvery })`, `barkTrunk(r, x, yTop, yBase, w, bark, lean)` |
 
 ## Pixel drawing (`pixels.js`)
@@ -90,7 +90,7 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 |---|---|
 | a picture to draw into | `buffer(w, h)` |
 | shapes | `fillEllipse`, `fillCapsule(r, xa, ya, ra, xb, yb, rb, c)`, `fillPolygon(r, pts, c)`, `lineCells(xa, ya, xb, yb, plot)` |
-| smoke or a splash, without mixing colours | `ditherEllipse(r, cx, cy, rx, ry, c, alpha)` |
+| smoke or a splash 4 pixels or more across, without mixing colours | `ditherEllipse(r, cx, cy, rx, ry, c, alpha)` |
 | a shadow on the ground | `shadeEllipse(r, cx, cy, rx, ry, k)` |
 | an outline | `outlinePass(r, ink)` |
 | a sprite from rows of letters | `spriteFromRows(rows, colourOf, ink)` |
@@ -101,11 +101,15 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 | a roof | `roofPlan(kind, w, d, eave, cx, by)`: gable, hip, flat, then `roofTone(plan, cover, x, y)`: tile, redtile, thatch, plank, plain |
 | the sea or a river | `waterTime(t)` once a frame, then `waterPixel(x, y, d, beach, bank, now, palette)` |
 
+`outlinePass` needs one empty pixel round the drawing. `lineCells` gives cells outside the picture too.
+`spriteFromRows` stands on its bottom row, so set `ax, ay` to the middle for something that swims or
+flies. `flip` does not move points you keep beside a sprite, such as a lamp or an eye.
+
 ## Light and weather on pixels (`pixels.js`)
 
 | I need | Call |
 |---|---|
-| the light of the hour over a frame | `hourLight(tod)`, `hourTables(light, wet)`, `gradeFrame(frame, tables, lights)` |
+| the light of the hour over a frame | `hourLight(tod)`, `hourTables(light, wet)`, `gradeFrame(frame, tables, lights)`, each light `{ x, y, r, k }`: reach and strength 0..1. It holds off the dark and adds no colour, so tint a fire's surroundings amber first |
 | clouds' shadows, fog, lightning | `cloudShadows(frame, { x, y, seed, cover, strong })`, `fogBanks(frame, { x, y, density, seed, colour })`, `lightningFlash(frame, age)` |
 
 ## Creatures (`life.js`, `canvas.js`)
@@ -115,7 +119,7 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 | a kind, and different individuals of it | `genomeFrom(kind, random)`: `[a, b]` a range, a longer list a choice, `{ chance }` yes or no |
 | a child of two | `crossGenomes(a, b, kind, random, mutation)` |
 | colours that go together | `coatColours(random, { hue, spread, s, l, accent })` |
-| which leg moves when | `gaitTiming(name, pairs)`: walk, trot, bound, stride, run, tripod, wave |
+| which leg moves when | `gaitTiming(name, pairs)`: walk, trot, pace (camels), bound, stride, run, tripod, wave |
 | a foot that stays put | `footStep(phase, stride, lift, duty)`, with `phase = distance * strideRate(stride, duty)` |
 | a knee between a hip and a foot | `twoBoneLimb(hip, target, upper, lower, bend)` |
 | a snake, a fish, a dragon from above | `followSpine(points, head, length, maxBend)` |
@@ -123,6 +127,9 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 | to draw a figure from parts with one outline | `drawParts(g, parts, k, { dir, toneOf, line, shadow, marks })`, with `tones(c)` |
 
 ## Movement (`life.js`)
+
+All but `fleeVector` and `formationSlot` remember the last step, so they go inside `replay()`, and a
+film of them does not loop.
 
 | I need | Call |
 |---|---|

@@ -12,7 +12,8 @@ const packRgb = (r, g, b) => ((255 << 24) | ((b & 255) << 16) | ((g & 255) << 8)
 const mixPacked = (a, b, t) => packRgb(lerp(R(a), R(b), t), lerp(G(a), G(b), t), lerp(B(a), B(b), t));
 const scalePacked = (c, k) => packRgb(Math.min(255, R(c) * k), Math.min(255, G(c) * k), Math.min(255, B(c) * k));
 /* A colour k steps along a pixel artist's ramp: darker (below 0) turns toward blue-violet and richer, lighter toward
-   yellow and paler. Shadows that only darken look dead. Make ramps with this, not with scalePacked. */
+   yellow and paler. Shadows that only darken look dead. Make ramps with this, not with scalePacked. But sand and other
+   pale oranges pass through red on the way and come out neon: darken those with mixPacked toward one violet. */
 function hueShiftTone(c, k) {
   const [h, s, l] = rgbToHsl([R(c), G(c), B(c)]), pale = l > 0.72 ? 0.45 : 1;
   const turn = wrap((k < 0 ? 250 : 52) - h + 180, 360) - 180;
@@ -120,7 +121,7 @@ function spriteFromRows(rows, colourOf, ink) {
    to bend a tree without drawing it again. z: the row of the land it stands on, when r has a depth map r.z (one row
    number per pixel): it is hidden where something nearer is already drawn. */
 function blitSprite(r, s, x, y, { flip = false, sway, z } = {}) {
-  const oy = Math.round(y) - s.ay, ox = Math.round(x) - (flip ? s.w - 1 - s.ax : s.ax);
+  const oy = Math.round(y - s.ay), ox = Math.round(x - (flip ? s.w - 1 - s.ax : s.ax));
   for (let sy = Math.max(0, -oy); sy < Math.min(s.h, r.h - oy); sy++) {
     const dx = ox + (sway ? Math.round(sway(s.ay - sy)) : 0);
     for (let sx = Math.max(0, -dx); sx < Math.min(s.w, r.w - dx); sx++) {

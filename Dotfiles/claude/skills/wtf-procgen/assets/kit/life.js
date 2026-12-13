@@ -22,6 +22,7 @@ const strideRate = (stride, duty = 0.5) => (PI * duty) / stride;
 const GAITS = {
   walk: { duty: 0.65, legs: [{ near: 0, far: PI }, { near: PI / 2, far: 1.5 * PI }] }, // each hind foot, then the fore on its side
   trot: { duty: 0.5, legs: [{ near: 0, far: PI }, { near: PI, far: 0 }] }, // diagonal pairs
+  pace: { duty: 0.6, legs: [{ near: 0, far: PI }, { near: 0, far: PI }] }, // both legs of a side: a camel
   bound: { duty: 0.4, legs: [{ near: 0, far: 0.4 }, { near: PI, far: PI + 0.4 }] }, // the fore pair, then the hind pair
   stride: { duty: 0.6, legs: [{ near: 0, far: PI }] }, // two legs, walking
   run: { duty: 0.35, legs: [{ near: 0, far: PI }] }, // two legs, running: both off the ground between steps

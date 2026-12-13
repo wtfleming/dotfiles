@@ -40,7 +40,7 @@ chose. Ask only when two readings would give different work.
   dusk, a caravan coming in". Name the one thing the eye should land on.
 - **From above or side-on.** From above suits maps, towns and games. Side-on suits
   landscapes, creatures and moods.
-- **Pixels or smooth.** Pixels for a retro or game look.
+- **Pixels or smooth.** Pixels for a retro or game look, and for a GIF, which holds 256 colours.
 - **What they get:** a live page, a GIF, an MP4, stills, or code in their project.
 
 ## 2. Set up
@@ -56,6 +56,9 @@ if [ -e index.html ]; then echo "a scene is already here; nothing copied"; else
 fi
 "$V"/scripts/check-deps.sh
 ```
+
+`P` and `V` are used below. Set them again in each new shell. For side-on pixel art, start from the
+island: see "Side-on, in pixels" in `building.md`.
 
 If `node` or `ffmpeg` is missing, give the user the `brew install` line and stop.
 
@@ -100,9 +103,15 @@ worst things on it. The usual ones:
 - An even texture with nowhere for the eye to land.
 
 Fix those three and make the sheet again. Keep going until the worst seed is one you
-would show. Then pick the best one as the page's own `seed`.
+would show. Finish on seeds you have not tuned for: `--seeds fig,oak,elm,ash,yew,fir`. Then pick the
+best one as the page's own `seed`. To see one seed at full size, put it there and make a still.
 
-Look at other hours too. Night is where a picture goes to mud.
+If the place has a rule that must hold, such as "nothing stands on the road", a sheet is too few to
+trust. Count the seeds that break it in a loop over a few hundred, without drawing. One trial build
+had a tower on the road in 62 of 400 seeds, three of them on a sheet that had been looked at.
+
+The sheet is one moment. Make another at a different `--at`, so a thing that is well placed for a
+second does not flatter the rest. Look at other hours too: night is where a picture goes to mud.
 
 ## 5. Deliver
 
@@ -113,18 +122,24 @@ node "$V"/scripts/render.mjs --out world.mp4 --size 1920x1080 --fps 30
 Pixel art needs a whole multiple of its own size, or some pixels come out wider than others.
 For 384 x 216 that is 768x432, 1152x648, 1536x864 or 1920x1080, not 1280x720.
 
-A GIF. Water and weather change every pixel of every frame, so keep it short: four seconds of
-the island at this size is about 4 MB.
+A GIF is made from PNG frames, not from an MP4, which smears the colours and makes the GIF more
+than twice as big. Water and weather change every pixel, so keep it short: four seconds of the
+island is 1.4 MB.
 
 ```sh
-node "$V"/scripts/render.mjs --out gif.mp4 --size 768x432 --fps 10 &&
-ffmpeg -loglevel error -y -ss 2 -t 4 -i gif.mp4 -vf "split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" world.gif && ls -lh world.gif
+rm -rf gif && node "$V"/scripts/render.mjs --stills gif --size 384x216 --at "$(node -p 'Array.from({length:40},(_,i)=>(2+i/10).toFixed(2)).join()')" &&
+cat $(ls gif/at-*.png | sort -V) | ffmpeg -loglevel error -y -f image2pipe -framerate 10 -i - -vf "scale=iw*2:-1:flags=neighbor,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" world.gif && ls -lh world.gif
 ```
+
+That is 40 frames from second 2, ten a second. For a smooth scene use `--size 960x540` and drop the
+`scale=...,`. A GIF plays round and round, so this one jumps at the join. If that matters, and
+for an ambient scene it does, build the scene to loop ("Time" in `building.md`), take every frame from 0
+up to `DURATION`, and check it with `render.mjs --check-loop`.
 
 A page to send someone, as one file that opens with a double click:
 
 ```sh
-node -e 'const fs=require("fs");fs.writeFileSync("world.html",fs.readFileSync("index.html","utf8").replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>"<script>\n"+fs.readFileSync(f,"utf8")+"</script>"))'
+node -e 'const fs=require("fs");fs.writeFileSync("world.html",fs.readFileSync("index.html","utf8").replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>"<script>\n"+fs.readFileSync(f,"utf8")+"</script>")+"<!--\n"+fs.readFileSync("LICENSE","utf8")+"-->\n")'
 ```
 
 A sprite sheet or a single sprite: write the buffer to a canvas and take `toDataURL()`, at 1x,

@@ -2,7 +2,9 @@
 
 ## The order
 
-Each step reads the maps of the ones before it, so do them in this order and look after each.
+Each step reads the maps of the ones before it, so do them in this order and look after each. When
+the picture is about a road or a town, place that first and keep hills, water and trees off it, or it
+gets whatever room is left.
 
 1. **Palette.** Pick 12 to 30 colours and put them in one object. Grade them together with
    `gradeColour`. Make darks and lights with `hueShiftTone`, not by scaling. Changing the
@@ -32,6 +34,8 @@ rest.
   `blitSprite`. A deer then goes behind a cliff with no sorting.
 - **Paint the ground once** and copy it each frame. Only water changes.
 - **Build sprites once** and stamp them. Bend a tree with `sway`, do not redraw it.
+- **Cast shadows that follow the sun.** Lay every shadow into one mask, then darken the ground once
+  where the mask is set. `shadeEllipse` is only for a small thing, and darkens twice where two overlap.
 - **Outline sprites, not ground.** The outline is what separates a tree from the grass.
 - **A tall thing hides what is north of it.** Keep most trees out of the 15 rows below a road or
   a house.
@@ -45,6 +49,21 @@ rest.
   skips it glows at night.
 - Noise round a threshold is most of the picture's shape. An average of noise hugs the middle,
   so spread it out, but not with `clamp`, which gives every mountain a flat top.
+
+## Side-on, in pixels
+
+Neither starter is this, but the island has the parts: keep its `index.html`, its frame buffer and
+`putImageData` from `scene.js`, and take the layers from the valley.
+
+- Draw far to near into one buffer. There is no depth map to keep.
+- `hillLine` gives the ground line. Leave `terrace` out: at this size it makes square steps.
+- Do not scatter things evenly over a slope. They look like stickers on a wall. Cut the slope into
+  ledges, each with its own crest, and stand things on the crests with `scatterAlong`.
+- The lamps in `gradeFrame` are pools on flat ground, all one colour. For a coloured glow, mix it into
+  the pixels round the thing yourself with `mixPacked`, and dither where two colours meet, or
+  there is a hard seam.
+- Draw a large animal from a curve of its back and a curve of its belly with `fillPolygon`.
+  `followSpine` is for a body seen from above.
 
 ## A creature
 
@@ -78,14 +97,19 @@ fish or a snake is `followSpine` and no legs.
 - Prefer motion that is a formula in `t`: `wrap(t * speed + phase, 1)` is a puff of smoke for ever.
 - What cannot be a formula goes inside `replay()`: flocks, walkers, rain. All it changes has to
   be in the state that `make()` returns, its random stream included.
-- **A film that loops** needs every cycle to fit a whole number of times into `DURATION`. Walkers
-  from `replay()` will jump at the join. Cut there, or fade.
+- **A film that loops** needs every cycle to fit a whole number of times into `DURATION`. Use
+  `turn = (n) => 2 * Math.PI * n * t / DURATION` for every angle, with `n` whole, and give a school or
+  a drift a closed path made of such turns. Whatever runs in `replay()` (`flockStep`, `particleField`,
+  `pulseRise`, `gridWalk`) jumps at the join, so it can't be used.
 
 ## When it looks wrong
 
 | What you see | Usually |
 |---|---|
 | Grey, dead shadows | Darkened by scaling. Use `hueShiftTone` |
+| Neon orange shadows on sand or skin | `hueShiftTone` goes through red. Use `mixPacked` toward one violet |
+| Sand goes grey at night | `hourTables` is tuned for green and blue. It gives three arrays of 256: edit them for your palette |
+| Grey smears on plain ground | `cloudShadows` needs busy ground. Leave it out |
 | Busy, nothing stands out | Too many tones in the ground. Two, close together, and save contrast for the main thing |
 | Rows or a grid in the scatter | One random number used for two things, or a jittered grid. Use `poissonPoints` |
 | Blocks in the noise | Sampled at whole numbers. Divide x and y by the size you want |
