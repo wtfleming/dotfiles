@@ -19,7 +19,7 @@
  *             makes it hard to understand there
  *
  * What it could not measure is listed as "not checked", and is not a pass: text over a picture or
- * gradient, for one. It does not see hover, open menus, other states, placeholders or canvas text.
+ * gradient, or inside an svg or a shadow root, for example. It does not see hover, open menus, other states, placeholders or canvas text.
  *
  * Requires playwright in the working directory: npm i -D playwright && npx playwright install chromium
  * Exits 0 when nothing was found, 1 with findings, 2 when the page could not be checked, 64 when
@@ -72,14 +72,10 @@ function measure({ phone, first: firstWidth }) {
   const skip = (why, what) => { (skipped[why] ??= []).push(what); };
   const name = (el) => {
     const id = el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : '';
-    const text = (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const text = ((el.innerText ?? el.textContent) || el.getAttribute('aria-label') || el.labels?.[0]?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     return `${el.tagName.toLowerCase()}${id}${text ? ` "${text}"` : ''}`;
   };
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  const forReaders = (el) => {   // clipped to a dot, so only a screen reader gets it
-    for (let a = el; a; a = a.parentElement) if (a.offsetWidth < 8 && a.offsetHeight < 8 && getComputedStyle(a).overflowX !== 'visible') return true;
-    return false;
-  };
   const root = document.documentElement;
 
   const extra = root.scrollWidth - root.clientWidth;
@@ -94,7 +90,12 @@ function measure({ phone, first: firstWidth }) {
     found.push(['overflow', `the page scrolls ${extra}px sideways${worst ? `; furthest out is ${name(worst)}` : ''}`]);
   }
 
-  for (const img of document.images) if (shown(img) && img.complete && !img.naturalWidth) found.push(['image', `did not load: ${img.getAttribute('src') || '(no src)'}`]);
+  for (const img of document.images) {
+    const src = img.getAttribute('src') || '(no src)';
+    if (!shown(img) || img.naturalWidth) continue;
+    if (img.complete) found.push(['image', `did not load: ${src}`]);
+    else skip('an image that was still loading', src);
+  }
 
   // A canvas pixel turns any colour the browser can print, oklch() included, into 0-255 RGB and 0-1 alpha.
   const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
@@ -121,18 +122,26 @@ function measure({ phone, first: firstWidth }) {
     const cs = getComputedStyle(el, p);
     return cs.content !== 'none' && cs.position === 'absolute' && (painted(cs) || rgba(cs.backgroundColor)[3] > 0) && parseFloat(cs.width) > 40 && parseFloat(cs.height) > 10;
   });
-  // The colour behind a point of el, or null where a picture, gradient or pseudo-element is in the way.
-  const behind = (el, x, y) => {
+  // What is painted behind a point of el, from the bottom up, or null where a picture, gradient or pseudo-element is in the way.
+  const behind = (el, x, y, faded) => {
     const stack = document.elementsFromPoint(x, y), at = stack.indexOf(el);
     if (at < 0) return null;
     const layers = [];
     for (const e of stack.slice(at)) {
       const cs = getComputedStyle(e), bg = rgba(cs.backgroundColor);
       if (/^(img|video|canvas|svg|picture|iframe|path|rect|image)$/i.test(e.tagName) || painted(cs) || (e !== el && pseudo(e))) return null;
-      if (bg[3] > 0) layers.push(bg);
-      if (bg[3] === 1) break;
+      if (bg[3] > 0) layers.push({ el: e, color: bg });
+      if (bg[3] === 1 && !faded.some((a) => a.contains(e))) break;
     }
-    return layers.reverse().reduce((under, top) => over(top, under), canvas);
+    return layers.reverse();
+  };
+  // opacity fades an element's background and text together, so each faded ancestor is painted whole and then mixed in.
+  const flatten = (layers, [group, ...inner], under = canvas) => {
+    const paint = (list) => list.reduce((c, layer) => over(layer.color, c), under);
+    if (!group) return paint(layers);
+    const below = paint(layers.filter((layer) => !group.contains(layer.el)));
+    const whole = flatten(layers.filter((layer) => group.contains(layer.el)), inner, below);
+    return over([...whole, Number(getComputedStyle(group).opacity)], below);
   };
 
   const pairs = {};
@@ -140,8 +149,9 @@ function measure({ phone, first: firstWidth }) {
   const seen = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,svg,:disabled,[aria-disabled=true]') || !shown(el) || forReaders(el)) continue;
+    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,:disabled,[aria-disabled=true]') || !shown(el) || window.textFit.forReaders(el)) continue;
     seen.add(el);
+    if (el.closest('svg')) { skip('contrast of text in an svg', name(el)); continue; }
     const range = document.createRange();
     range.selectNodeContents(n);
     const first = () => [...range.getClientRects()].find((r) => r.width > 2 && r.height > 2);
@@ -156,11 +166,12 @@ function measure({ phone, first: firstWidth }) {
       if (mid > 0 && mid < root.clientWidth) break;
     }
     const cs = getComputedStyle(el);
-    const bg = behind(el, r.left + r.width / 2, r.top + r.height / 2);
-    const ink = [...rgba(cs.webkitTextFillColor || cs.color)];
-    if (!bg || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); continue; }
-    for (let a = el; a; a = a.parentElement) ink[3] *= Number(getComputedStyle(a).opacity);
-    const fg = over(ink, bg), [hi, lo] = [light(fg), light(bg)].sort((a, b) => b - a);
+    const faded = [];   // outermost first
+    for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) faded.unshift(a);
+    const layers = behind(el, r.left + r.width / 2, r.top + r.height / 2, faded);
+    const ink = rgba(cs.webkitTextFillColor || cs.color);
+    if (!layers || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); continue; }
+    const bg = flatten(layers, faded), fg = flatten([...layers, { el, color: ink }], faded), [hi, lo] = [light(fg), light(bg)].sort((a, b) => b - a);
     const ratio = (hi + 0.05) / (lo + 0.05), size = parseFloat(cs.fontSize);
     const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
     if (ratio >= need) continue;
@@ -173,9 +184,9 @@ function measure({ phone, first: firstWidth }) {
   const TARGETS = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem]';
   scrollTo(0, 0);
   if (phone) {
-    const targets = [...document.querySelectorAll(TARGETS)].filter((el) => shown(el) && !el.matches(':disabled')).map((el) => {
+    const targets = [...document.querySelectorAll(TARGETS)].filter((el) => !el.matches(':disabled')).map((el) => {
       // A label is part of its control's target, and all of it when the control itself is hidden.
-      const boxes = [el, ...(el.labels ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2);
+      const boxes = [el, ...(el.labels ?? [])].filter(shown).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2);
       if (!boxes.length) return null;
       const l = Math.min(...boxes.map((r) => r.left)), t = Math.min(...boxes.map((r) => r.top));
       const r = Math.max(...boxes.map((b) => b.right)), b = Math.max(...boxes.map((x) => x.bottom));
@@ -191,7 +202,8 @@ function measure({ phone, first: firstWidth }) {
     }
   }
   if (firstWidth) {
-    const reach = `${TARGETS},label,[tabindex]:not([tabindex="-1"]),[contenteditable]`;
+    // A role alone takes no focus. Tabs, radios and menu items are let off: arrow keys move between them.
+    const reach = 'a[href],button,input,select,textarea,summary,label,[tabindex]:not([tabindex="-1"]),[contenteditable],[role=tab],[role=radio],[role=menuitem]';
     for (const el of document.body.querySelectorAll('*')) {
       if (getComputedStyle(el).cursor !== 'pointer' || getComputedStyle(el.parentElement).cursor === 'pointer' || !shown(el)) continue;
       if (!el.closest(reach) && !el.querySelector(reach)) found.push(['focus', `${name(el)} looks clickable and the keyboard cannot reach it`]);
@@ -199,14 +211,18 @@ function measure({ phone, first: firstWidth }) {
   }
   style.remove();
   for (const el of document.querySelectorAll('iframe')) skip('the contents of an iframe', name(el));
+  for (const el of document.querySelectorAll('*')) if (el.shadowRoot) skip('the contents of a shadow root', name(el));
   return { found, skipped };
 }
 
+// noindex or none as a whole directive, after a comma or a crawler's name; not max-image-preview:none.
+const KEPT_OUT = /(^|,)\s*([\w-]*bot\s*:\s*)?(noindex|none)\s*(,|$)/i;
+
 /* Runs in the page. Only what Google's own documentation says matters. */
-function searchBasics() {
+function searchBasics(keptOut) {
   const found = [], meta = (n) => document.querySelector(`meta[name="${n}" i]`)?.content.trim() ?? '';
   const some = (what, list) => list.length && found.push(`${what}: ${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`);
-  if (/noindex|none/i.test(`${meta('robots')} ${meta('googlebot')}`)) found.push('a robots tag keeps this page out of search results');
+  if (keptOut.test(`${meta('robots')},${meta('googlebot')}`)) found.push('a robots tag keeps this page out of search results');
   if (!document.title.trim()) found.push('no title');
   if (!meta('description')) found.push('no description');
   if (![...document.querySelectorAll('h1')].some((h) => h.textContent.trim())) found.push('no main heading (h1)');
@@ -265,6 +281,12 @@ async function walkFocus(page, width, height) {
   return { found, skipped, stops };
 }
 
+const answered = (response) => {
+  if (response?.status() >= 400) throw new Error(`${url} answered ${response.status()}`);
+  return response;
+};
+const open = async (page) => answered(await page.goto(url, { waitUntil: 'load', timeout: 30000 }));
+
 mkdirSync(opts.out, { recursive: true });
 // macOS 27 stops Playwright's Firefox reading ~/Library/Application Support, and Firefox then will not start.
 const home = opts.browser === 'firefox' && process.platform === 'darwin' ? mkdtempSync(join(tmpdir(), 'check-firefox-')) : '';
@@ -280,8 +302,7 @@ try {
     const context = await browser.newContext({ viewport: { width, height }, ...(opts.browser !== 'firefox' && { isMobile: phone }), hasTouch: phone, colorScheme: opts.dark ? 'dark' : 'light', bypassCSP: true });
     const page = await context.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(['error', e.message.split('\n')[0]]));
-    const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
-    if (response && response.status() >= 400) throw new Error(`${url} answered ${response.status()}`);
+    await open(page);
     await page.evaluate(() => document.fonts.ready);
 
     const tag = `${opts.browser === 'chromium' ? '' : `${opts.browser}-`}${width}${opts.dark ? '-dark' : ''}`;
@@ -317,12 +338,12 @@ try {
   if (opts.search) {
     const words = async (javaScriptEnabled) => {
       const page = await browser.newPage({ javaScriptEnabled, bypassCSP: true });
-      const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+      const response = await open(page);
       const n = (await page.locator('body').innerText()).split(/\s+/).filter(Boolean).length;
-      return { n, found: await page.evaluate(searchBasics), header: response?.headers()['x-robots-tag'] ?? '' };
+      return { n, found: await page.evaluate(searchBasics, KEPT_OUT), header: response?.headers()['x-robots-tag'] ?? '' };
     };
     const { n, found, header } = await words(true), plain = await words(false);
-    if (/noindex|none/i.test(header)) found.push('an X-Robots-Tag header keeps this page out of search results');
+    if (KEPT_OUT.test(header)) found.push('an X-Robots-Tag header keeps this page out of search results');
     if (plain.n < n / 2) found.push(`only ${plain.n} of the page's ${n} words are there without JavaScript, which some search engines do not run`);
     count += found.length;
     console.log(`\nsearch: ${found.length ? `${found.length} found` : 'nothing found'}`);
@@ -330,12 +351,12 @@ try {
   }
   if (!opts.widths) {
     const page = await browser.newPage({ bypassCSP: true }), wide = [];
-    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+    await open(page);
     for (let width = 320; width <= 1920; width += 40) {
       await page.setViewportSize({ width, height: 900 });
       const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (await over() <= 1) continue;
-      await page.reload();   // WebKit can keep a table's old width when a window shrinks
+      answered(await page.reload());   // WebKit can keep a table's old width when a window shrinks
       const extra = await over();
       if (extra > 1) wide.push(`${width}px (by ${extra})`);
     }

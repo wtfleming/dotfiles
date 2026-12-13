@@ -28,9 +28,15 @@
     for (let e = el; e && e.nodeType === 1; e = e.parentElement || e.parentNode) {
       const cs = getComputedStyle(e);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
-      if (clips(cs) && e.offsetWidth < 8 && e.offsetHeight < 8) return false;   // kept for screen readers
     }
-    return true;
+    return !forReaders(el);
+  }
+  // Clipped to a dot, so only a screen reader gets it.
+  function forReaders(el) {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement || e.parentNode) {
+      if (e.offsetWidth < 8 && e.offsetHeight < 8 && clips(getComputedStyle(e))) return true;
+    }
+    return false;
   }
   function label(s) { s = s.replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 39) + '…' : s; }
   function where(el) {
@@ -58,7 +64,8 @@
     return hasBg || hasBorder;
   }
   const overflowOf = (cs) => [cs.overflowX, cs.overflowY];
-  function clips(cs) { return overflowOf(cs).some((o) => o === 'hidden' || o === 'clip'); }
+  // display: contents has no box, so it clips nothing.
+  function clips(cs) { return cs.display !== 'contents' && overflowOf(cs).some((o) => o === 'hidden' || o === 'clip'); }
   function scrolls(cs) { return overflowOf(cs).some((o) => o === 'auto' || o === 'scroll'); }
   function truncates(cs) { return cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none'); }
 
@@ -141,4 +148,5 @@
     }
     return findings;
   };
+  window.textFit.forReaders = forReaders;
 })();
