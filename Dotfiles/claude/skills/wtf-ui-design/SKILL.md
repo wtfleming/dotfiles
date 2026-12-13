@@ -167,6 +167,9 @@ Then build **the first screen only**, screenshot it beside the chosen sketch, an
 sketch's idea and is clearly better made. Lower sections copy its mistakes. Then build the rest, with every state
 in the contract.
 
+Below the first screen, plainer is right. Whoever scrolled is interested and now wants facts, so spend the effort on
+order, spacing and easy reading, in the same type and colours. Not every section needs a picture or an idea.
+
 Done when each section in the contract exists, every control works, and you have seen each state.
 
 ## 6. Check
