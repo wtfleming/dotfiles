@@ -15,7 +15,14 @@ the subject is playful or the drawing is the point.
 - **Design for an ordinary phone photo**, because that is what will come. Crop hard, grade the set alike, and let
   the page still stand if the picture is only fair.
 
-## Drawings
+## Choosing a drawing style
+
+Flat and cartoon-like is one style among several, and the one code falls into by itself. It is right for plenty of
+sites: food, children, clubs, games, anything playful. Choose it on the tone board because the subject wants it, never
+because it is what came out. Say in the contract which style it is and why, and when the last few pages made for this
+user were all in one style, give at least one of the three directions another.
+
+## Flat drawings
 
 Aim for clean: few shapes, each one right. Looking at the render and patching it adds detail but seldom mends a
 drawing that started wrong, so get the shape right first and start again when it is not.
@@ -34,9 +41,9 @@ drawing that started wrong, so get the shape right first and start again when it
    one corner radius and one line weight across the set.
 6. **Look at it large**, alone, for parts that float, gaps and wobbly edges. Three rounds at most. Then place it.
 
-Code-drawn scenes drift cute: plump shapes, toy proportions, a bubbly headline face to match. That suits a few
-subjects. For the rest, use the real object's proportions and plain lettering. Where the weather or season is yours
-to choose, show the place at its best.
+Flat scenes drift cute: plump shapes, toy proportions, a bubbly headline face to match. Where the subject is
+playful, enjoy it. Elsewhere use the real object's proportions and plain lettering, or another style. Where the
+weather or season is yours to choose, show the place at its best.
 
 ## Motion
 
