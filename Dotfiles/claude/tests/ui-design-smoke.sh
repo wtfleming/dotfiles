@@ -4,7 +4,7 @@
 # Its failure modes are a defect called clean, ordinary design reported until nobody reads it, and
 # a page that never loaded reading as a pass.
 #
-# PLAYWRIGHT_DIR names a directory with playwright and its Chromium installed.
+# PLAYWRIGHT_DIR names a directory with playwright and its browsers installed.
 
 set -Eeuo pipefail
 
@@ -71,6 +71,11 @@ check "a Tab that never leaves" 0 'focus past button#s "Stay"' "" \
   '<button id="s">Stay</button><script>onkeydown=(e)=>{if(e.key==="Tab"){e.preventDefault();s.focus()}}</script>'
 check "a div with a click handler" 1 'div.card "Open" looks clickable' ".card{cursor:pointer}" '<div class="card"><b>Open</b></div>'
 check "only the asked width" 1 "320px: 1 found" "" '<div style="width:350px">x</div>' --widths 320
+for b in webkit firefox; do
+  check "a clean page in $b" 0 "nothing found, 4 Tab stops" "" "" --browser "$b"
+  check "focus nobody can see in $b" 1 'button "Go" looks the same' "button.x:focus-visible{outline:none}" '<button class="x">Go</button>' --browser "$b"
+  check "a page wider than a phone in $b" 1 'sideways; furthest out is div#wide' "" '<div id="wide" style="width:500px">x</div>' --browser "$b"
+done
 check "the dark theme" 1 "#333333 on #000000" "@media(prefers-color-scheme:dark){body{background:#000;color:#333}}" "" --dark
 
 page "" "" | sed 's/<meta name="viewport"[^>]*>//' > "$WORK/page.html"
@@ -84,6 +89,9 @@ for target in "file://$WORK/none.html" "http://127.0.0.1:9/"; do
   if [ "$rc" = 2 ] && grep -q "nothing was checked" <<<"$out"; then echo "  ok    no page at ${target%%:*}:"; else
     printf '  FAIL  no page at %s\nexit %s: %s\n' "$target" "$rc" "$out" >&2; failures=$((failures + 1)); fi
 done
+
+rc=0; node "$CHECK" "$WORK/page.html" --browser opera >/dev/null 2>&1 || rc=$?
+if [ "$rc" = 64 ]; then echo "  ok    an unknown browser"; else echo "  FAIL  an unknown browser: exit $rc" >&2; failures=$((failures + 1)); fi
 
 [ "$failures" = 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "ui-design smoke: all passed"

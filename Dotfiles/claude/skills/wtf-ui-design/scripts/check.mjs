@@ -2,6 +2,7 @@
 /* check.mjs: measure a rendered page and photograph it.
  *
  *   node check.mjs <url | file.html> [--out shots] [--widths 1440,768,390] [--dark]
+ *        [--browser chromium | webkit | firefox]
  *
  * At every width it scrolls the page, saves one screenshot per screenful and one of the whole
  * page, and reports:
@@ -22,41 +23,44 @@
  * Exits 0 when nothing was found, 1 with findings, 2 when the page could not be checked, 64 when
  * called wrongly.
  */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const PHONE = 600;      // widths up to this are emulated as a touch phone
+const TAB = process.platform === 'darwin' && process.argv.includes('webkit') ? 'Alt+Tab' : 'Tab';   // Safari's Tab skips links and buttons
 const MAX_STOPS = 80;   // Tab presses before the focus walk gives up
 
 const usage = (why) => {
-  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark]`);
+  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark] [--browser chromium|webkit|firefox]`);
   process.exit(64);
 };
-const opts = { out: 'shots', widths: '', dark: false };
+const opts = { out: 'shots', widths: '', dark: false, browser: 'chromium' };
 let target;
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a === '--dark') opts.dark = true;
-  else if (a === '--out' || a === '--widths') opts[a.slice(2)] = process.argv[++i] ?? usage(`${a} needs a value`);
+  else if (a === '--out' || a === '--widths' || a === '--browser') opts[a.slice(2)] = process.argv[++i] ?? usage(`${a} needs a value`);
   else if (a.startsWith('--') || target) usage(`unexpected argument ${a}`);
   else target = a;
 }
 if (!target) usage('no page given');
 const widths = (opts.widths || '1440,768,390').split(',').map(Number);
 if (!widths.every((w) => Number.isInteger(w) && w >= 200)) usage(`bad --widths ${opts.widths}`);
+if (!['chromium', 'webkit', 'firefox'].includes(opts.browser)) usage(`no such browser: ${opts.browser}`);
 const isUrl = /^(https?|file):/.test(target);
 if (!isUrl && !existsSync(target)) usage(`no such file: ${target}`);
 const url = isUrl ? target : pathToFileURL(resolve(target)).href;
 
 const cannot = (why) => { console.error(`${why}\nnothing was checked`); process.exit(2); };
-let chromium;
+let engine;
 try {
   // From the working directory: this script's own directory has no node_modules.
-  ({ chromium } = createRequire(pathToFileURL(process.cwd() + '/'))('playwright'));
+  engine = createRequire(pathToFileURL(process.cwd() + '/'))('playwright')[opts.browser];
 } catch (e) {
-  cannot(`playwright did not load here (${e.message.split('\n')[0]})\nrun: npm i -D playwright && npx playwright install chromium`);
+  cannot(`playwright did not load here (${e.message.split('\n')[0]})\nrun: npm i -D playwright && npx playwright install ${opts.browser}`);
 }
 const textFit = fileURLToPath(new URL('../../../scripts/text-fit.js', import.meta.url));
 
@@ -210,7 +214,8 @@ async function walkFocus(page, width, height) {
   });
   let stops = 0, ended = false;
   while (stops < MAX_STOPS) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(TAB);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const at = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) return null;
@@ -233,29 +238,34 @@ async function walkFocus(page, width, height) {
     if (clip.width < 1 || clip.height < 1) { found.push(['focus', `${at.name} takes focus while off the screen`]); continue; }
     const shot = () => page.screenshot({ clip, animations: 'disabled' });
     const on = await shot();
-    // Tab carries on from the element that was blurred.
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => (window.checkStop = document.activeElement).blur());
     if (on.equals(await shot())) found.push(['focus', `${at.name} looks the same with and without focus`]);
+    await page.evaluate(() => window.checkStop.focus({ preventScroll: true }));   // WebKit would start again from the top
   }
   if (!ended) skipped[stops < MAX_STOPS ? 'focus past an iframe' : `focus past the first ${MAX_STOPS} stops`] = [];
   return { found, skipped, stops };
 }
 
 mkdirSync(opts.out, { recursive: true });
+// macOS 27 stops Playwright's Firefox reading ~/Library/Application Support, and Firefox then will not start.
+const home = opts.browser === 'firefox' && process.platform === 'darwin' ? mkdtempSync(join(tmpdir(), 'check-firefox-')) : '';
+process.on('exit', () => {
+  try { if (home) rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* Firefox is still writing to it: the system clears its temp folder */ }
+});
 let browser;
-try { browser = await chromium.launch(); } catch (e) { cannot(`chromium did not start: ${e.message.split('\n')[0]}`); }
+try { browser = await engine.launch(home ? { env: { ...process.env, CFFIXED_USER_HOME: home } } : {}); } catch (e) { cannot(`${opts.browser} did not start: ${e.message.split('\n')[0]}\nrun: npx playwright install ${opts.browser}`); }
 let count = 0;
 try {
   for (const [i, width] of widths.entries()) {
     const phone = width <= PHONE, height = phone ? 844 : width <= 1024 ? 1024 : 900;
-    const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, colorScheme: opts.dark ? 'dark' : 'light', bypassCSP: true });
+    const context = await browser.newContext({ viewport: { width, height }, ...(opts.browser !== 'firefox' && { isMobile: phone }), hasTouch: phone, colorScheme: opts.dark ? 'dark' : 'light', bypassCSP: true });
     const page = await context.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(['error', e.message.split('\n')[0]]));
     const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
     if (response && response.status() >= 400) throw new Error(`${url} answered ${response.status()}`);
     await page.evaluate(() => document.fonts.ready);
 
-    const tag = `${width}${opts.dark ? '-dark' : ''}`;
+    const tag = `${opts.browser === 'chromium' ? '' : `${opts.browser}-`}${width}${opts.dark ? '-dark' : ''}`;
     const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
     let shots = 0;
     for (let y = 0; y < await tall() && shots < 30; y += height) {
@@ -290,7 +300,10 @@ try {
     await page.goto(url, { waitUntil: 'load', timeout: 30000 });
     for (let width = 320; width <= 1920; width += 40) {
       await page.setViewportSize({ width, height: 900 });
-      const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (await over() <= 1) continue;
+      await page.reload();   // WebKit can keep a table's old width when a window shrinks
+      const extra = await over();
       if (extra > 1) wide.push(`${width}px (by ${extra})`);
     }
     if (wide.length) {
