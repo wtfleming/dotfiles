@@ -122,6 +122,24 @@ has text in it. Anything that starts by itself and runs past five seconds beside
 (WCAG 2.2.2). Scroll-driven animation reached every major browser only in October 2026, so the page must be right
 without it.
 
+## Being found
+
+For any page strangers should find through a search engine. Skip it for screens behind a sign-in.
+
+- **Use the visitor's words.** The title and main heading say what it is and, for a place, where: "Boxing for
+  beginners in Hexley". A clever headline can be bigger, but the plain one is the `h1`.
+- **Title and description** are written for this page alone, from its facts, as the two lines someone will read in a
+  list of results.
+- **Words are real text**, in the HTML before any script runs. Never in a picture, a canvas or CSS `content`.
+- **Links** are `<a href>` whose words say where they go. A picture that says something has `alt`.
+- **Structured data** (JSON-LD) where Google has a type for the subject: a local business with its name, address and
+  hours, an event, a product, a recipe. Only facts that are also visible on the page. Never a rating nobody gave.
+- **For the whole site**, put in the report what the page cannot do alone: a sitemap, one address for each page, and
+  no `noindex` left over from testing.
+
+Don't bother with a keywords tag, a word count or repeating phrases: Google says it ignores the first two, and the
+third counts as spam. Nothing here promises a ranking. Say so if asked.
+
 ## Interface rules
 
 - **Elements**: `<button>` for actions and `<a>` for places. Headings in order. An icon button has a name.
@@ -151,7 +169,8 @@ node ~/.claude/skills/wtf-ui-design/scripts/check.mjs <url or file.html> --out s
 
 Run it from any directory that already has Playwright, with full paths for the page and `--out`.
 
-On a finished page, run it again with `--browser webkit` (Safari's engine) and `--browser firefox`, after `npx
+Add `--search` for a page strangers should find: it looks for what *Being found* asks for. On a finished page, run it
+again with `--browser webkit` (Safari's engine) and `--browser firefox`, after `npx
 playwright install webkit firefox`. Their screenshots are saved beside the others: compare them.
 
 `--widths 1440` is enough for a sketch, and `--widths 700,320` is worth a run on a finished page. Add `--dark` for

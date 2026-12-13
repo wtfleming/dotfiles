@@ -2,7 +2,7 @@
 /* check.mjs: measure a rendered page and photograph it.
  *
  *   node check.mjs <url | file.html> [--out shots] [--widths 1440,768,390] [--dark]
- *        [--browser chromium | webkit | firefox]
+ *        [--browser chromium | webkit | firefox] [--search]
  *
  * At every width it scrolls the page, saves one screenshot per screenful and one of the whole
  * page, and reports:
@@ -15,6 +15,8 @@
  *   tap       phone widths only: a target under 24x24 with no clear space round it (WCAG 2.5.8)
  *   focus     first width only, walking with Tab: a stop where focus changes nothing on screen, and
  *             things that show a pointer cursor and cannot be reached
+ *   search    with --search, for a page strangers should find: what keeps it out of search results or
+ *             makes it hard to understand there
  *
  * What it could not measure is listed as "not checked", and is not a pass: text over a picture or
  * gradient, for one. It does not see hover, open menus, other states, placeholders or canvas text.
@@ -34,14 +36,14 @@ const TAB = process.platform === 'darwin' && process.argv.includes('webkit') ? '
 const MAX_STOPS = 80;   // Tab presses before the focus walk gives up
 
 const usage = (why) => {
-  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark] [--browser chromium|webkit|firefox]`);
+  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark] [--browser chromium|webkit|firefox] [--search]`);
   process.exit(64);
 };
-const opts = { out: 'shots', widths: '', dark: false, browser: 'chromium' };
+const opts = { out: 'shots', widths: '', dark: false, search: false, browser: 'chromium' };
 let target;
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
-  if (a === '--dark') opts.dark = true;
+  if (a === '--dark' || a === '--search') opts[a.slice(2)] = true;
   else if (a === '--out' || a === '--widths' || a === '--browser') opts[a.slice(2)] = process.argv[++i] ?? usage(`${a} needs a value`);
   else if (a.startsWith('--') || target) usage(`unexpected argument ${a}`);
   else target = a;
@@ -200,6 +202,23 @@ function measure({ phone, first: firstWidth }) {
   return { found, skipped };
 }
 
+/* Runs in the page. Only what Google's own documentation says matters. */
+function searchBasics() {
+  const found = [], meta = (n) => document.querySelector(`meta[name="${n}" i]`)?.content.trim() ?? '';
+  const some = (what, list) => list.length && found.push(`${what}: ${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`);
+  if (/noindex|none/i.test(`${meta('robots')} ${meta('googlebot')}`)) found.push('a robots tag keeps this page out of search results');
+  if (!document.title.trim()) found.push('no title');
+  if (!meta('description')) found.push('no description');
+  if (![...document.querySelectorAll('h1')].some((h) => h.textContent.trim())) found.push('no main heading (h1)');
+  const links = [...document.links].map((a) => ({ a, text: (a.getAttribute('aria-label') || a.textContent || '').trim() || [...a.querySelectorAll('img')].map((i) => i.alt).join(' ').trim() }));
+  some('links with no words', links.filter((l) => !l.text).map((l) => l.a.getAttribute('href')));
+  some('links that do not say where they go', links.filter((l) => /^((click )?here|(read|learn|see|find out) more|more|explore|link)\W*$/i.test(l.text)).map((l) => `"${l.text}"`));
+  some('links a search engine cannot follow', links.filter((l) => /^javascript:/i.test(l.a.getAttribute('href'))).map((l) => `"${l.text}"`));
+  some('pictures with no alt attribute', [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => (i.getAttribute('src') || '').slice(0, 60)));
+  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) try { JSON.parse(s.textContent); } catch { found.push('structured data that is not valid JSON'); }
+  return found;
+}
+
 /* Tab through the page. At each stop, the same patch of screen with and without focus must differ. */
 async function walkFocus(page, width, height) {
   const found = [], skipped = {};
@@ -294,6 +313,20 @@ try {
       console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
     }
     await context.close();
+  }
+  if (opts.search) {
+    const words = async (javaScriptEnabled) => {
+      const page = await browser.newPage({ javaScriptEnabled, bypassCSP: true });
+      const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+      const n = (await page.locator('body').innerText()).split(/\s+/).filter(Boolean).length;
+      return { n, found: await page.evaluate(searchBasics), header: response?.headers()['x-robots-tag'] ?? '' };
+    };
+    const { n, found, header } = await words(true), plain = await words(false);
+    if (/noindex|none/i.test(header)) found.push('an X-Robots-Tag header keeps this page out of search results');
+    if (plain.n < n / 2) found.push(`only ${plain.n} of the page's ${n} words are there without JavaScript, which some search engines do not run`);
+    count += found.length;
+    console.log(`\nsearch: ${found.length ? `${found.length} found` : 'nothing found'}`);
+    for (const message of found) console.log(`  search    ${message}`);
   }
   if (!opts.widths) {
     const page = await browser.newPage({ bypassCSP: true }), wide = [];

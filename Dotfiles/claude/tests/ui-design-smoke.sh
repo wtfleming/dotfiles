@@ -71,6 +71,15 @@ check "a Tab that never leaves" 0 'focus past button#s "Stay"' "" \
   '<button id="s">Stay</button><script>onkeydown=(e)=>{if(e.key==="Tab"){e.preventDefault();s.focus()}}</script>'
 check "a div with a click handler" 1 'div.card "Open" looks clickable' ".card{cursor:pointer}" '<div class="card"><b>Open</b></div>'
 check "only the asked width" 1 "320px: 1 found" "" '<div style="width:350px">x</div>' --widths 320
+FOUND='<script>document.head.insertAdjacentHTML("beforeend","<meta name=description content=Tools>")</script>'
+check "a page with the search basics" 0 "search: nothing found" "" "$FOUND" --widths 390 --search
+check "no description" 1 "search    no description" "" "" --widths 390 --search
+check "a page told to stay out of search" 1 "keeps this page out" "" "$FOUND<meta name=robots content='noindex, follow'>" --widths 390 --search
+check "a link that says nothing" 1 'do not say where they go: "Read more"' "" "$FOUND<p><a href='/x'>Read more</a></p>" --widths 390 --search
+check "a picture with no alt" 1 "no alt attribute: data:" "" "$FOUND<img src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%229%22 height=%229%22/>'>" --widths 390 --search
+check "broken structured data" 1 "not valid JSON" "" "$FOUND<script type='application/ld+json'>{name:1}</script>" --widths 390 --search
+check "words that need JavaScript" 1 "without JavaScript" "" "$FOUND<script>document.body.insertAdjacentHTML('beforeend','<p>'+'word '.repeat(90)+'</p>')</script>" --widths 390 --search
+check "search is only checked when asked" 0 "nothing found" "" "" --widths 390
 for b in webkit firefox; do
   check "a clean page in $b" 0 "nothing found, 4 Tab stops" "" "" --browser "$b"
   check "focus nobody can see in $b" 1 'button "Go" looks the same' "button.x:focus-visible{outline:none}" '<button class="x">Go</button>' --browser "$b"
