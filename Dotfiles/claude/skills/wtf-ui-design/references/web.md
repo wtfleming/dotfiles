@@ -88,6 +88,33 @@ still. Nothing loops beside text someone is reading. Content is visible without 
 appear, and the page reads with JavaScript off. Name the properties in a transition, and honour
 `prefers-reduced-motion`.
 
+Pick by what the page has, and use one or two on a page, not the set:
+
+| Technique | Good for | How |
+|---|---|---|
+| **Settle** | one real photo, large: a place, a room, a product | starts 5 to 8% too big and eases to its true size over 5s, so it ends sharp. Set `transform-origin` on what matters in the picture |
+| **Closer** | a photo further down | grows up to 12% as the reader scrolls it through the window, and stops when they stop |
+| **Before and after** | a repair, a redesign, an edit | one picture wiped over the other with `clip-path: inset()`, best with a slider the reader drags |
+| **Draw a line** | a route, a chart, a signature, the link between two things | `pathLength="1"`, then `stroke-dashoffset` from 1 to 0 |
+| **Move one part** | a code-drawn object | turn the mixer's drum or swing the lid with `transform-box: fill-box`. Zooming into a drawing only shows how few details it has |
+| **Grow from here** | a thumbnail opening to its page or dialog | a view transition, with the same `view-transition-name` on both |
+
+```css
+.frame { overflow: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .settle img { animation: settle 5s ease-out both; transform-origin: 70% 40%; }
+  @supports (animation-timeline: view()) {
+    .closer img { animation: closer linear both; animation-timeline: view(); } /* timeline after the shorthand */
+  }
+}
+@keyframes settle { from { scale: 1.08; } }
+@keyframes closer { to { scale: 1.12; } }
+```
+
+Animate `transform`, `scale`, `translate`, `opacity` and, for small areas, `clip-path`. Never zoom a picture that has
+text in it. Anything that starts by itself and runs past five seconds beside other content needs a pause control (WCAG
+2.2.2). Scroll-driven animation reached every major browser only in October 2026, so the page must be right without it.
+
 ## Interface rules
 
 - **Elements**: `<button>` for actions and `<a>` for places. Headings in order. An icon button has a name.
