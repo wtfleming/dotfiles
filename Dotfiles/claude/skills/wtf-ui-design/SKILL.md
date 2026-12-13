@@ -102,8 +102,11 @@ Skip this when the user has already fixed both the look and the layout.
    Last, give each a three-second look. On a page for strangers, what it is and the one action must both be plain by
    then, and the action must stand out from everything round it. An idea that has to be read to be understood, or
    that fills the screen with small things, loses people however clever it is.
-5. **Show the pictures first**, and the files where one moves, then one line on each idea. Let the user pick or
-   combine. Do not say which is your favourite unless asked.
+5. **Show the pictures first**, and the files where one moves, then one line on each idea. Do not say which is your
+   favourite unless asked. Ask which is closest, and what they like and dislike in each: the dislikes are worth as
+   much as the pick.
+6. **If the answer is a mix, or a pick with real changes**, make that one new first screen and show it before building
+   the rest. If none is close, ask what is wrong with all three and draw three more, once.
 
 **Unattended** (nobody can answer, or the user said to decide): roll for it, and build what comes up. Choosing
 yourself leads back to the safe one. Say in the report that it was rolled, and where the other
