@@ -61,7 +61,7 @@ real images. Then write two lists.
   words its users use, an honest limit, the pictures that exist, and **how the page should feel** to the person
   reading it, in two or three plain words ("warm, unhurried"). Where nobody says, work it out from who they are and
   where they read it, and lean towards easy on the eyes. Loud needs a reason in the brief. Easy is not safe: the
-  page still has to look like no other.
+  page still needs something of its own.
 - **Missing**: what the screen needs and nobody has given.
 
 Ask about the missing ones once, in one message, and only those that would change the design: audience, action,
@@ -118,7 +118,9 @@ Done when one direction is picked, by the user or the roll.
 About 20 lines, in the scratch directory, before the real build. Every later choice is checked against it.
 
 - Who reads it and where, the mode, the one action, how it should feel
-- The idea in one sentence, and the **signature**: the one place boldness is spent. Everything else stays quiet
+- The idea in one sentence, and the **signature**: the one new thing a visitor would describe to a friend. Everything
+  round it is familiar and quiet: links, buttons, reading order and forms work as people expect. A second novelty
+  has to earn its place, and when in doubt take one away
 - Type: faces, sizes, weights. Colour: each one's role. Spacing and corner scale
 - The first screen: what is on it, and what the eye meets first, second and third
 - The other sections in order, each with the question it answers and how the idea shapes it. One that answers none
