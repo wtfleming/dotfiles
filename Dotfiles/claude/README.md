@@ -490,11 +490,11 @@ looking alike.
 Dashboards stay with `wtf-dashboard-design`, and the list of generated looks stays in
 `reference/ui-slop-patterns.md`.
 
-The `frontend-design` plugin answers to the same requests and stays enabled in `settings.json`,
-because it won the first blind comparison: two of three briefs, one build each. This skill won the
-app screen. Its landing page was too forceful, and its redesign did not move or show at a glance
-what the place was. So it now settles how a page should feel before sketching, and makes a
-tone board for a new look first. Motion is small or absent. Type `/wtf-ui-design` to be sure of getting it.
+The `frontend-design` plugin answers to the same requests, so it is turned off in
+`settings.json`. It won the first blind comparison, two of three briefs with one build each,
+and this skill won the app screen. The skill has been reworked since: it settles how a page
+should feel before sketching, makes a tone board for a new look, and keeps motion small or
+absent. The two have not been compared again. To go back, set the plugin to `true`.
 
 It draws on seven projects, restated in this repo's words. Most comes from
 [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0: a mode per surface, ruling out
