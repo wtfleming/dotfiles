@@ -199,8 +199,9 @@ const { chromium } = require(require.resolve("playwright", { paths: [process.cwd
   await browser.close();
 })();
 JS
-out=$(node "$WORK/person.cjs" "$WORK/scene/index.html" 2>&1) || true
-report "opened by a person it plays, pauses and fits a phone" "$([ -z "$out" ] && echo 1 || echo 0)" "$out"
+rc=0
+out=$(node "$WORK/person.cjs" "$WORK/scene/index.html" 2>&1) || rc=$?
+report "opened by a person it plays, pauses and fits a phone" "$([ "$rc" = 0 ] && [ -z "$out" ] && echo 1 || echo 0)" "exit $rc: $out"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"
