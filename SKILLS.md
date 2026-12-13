@@ -78,7 +78,7 @@ to this, when the text around it supports the fact:
 
 | Skill | What it is for | Example |
 |---|---|---|
-| [`wtf-ui-design`](Dotfiles/claude/skills/wtf-ui-design/SKILL.md) | A web page or app screen: designed and built from your real facts, redesigned, or critiqued. For a new one it shows you three different first screens to pick from, then measures the result and has a fresh reviewer name its biggest problem. | "design a landing page for this project" |
+| [`wtf-ui-design`](Dotfiles/claude/skills/wtf-ui-design/SKILL.md) | A web page or app screen: designed and built from your real facts, redesigned, or critiqued. For a new one it looks at similar sites, settles the tone with you and shows you three different first screens to pick from, then measures the result and has a fresh reviewer name its biggest problem. | "design a landing page for this project" |
 | [`wtf-dashboard-design`](Dotfiles/claude/skills/wtf-dashboard-design/SKILL.md) | A whole dashboard screen, designed, built or critiqued. It checks that the numbers agree before it looks at the pixels. | "is this dashboard any good?" |
 
 ## Drawing and explaining

@@ -479,8 +479,13 @@ Five ideas carry it:
 - **Measured and judged stay apart.** `scripts/check.mjs` reports what can be measured and lists
   what it could not measure as "not checked".
 
-`SKILL.md` says nothing about CSS. The web is in `references/web.md`, so a reference for game UI
-can sit beside it later. There isn't one yet.
+`SKILL.md` is the steps. Each reference is read only when a step sends the agent there, so a small
+fix doesn't load how to survey competitors or draw a cutaway. The web is in `references/web.md`, so
+a reference for game UI can sit beside it later. There isn't one yet.
+
+`recipes/` holds logic that is easy to get wrong, with tests and no styling: opening hours and the
+next session. Finished components are not shared between sites, because that is how sites end up
+looking alike.
 
 Dashboards stay with `wtf-dashboard-design`, and the list of generated looks stays in
 `reference/ui-slop-patterns.md`.
@@ -488,8 +493,8 @@ Dashboards stay with `wtf-dashboard-design`, and the list of generated looks sta
 The `frontend-design` plugin answers to the same requests and stays enabled in `settings.json`,
 because it won the first blind comparison: two of three briefs, one build each. This skill won the
 app screen. Its landing page was too forceful, and its redesign did not move or show at a glance
-what the place was. So it now settles how a page should feel before sketching, and asks for motion
-that shows the subject. Type `/wtf-ui-design` to be sure of getting it.
+what the place was. So it now settles how a page should feel before sketching, and makes a
+tone board for a new look first. Motion is small or absent. Type `/wtf-ui-design` to be sure of getting it.
 
 It draws on seven projects, restated in this repo's words. Most comes from
 [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0: a mode per surface, ruling out

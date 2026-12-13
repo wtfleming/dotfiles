@@ -124,7 +124,8 @@ home directory. Key consequences to keep in mind:
   `procgen-smoke.sh` drives `wtf-procgen`'s kit and its `check.mjs`, whose failure modes are a
   scene called good that breaks on another seed or frame order, feet that slide, and a lookup
   table that names a function the kit does not have. It needs `PLAYWRIGHT_DIR` too.
-  `ui-design-smoke.sh` drives `wtf-ui-design`'s `check.mjs`, whose failure modes are a defect
+  `ui-design-smoke.sh` runs `wtf-ui-design`'s opening-hours recipe, whose failure mode is a page
+  that sends someone to a locked door, and drives its `check.mjs`, whose failure modes are a defect
   called clean, ordinary design reported until nobody reads it, and a page that never loaded
   reading as a pass. It needs `PLAYWRIGHT_DIR` too.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so

@@ -1,19 +1,69 @@
 #!/usr/bin/env bash
-# Exercise wtf-ui-design's check.mjs against one clean page and copies of it, each broken one way.
+# Exercise wtf-ui-design's times.mjs recipe against a fixed clock, then its check.mjs against one clean page and
+# copies of it, each broken one way.
 #
 # Its failure modes are a defect called clean, ordinary design reported until nobody reads it, and
-# a page that never loaded reading as a pass.
+# a page that never loaded reading as a pass. The recipe's is sending someone to a locked door.
 #
 # PLAYWRIGHT_DIR names a directory with playwright and its browsers installed.
 
 set -Eeuo pipefail
 
-CHECK="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-ui-design/scripts/check.mjs"
+SKILL="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-ui-design"
+CHECK="$SKILL/scripts/check.mjs"
 cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installed}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 failures=0
 SR=".sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}"
+
+cat > "$WORK/times.mjs" <<'EOF'
+import { pathToFileURL } from 'node:url';
+const { openState, nextSession, instant, calendarFile } = await import(pathToFileURL(process.argv[2]));
+const all = [['08:00', '18:00']], closures = [{ from: '2026-12-09', to: '2026-12-16' }];
+const diner = { zone: 'America/New_York', closures, week: { sun: all, mon: all, tue: all, thu: all, fri: all, sat: all } };
+const cafe = { zone: 'America/New_York', week: { mon: [['11:00', '14:00'], ['17:00', '21:30']] } };
+const gym = { zone: 'Europe/London', closures: [{ from: '2026-12-25' }], sessions: [{ day: 'sat', start: '11:00' },
+  { day: 'mon', start: '18:00' }, { day: 'wed', start: '18:00' }, { day: 'fri', start: '09:00' }] };
+let bad = 0;
+const is = (label, got, want) => { if (got !== want) { bad++; console.error(`  FAIL ${label}: ${got}, not ${want}`); } };
+const hours = (at, want, place = diner) => {
+  const s = openState(new Date(at), place);
+  is(at, s.open ? `open to ${s.closes}` : s.opens ? `${s.opens.date} ${s.opens.time} +${s.opens.daysAway}${s.closure ? ' closure' : ''}` : 'never', want);
+};
+hours('2026-12-03T12:59:59Z', '2026-12-03 08:00 +0');
+hours('2026-12-03T13:00:00Z', 'open to 18:00');
+hours('2026-12-03T22:59:59Z', 'open to 18:00');
+hours('2026-12-03T23:00:00Z', '2026-12-04 08:00 +1');
+hours('2026-12-01T23:30:00Z', '2026-12-03 08:00 +2'); // Tuesday night, shut on Wednesdays
+hours('2026-12-08T23:00:00Z', '2026-12-17 08:00 +9 closure');
+hours('2026-12-17T04:59:59Z', '2026-12-17 08:00 +1 closure');
+hours('2026-12-17T05:00:00Z', '2026-12-17 08:00 +0');
+hours('2027-03-14T11:59:59Z', '2027-03-14 08:00 +0'); // the clocks went forward that morning
+hours('2027-03-14T12:00:00Z', 'open to 18:00');
+hours('2026-12-14T20:00:00Z', '2026-12-14 17:00 +0', cafe); // between lunch and dinner
+hours('2026-12-15T02:30:00Z', '2026-12-21 11:00 +7', cafe);
+hours('2026-12-15T12:00:00Z', 'never', { zone: 'America/New_York', week: {} });
+const next = (at, want) => { const s = nextSession(new Date(at), gym); is(at, `${s.date} ${s.start} +${s.daysAway}`, want); };
+next('2026-12-14T17:59:59Z', '2026-12-14 18:00 +0');
+next('2026-12-14T18:00:00Z', '2026-12-16 18:00 +2');
+next('2026-12-20T23:59:59Z', '2026-12-21 18:00 +1');
+next('2026-12-24T12:00:00Z', '2026-12-26 11:00 +2'); // not Christmas Day
+next('2026-07-13T17:00:00Z', '2026-07-15 18:00 +2'); // 6pm in summer time
+is('no sessions', nextSession(new Date(), { zone: 'Europe/London', sessions: [] }), null);
+is('summer', instant('2026-07-13', '18:00', 'Europe/London').toISOString(), '2026-07-13T17:00:00.000Z');
+is('the day the clocks change', instant('2027-03-14', '08:00', 'America/New_York').toISOString(), '2027-03-14T12:00:00.000Z');
+const file = calendarFile({ id: 'b', date: '2026-07-13', start: '18:00', minutes: 60, zone: 'Europe/London', title: 'Boxing, beginners',
+  place: 'Arch 9; Low Road', notes: 'Ten minutes early – '.repeat(9) + '\nBring trainers' });
+for (const line of ['DTSTART:20260713T170000Z', 'DTEND:20260713T180000Z', 'SUMMARY:Boxing\\, beginners', 'LOCATION:Arch 9\\; Low Road']) is(line, file.includes(`${line}\r\n`), true);
+is('longest line', file.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), true);
+is('folded text survives', file.replaceAll('\r\n ', '').includes('early – \\nBring trainers'), true);
+process.exit(bad ? 1 : 0);
+EOF
+for zone in UTC Asia/Tokyo America/Los_Angeles; do
+  if TZ=$zone node "$WORK/times.mjs" "$SKILL/recipes/times.mjs"; then echo "  ok   times recipe, clock in $zone"
+  else echo "  FAIL times recipe, clock in $zone" >&2; failures=$((failures + 1)); fi
+done
 
 # page CSS BODY: the clean page with more CSS and more at the end of its body.
 page() {

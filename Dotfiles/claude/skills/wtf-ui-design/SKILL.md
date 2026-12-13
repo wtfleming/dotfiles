@@ -143,7 +143,8 @@ About 20 lines, in the scratch directory, before the real build. Every later cho
 
 ## 5. Build
 
-Use the project's stack and components. With neither, write plain HTML and CSS.
+Use the project's stack and components. With neither, write plain HTML and CSS. For opening hours, a next session or an
+"add to calendar" button, use the tested logic in [recipes.md](references/recipes.md) rather than writing it again.
 
 Write the words before the layout: the headline, the action and each section's point, from the facts in step 2. Then
 build **the first screen only**, screenshot it beside the chosen sketch, and fix it until it keeps the sketch's idea
