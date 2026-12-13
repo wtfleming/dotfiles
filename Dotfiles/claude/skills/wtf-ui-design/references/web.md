@@ -61,6 +61,7 @@ not a padded one. Let something show at the bottom edge of the first screen, so 
 - Name colours by role, and give each a job before a value. One accent, kept for the action and what is selected.
   Tint greys toward the palette. On a coloured ground, mix secondary text from that ground, not from grey.
 - Contrast: 4.5:1 for text, 3:1 for large text and for the edge of a control. Colour is never the only signal.
+- No lines, joints or texture behind words, even when the contrast passes. Clear the pattern where the text sits.
 - More space above a heading than below it. Groups are tight inside and far apart. Sections need not share a height
   or a layout, and a box needs a reason.
 - Draw icons from one set at one weight. Never emoji, and no stock-style illustration of people or places.
