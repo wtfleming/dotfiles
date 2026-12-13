@@ -60,13 +60,22 @@ not a padded one.
   or a layout, and a box needs a reason.
 - Draw icons from one set at one weight. Never emoji, and no stock-style illustration of people or places.
 
+## Drawings
+
+Flat one-colour silhouettes are the quick way to draw, and look it. Where a drawing carries the page, give it what a
+good illustrator would: true proportions, the parts that make the object recognisable, one light direction, shading
+that says what it is made of, and a shadow where it touches something. Draw each object on its own, at full size, from
+what you know of the real one. Screenshot it and fix it before it goes in the scene. A few drawn well beat many drawn
+quickly.
+
 ## Motion
 
 On a page that persuades, motion that shows what the thing does can say it faster than the headline: tools leaving a
 wall, a file being read line by line. Build it around the subject, not around sections fading in. On a screen people
 work in, motion only answers the user or reports progress, and the more often an action is repeated, the less it
-should move. Nothing loops beside text someone is reading. Content is visible without it: no section waits on a
-scroll to appear, and the page reads with JavaScript off. Name the properties in a transition, and honour
+should move. One thing moves at a time, the whole sequence is over in about five seconds, and then the page is
+still. Nothing loops beside text someone is reading. Content is visible without it: no section waits on a scroll to
+appear, and the page reads with JavaScript off. Name the properties in a transition, and honour
 `prefers-reduced-motion`.
 
 ## Interface rules

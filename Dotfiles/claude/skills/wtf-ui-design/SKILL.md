@@ -97,6 +97,9 @@ Skip this when the user has already fixed both the look and the layout.
    Screenshot all three at one size, look at them, and redo any two that converged.
    Then look at each small and in grey. If what is left is a headline, a paragraph and a button beside a picture,
    the idea is only in the paint: redo it, letting the subject decide where things sit.
+   Last, give each a three-second look. On a page for strangers, what it is and the one action must both be plain by
+   then, and the action must stand out from everything round it. An idea that has to be read to be understood, or
+   that fills the screen with small things, loses people however clever it is.
 5. **Show the pictures first**, and the files where one moves, then one line on each idea. Let the user pick or
    combine. Do not say which is your favourite unless asked.
 
