@@ -472,7 +472,8 @@ Five ideas carry it:
   page's opposite, and drops both. Then it sketches three first screens and you pick. With
   nobody there to pick, it rolls, because a model choosing for itself goes back to the safe one.
 - **The builder does not grade its own page.** A fresh subagent sees the screenshots and names
-  the one change that matters most, for three rounds at most.
+  the one change that matters most, for three rounds at most. Others try to finish a visitor's
+  errand on the page, and pick it out of a line-up of similar sites.
 - **A design system comes out of an approved page, not before it.** The skill saves that page's
   values, components and rules in the project, and later screens start from them. There is no
   shared system between projects, since that would make them all look alike.
