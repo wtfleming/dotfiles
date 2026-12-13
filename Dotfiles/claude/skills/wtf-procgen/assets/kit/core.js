@@ -67,7 +67,7 @@ class SeededRandom {
 /* A number in [0, 1) for the i-th thing, with no stream to carry: the 7th star is always the 7th star. */
 const indexRandom = (i, seed) => hash32((i * 374761393) ^ hash32(seed)) / 4294967296;
 /* The same for a whole-number point of a grid, as an integer (to pick from a list) and in [0, 1). */
-const latticeHash = (x, y, seed = 0) => hash32((x * 374761393) ^ hash32((y * 668265263) ^ (seed * 1274126177)));
+const latticeHash = (x, y, seed = 0) => hash32((x * 374761393) ^ hash32((y * 668265263) ^ Math.imul(seed, 1274126177)));
 const latticeRandom = (x, y, seed = 0) => latticeHash(x, y, seed) / 4294967296;
 
 // ---------------------------------------------------------------- noise: 0..1, smooth, the same at the same place

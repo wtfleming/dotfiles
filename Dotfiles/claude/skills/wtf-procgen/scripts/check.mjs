@@ -2,16 +2,17 @@
  *
  *   node check.mjs [index.html] [--seeds 12] [--at 4] [--out seeds.png]
  *
- * --seeds N | a,b,c   how many seeds to try, or which. The page's own seed always comes first.
+ * --seeds N | a,b,c   how many seeds to try, or which. The page's own seed always comes first, and is not drawn twice.
  * --at T              the moment drawn on the sheet, in seconds (default: a sixth of the way through).
  * --out FILE          the sheet: one labelled frame a seed. Read it: the checks cannot tell good from dull.
  *
  * It fails on a page error, a blank frame, a frame that changes with the order frames are asked for in, a clock or
- * Math.random called from the page's own files, and a seed that changes nothing. It also reports how long a
+ * Math.random called from the page's own files, and a seed that changes nothing. Two frames count as the same if no
+ * channel differs by more than 8 of 255, so a drift slower than that gets through. It also reports how long a
  * frame takes. Exits 1 on a failure and 2 if it could not run. Run it from a directory with playwright installed.
  */
 import { pathToFileURL } from 'node:url';
-import { existsSync, writeFileSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadChromium, flag, rejectUnknown } from '../../wtf-demo-video/scripts/lib.mjs';
 
@@ -19,18 +20,19 @@ const args = process.argv.slice(2), VALUED = ['seeds', 'at', 'out'];
 rejectUnknown(args, VALUED);
 const file = path.resolve(args.find((a, i) => !a.startsWith('--') && !VALUED.includes((args[i - 1] || '').slice(2))) ?? 'index.html');
 const stop = (why) => { console.error(why); process.exit(2); };
-if (!existsSync(file)) stop(`no such page: ${file}`);
-const ask = flag(args, 'seeds', '12'), many = /^\d+$/.test(ask) ? Number(ask) : 0;
-if (/^\d+$/.test(ask) && many < 2) stop('--seeds needs at least 2, or a list: --seeds a,b,c');
-const seeds = [null, ...(many ? Array.from({ length: many - 1 }, (_, i) => `seed-${i + 1}`) : ask.split(',').map((s) => s.trim()).filter(Boolean))];
+if (!statSync(file, { throwIfNoEntry: false })?.isFile()) stop(`no such page: ${file}`);
+const ask = flag(args, 'seeds', '12'), counted = /^\d+$/.test(ask);
+const named = counted ? Array.from({ length: Math.max(0, Number(ask) - 1) }, (_, i) => `seed-${i + 1}`) : ask.split(',').map((s) => s.trim()).filter(Boolean);
+if (!named.length) stop('--seeds needs at least 2, or a list: --seeds a,b,c');
+const seeds = [null, ...named];
 const at = flag(args, 'at', null), out = flag(args, 'out', 'seeds.png');
-if (at !== null && !(at.trim() !== '' && Number(at) >= 0)) stop('--at takes a time in seconds');
+if (at !== null && !(at.trim() !== '' && Number(at) >= 0 && Number.isFinite(Number(at)))) stop('--at takes a time in seconds');
 const chromium = loadChromium(), LIMIT = 30_000;
 // page.evaluate has no timeout of its own, so a seed that loops for ever would hang the check.
 const within = (ms, pending) => {
   let timer;
   pending.catch(() => {});
-  const late = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(`did not finish in ${ms / 1000}s: a loop that never ends?`), { late: true })), ms); });
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(`did not finish in ${ms / 1000}s: a loop that never ends, or far too slow`), { late: true })), ms); });
   return Promise.race([pending, late]).finally(() => clearTimeout(timer));
 };
 
@@ -73,12 +75,14 @@ const compare = async ([a, b]) => {
   return { flat: most / (p.length / 4), differ };
 };
 
-const failures = [], shots = [], times = [];
+const failures = [], shots = [], times = [], plain = (words) => words.trim().toLowerCase();
+let own;
 const record = (why) => { failures.push(why); console.error(`FAIL  ${why}`); };
 const browser = await chromium.launch().catch((e) => stop(`could not start the browser: ${e.message}`));
 try {
   const helper = await browser.newPage();
   for (const seed of seeds) {
+    if (seed !== null && own !== undefined && plain(seed) === plain(own)) { console.log(`${seed} is the page's own seed: already drawn`); continue; }
     const name = seed ?? "the page's own seed", errors = [], fail = (why) => record(`${name}: ${why}`);
     const page = await browser.newPage({ viewport: { width: 768, height: 432 } });
     page.on('pageerror', (e) => errors.push(e.message + (e.stack?.match(/\/([^/\s]+:\d+):\d+\)?$/m)?.[1].replace(/^/, ' at ') ?? '')));
@@ -89,23 +93,28 @@ try {
       await page.evaluate(() => window.READY);
       const duration = await page.evaluate(() => (typeof window.seek === 'function' ? window.DURATION : null));
       if (!(duration > 0)) { if (!errors.length) fail('the page sets no window.seek and window.DURATION'); return; }
+      if (seed === null) own = await page.evaluate(() => window.SEED_WORDS);
       const t = at === null ? duration / 6 : Number(at), shoot = async (when) => {
         await page.evaluate((s) => window.seek(s), when);
         return (await page.screenshot()).toString('base64');
       };
       const first = await shoot(t);
-      await page.evaluate((s) => window.seek(s), duration * 0.9);
+      await page.evaluate((s) => window.seek(s), Math.max(duration * 0.9, t + duration / 2)); // later than t, to catch what can't go back
       const again = await shoot(t), { flat, differ } = await helper.evaluate(compare, [first, again]);
       if (flat > 0.98) fail(`the frame at ${t.toFixed(2)}s is blank: ${(flat * 100).toFixed(1)}% of it is one colour`);
       if (differ) fail(`the frame at ${t.toFixed(2)}s changed after another was drawn: ${differ} pixels differ. It may only depend on t`);
       shots.push({ name, png: first });
       // One pixel read back, so the time includes the drawing and not only the asking for it.
-      const took = (await page.evaluate((from) => Array.from({ length: 20 }, (_, i) => {
-        const start = window.__now();
-        window.seek(from + i / 30);
-        document.querySelector('canvas')?.getContext('2d')?.getImageData(0, 0, 1, 1);
-        return window.__now() - start;
-      }), t)).sort((a, b) => a - b);
+      const took = (await page.evaluate((from) => {
+        const took = [], begin = window.__now();
+        for (let i = 0; i < 20 && window.__now() - begin < 2000; i++) { // a slow scene gets fewer, to finish inside the limit
+          const start = window.__now();
+          window.seek(from + i / 30);
+          document.querySelector('canvas')?.getContext('2d')?.getImageData(0, 0, 1, 1);
+          took.push(window.__now() - start);
+        }
+        return took;
+      }, t)).sort((a, b) => a - b);
       times.push({ name, ms: took[took.length >> 1] });
       for (const what of await page.evaluate(() => [...window.__impure])) if (!failures.some((f) => f.endsWith(what))) fail(`calls ${what}`);
     };
@@ -119,19 +128,19 @@ try {
       await within(5_000, page.close()).catch(() => {});
     }
   }
+  if (shots.length === 1 && !failures.length) stop('only one seed was drawn, so nothing shows the seed is used: name another');
   if (shots.length) {
     const columns = Math.ceil(Math.sqrt(shots.length)), sheet = await browser.newPage({ viewport: { width: columns * 480, height: 100 } });
     await sheet.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${columns},1fr);background:#111;color:#eee;font:14px sans-serif}
       img{width:100%;display:block}figure{margin:2px}</style>`);
-    await sheet.evaluate(async (list) => {
-      for (const { name, png } of list) {
+    for (const shot of shots) // one at a time: the browser dies on a message over about 100 MB
+      await sheet.evaluate(async ({ name, png }) => {
         const f = document.createElement('figure'), img = new Image();
         img.src = 'data:image/png;base64,' + png;
         await img.decode();
         f.append(img, name);
         document.body.append(f);
-      }
-    }, shots);
+      }, shot);
     writeFileSync(out, await sheet.screenshot({ fullPage: true }));
   }
 } catch (e) {

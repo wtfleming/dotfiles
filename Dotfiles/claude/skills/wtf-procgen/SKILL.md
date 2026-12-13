@@ -94,7 +94,7 @@ Open the PNG. For pixel art crop in on it as well, because most mistakes are thr
 node "$P"/scripts/check.mjs            # writes seeds.png; --at 14 for another moment
 ```
 
-Fix every `FAIL`. Then read `seeds.png` as a critic who did not make it, and name the three
+Fix every `FAIL`. It lets through a drift of 8 shades in 255 or less between two frames. Then read `seeds.png` as a critic who did not make it, and name the three
 worst things on it. The usual ones:
 
 - A seed where the main thing is missing, tiny, or hidden behind something.

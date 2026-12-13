@@ -1,4 +1,4 @@
-/* stage.js: the page round a scene. stage() reads the seed from ?seed=, makes the canvas, sets the window.DURATION and
+/* stage.js: the page round a scene. stage() reads the seed from ?seed=, makes the canvas, sets the window.DURATION, window.SEED_WORDS and
    window.seek(t) that render.mjs and check.mjs drive, and, opened by hand, plays the scene with a few controls.
 
    KIT.stage({ w, h, duration, seed, pixels, scene })
@@ -32,10 +32,11 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
     let k = Math.min(innerWidth / w, room / h);
     if (pixels && k * dpr >= 1) k = Math.floor(k * dpr) / dpr; // whole multiples, so every art pixel is the same size
     Object.assign(canvas.style, { width: w * k + 'px', height: h * k + 'px' });
-    if (!pixels) Object.assign(canvas, { width: Math.round(w * k * dpr), height: Math.round(h * k * dpr) });
+    if (!pixels) Object.assign(canvas, { width: Math.max(1, Math.round(w * k * dpr)), height: Math.max(1, Math.round(h * k * dpr)) }); // a hidden page has no room, and drawing a 0-wide canvas throws
     draw();
   };
   window.DURATION = duration;
+  window.SEED_WORDS = words;
   window.seek = (t) => { now = t; draw(); };
   addEventListener('resize', fit);
   if (driven) return fit();
