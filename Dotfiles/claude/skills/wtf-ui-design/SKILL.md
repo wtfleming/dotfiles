@@ -93,7 +93,8 @@ Skip this when the user has already fixed both the look and the layout.
    needs pushing further. Where the project has a design system, its type and colour hold, and the three differ in
    composition and in what leads. All three have the feel from step 2. When nobody has fixed the strength, one
    direction is a step stronger than the others and one a step quieter, so the user chooses that too. On a
-   *persuade* or *experience* page, at least one uses motion to show what the subject does.
+   *persuade* or *experience* page, one may use a small movement to show what the subject does, and at least one is
+   still.
 4. **Sketch the first screen of each**, in one throwaway file apiece in a scratch directory, with real words and
    real material and no lorem ipsum. On a page for strangers, each shows what the thing is before it asks for
    anything: a form, a price or a membership card does not lead. Leave out states and lower sections, but finish

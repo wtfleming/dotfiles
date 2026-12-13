@@ -89,12 +89,13 @@ drawing that started wrong, so get the shape right first and start again when it
 On a page that persuades, motion that shows what the thing does can say it faster than the headline: tools leaving a
 wall, a file being read line by line. Build it around the subject, not around sections fading in. On a screen people
 work in, motion only answers the user or reports progress, and the more often an action is repeated, the less it
-should move. One thing moves at a time, the whole sequence is over in about five seconds, and then the page is
-still. Nothing loops beside text someone is reading. Content is visible without it: no section waits on a scroll to
-appear, and the page reads with JavaScript off. Name the properties in a transition, and honour
-`prefers-reduced-motion`.
+should move. Use less than you first think of: one small movement, over in a second or two (a photo's slow settle may take five), and then
+the page is still. The picture must be worth looking at with no motion at all. Nothing crosses words, bounces or hides the
+headline or the button until it has finished. Nothing loops beside text someone is reading. Content is visible
+without it: no section waits on a scroll to appear, and the page reads with JavaScript off. Name the properties in a
+transition, and honour `prefers-reduced-motion`.
 
-Pick by what the page has, and use one or two on a page, not the set:
+Pick by what the page has, and use one on a page, or none:
 
 | Technique | Good for | How |
 |---|---|---|
