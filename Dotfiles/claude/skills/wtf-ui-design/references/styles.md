@@ -11,6 +11,7 @@ in the trade should check it.
 | Line drawing | how-to steps, parts, specifications | a first screen that has to carry a mood |
 | Cutaway | how a thing works or what is hidden; a comic-book feel | mood, or construction you do not know |
 | Screen print | breweries, outdoor shops, gigs, packaging | medicine, finance, precise product views |
+| Treated photos | making mixed or ordinary photos a set | food, property, anything where the true colour informs |
 | Real map | inns, trails, delivery areas, venues | live directions, places with thin map data |
 
 The first four come from one 3D model built in code, such as three.js geometry in millimetres. Keep the camera level so
@@ -29,6 +30,14 @@ shrinking the whole.
 - **Screen print.** Two or three see-through inks, with every other colour made where they overlap. For each ink: blur,
   add noise, then cut hard, which gives the torn edge and the grain. Shift each ink 2 to 5 px. Keep flat areas flat,
   since speckle everywhere looks dirty. Save as AVIF, because grain makes other formats large.
+- **Treated photos.** Give every photo the same spread of tones first, then one treatment for the whole set, in the site's
+  own colours. Never coarse dots in a strong colour: they hide what is in the picture. `magick` does all of these.
+  - *Own colours, calmed*: saturation to about half, then blended with a tint of the palette. Suits most businesses.
+  - *Two colours*: dark ink in the shadows, a warm colour in the middle tones, paper in the lights. Venues, events.
+  - *One soft ink*: one colour from dark to paper. Quiet, and close to a brand colour.
+  - *Black and white* with a little film grain. Classic, and the least particular to one client.
+  - *One-ink print*: solid ink on a tint, no middle tones. For vintage or retro firms, and sparingly. Dark photos lose
+    their subject, so lighten those first or leave them out.
 - **Real map.** One small request to OpenStreetMap's Overpass for the area, saved with the project. One strong colour for
   the route or the area, and everything else quiet. Faint steps for hills, since strong ones look like lakes. Set the
   type for the width it will be shown at, with its own phone version. Print "© OpenStreetMap contributors" on it, and
