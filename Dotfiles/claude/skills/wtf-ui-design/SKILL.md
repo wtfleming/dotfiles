@@ -60,7 +60,8 @@ real images. Then write two lists.
   calendar"), what they use today instead, what is true here and nowhere else, real numbers, names and quotes, the
   words its users use, an honest limit, the pictures that exist, and **how the page should feel** to the person
   reading it, in two or three plain words ("warm, unhurried"). Where nobody says, work it out from who they are and
-  where they read it, and lean towards easy on the eyes. Loud needs a reason in the brief.
+  where they read it, and lean towards easy on the eyes. Loud needs a reason in the brief. Easy is not safe: the
+  page still has to look like no other.
 - **Missing**: what the screen needs and nobody has given.
 
 Ask about the missing ones once, in one message, and only those that would change the design: audience, action,
@@ -79,7 +80,8 @@ Done when there is one action and every claim you plan to make has a source.
 Skip this when the user has already fixed both the look and the layout.
 
 1. **Rule out the defaults.** Write one line for the page you would build without thinking: its layout, type and
-   colours. Write one for its predictable opposite, which is the next default. Neither is allowed.
+   colours, from the first screen to the footer. Write one for its predictable opposite, which is the next default.
+   Neither is allowed, and neither is either one's skeleton in other colours.
    `~/.claude/reference/ui-slop-patterns.md` → *The generated look* lists the usual ones.
 2. **Draw from the subject's own world**: its tools, materials, paperwork, places, signs, packaging, and what its
    audience reads and handles. "A tide table" is a source; "modern and clean" is not. Decide light or dark from
@@ -93,6 +95,8 @@ Skip this when the user has already fixed both the look and the layout.
    real material and no lorem ipsum. On a page for strangers, each shows what the thing is before it asks for
    anything: a form, a price or a membership card does not lead. Keep them rough: no states, no lower sections.
    Screenshot all three at one size, look at them, and redo any two that converged.
+   Then look at each small and in grey. If what is left is a headline, a paragraph and a button beside a picture,
+   the idea is only in the paint: redo it, letting the subject decide where things sit.
 5. **Show the pictures first**, and the files where one moves, then one line on each idea. Let the user pick or
    combine. Do not say which is your favourite unless asked.
 
@@ -114,7 +118,8 @@ About 20 lines, in the scratch directory, before the real build. Every later cho
 - The idea in one sentence, and the **signature**: the one place boldness is spent. Everything else stays quiet
 - Type: faces, sizes, weights. Colour: each one's role. Spacing and corner scale
 - The first screen: what is on it, and what the eye meets first, second and third
-- The other sections in order, each with the question it answers. One that answers none goes
+- The other sections in order, each with the question it answers and how the idea shapes it. One that answers none
+  goes. If they would stack as bands of colour, the idea stopped at the first screen
 - The states this screen can be in
 - The two ruled-out defaults, and the missing facts
 

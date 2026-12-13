@@ -69,6 +69,10 @@ the project asks for it; unasked, it is taste, never a defect.
   behind content, glow, glass (`backdrop-blur`) panels.
 - **The usual emphasis.** Gradient-filled headings, a coloured bar down one side
   of a rounded card, a row of big numbers with small labels under the hero.
+- **The stacked-band skeleton.** A huge heavy headline top left with a paragraph and
+  a button under it, then full-width bands of flat colour, each with its heading on
+  the left and text on the right, flat vector drawings, and a last band repeating the
+  first action. A new font and palette do not hide it.
 - **The over-correction.** Avoiding the above by reaching for the next default:
   cream paper background, a high-contrast editorial serif with a monospace
   partner, terracotta, clay or sage accents.
