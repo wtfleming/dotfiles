@@ -1,7 +1,7 @@
 """valve.py: the valve of draw/valve.mjs as a realistic render.
 
     node draw/export.mjs draw/valve.mjs valve.obj
-    blender -b --factory-startup -P blender/valve.py -- valve.obj valve.png [final]
+    blender -b --factory-startup --python-exit-code 1 -P blender/valve.py -- valve.obj valve.png [final]
 """
 import os
 import sys

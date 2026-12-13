@@ -1,6 +1,6 @@
 """studio.py: what every Blender render needs. A scene script imports it and runs as
 
-    blender -b --factory-startup -P scene.py -- <its own arguments>
+    blender -b --factory-startup --python-exit-code 1 -P scene.py -- <its own arguments>
 
 Metres: x to the right, y away from the viewer, z up. valve.py is the example.
 """

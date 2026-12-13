@@ -18,8 +18,9 @@ The scripts for all but the photos are in the skill, and [drawing.md](drawing.md
 four come from one 3D model built in code, in real units. Keep the camera level so uprights stay upright, and frame
 it once for wide screens and again for phones: crop to the part that matters instead of shrinking the whole.
 
-- **Realistic render.** Blender, run from a script with `blender -b --factory-startup -P scene.py`. It handles cloth and
-  food as well as made things, and is weak at faces and animals. Soft light from one side, rounded edges, some surface
+- **Realistic render.** Blender, run from a script with
+  `blender -b --factory-startup --python-exit-code 1 -P scene.py`. It handles cloth and food as well
+  as made things, and is weak at faces and animals. Soft light from one side, rounded edges, some surface
   texture and a few imperfections. Draft small at about 50 samples, finish at about 300, and save as AVIF. Close up looks
   more real than the whole object. Use it only where the site wants realism, and never describe it as a photo of the
   client's work or food.
