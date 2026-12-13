@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Exercise wtf-ui-design's times.mjs recipe against a fixed clock, then its check.mjs against one clean page and
-# copies of it, each broken one way.
+# Exercise wtf-ui-design's times.mjs recipe against a fixed clock, its map scripts on a place made up here, then its
+# check.mjs against one clean page and copies of it, each broken one way.
 #
 # Its failure modes are a defect called clean, ordinary design reported until nobody reads it, and
-# a page that never loaded reading as a pass. The recipe's is sending someone to a locked door.
+# a page that never loaded reading as a pass. The recipe's is sending someone to a locked door, and the map's is a
+# walk where nobody may walk, or a map drawn from half the data.
 #
 # PLAYWRIGHT_DIR names a directory with playwright and its browsers installed.
 
@@ -13,7 +14,8 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-ui-design"
 CHECK="$SKILL/scripts/check.mjs"
 cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installed}"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+server=
+trap '[ -z "$server" ] || kill "$server" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 failures=0
 SR=".sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}"
 
@@ -37,12 +39,15 @@ hours('2026-12-03T22:59:59Z', 'open to 18:00');
 hours('2026-12-03T23:00:00Z', '2026-12-04 08:00 +1');
 hours('2026-12-01T23:30:00Z', '2026-12-03 08:00 +2'); // Tuesday night, shut on Wednesdays
 hours('2026-12-08T23:00:00Z', '2026-12-17 08:00 +9 closure');
-hours('2026-12-17T04:59:59Z', '2026-12-17 08:00 +1 closure');
+hours('2026-12-15T20:00:00Z', '2026-12-17 08:00 +2 closure');
+hours('2026-12-17T04:59:59Z', '2026-12-17 08:00 +1'); // the closure's last day is a Wednesday, shut anyway
 hours('2026-12-17T05:00:00Z', '2026-12-17 08:00 +0');
 hours('2027-03-14T11:59:59Z', '2027-03-14 08:00 +0'); // the clocks went forward that morning
 hours('2027-03-14T12:00:00Z', 'open to 18:00');
 hours('2026-12-14T20:00:00Z', '2026-12-14 17:00 +0', cafe); // between lunch and dinner
 hours('2026-12-15T02:30:00Z', '2026-12-21 11:00 +7', cafe);
+hours('2026-12-14T17:00:00Z', 'open to 14:00', { ...cafe, week: { mon: [...cafe.week.mon].reverse() } }); // dinner listed first
+hours('2026-12-15T02:30:00Z', '2026-12-21 11:00 +7', { ...cafe, closures: [{ from: '2026-12-16' }] }); // shut that day anyway
 hours('2026-12-15T12:00:00Z', 'never', { zone: 'America/New_York', week: {} });
 const next = (at, want) => { const s = nextSession(new Date(at), gym); is(at, `${s.date} ${s.start} +${s.daysAway}`, want); };
 next('2026-12-14T17:59:59Z', '2026-12-14 18:00 +0');
@@ -53,6 +58,9 @@ next('2026-07-13T17:00:00Z', '2026-07-15 18:00 +2'); // 6pm in summer time
 is('no sessions', nextSession(new Date(), { zone: 'Europe/London', sessions: [] }), null);
 is('summer', instant('2026-07-13', '18:00', 'Europe/London').toISOString(), '2026-07-13T17:00:00.000Z');
 is('the day the clocks change', instant('2027-03-14', '08:00', 'America/New_York').toISOString(), '2027-03-14T12:00:00.000Z');
+is('the same day further west', instant('2027-03-14', '08:00', 'America/Los_Angeles').toISOString(), '2027-03-14T15:00:00.000Z');
+is('a time the clocks skip', instant('2027-03-14', '02:30', 'America/New_York').toISOString(), '2027-03-14T07:30:00.000Z');
+is('a time the clocks skip, east of it', instant('2027-03-28', '01:30', 'Europe/London').toISOString(), '2027-03-28T01:30:00.000Z');
 const file = calendarFile({ id: 'b', date: '2026-07-13', start: '18:00', minutes: 60, zone: 'Europe/London', title: 'Boxing, beginners',
   place: 'Arch 9; Low Road', notes: 'Ten minutes early – '.repeat(9) + '\nBring trainers' });
 for (const line of ['DTSTART:20260713T170000Z', 'DTEND:20260713T180000Z', 'SUMMARY:Boxing\\, beginners', 'LOCATION:Arch 9\\; Low Road']) is(line, file.includes(`${line}\r\n`), true);
@@ -67,6 +75,63 @@ for zone in UTC Asia/Tokyo America/Los_Angeles; do
   if TZ=$zone node "$WORK/times.mjs" "$SKILL/recipes/times.mjs"; then echo "  ok   times recipe, clock in $zone"
   else echo "  FAIL times recipe, clock in $zone" >&2; failures=$((failures + 1)); fi
 done
+
+cat > "$WORK/map.mjs" <<'EOF'
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [draw, work] = process.argv.slice(2);
+const load = (file) => import(pathToFileURL(join(draw, file)));
+const { loadFeatures } = await load('map-data.mjs');
+const { canWalk, findWalk } = await load('map-route.mjs');
+const { wrap } = await load('paths.mjs');
+let bad = 0;
+const is = (label, got, want) => { if (got !== want) { bad++; console.error(`  FAIL ${label}: ${got}, not ${want}`); } };
+
+const reply = (data) => { globalThis.fetch = async () => new Response(JSON.stringify(data)); };
+const saved = join(work, 'map-data', 'osm-1_2_3_4.json');
+reply({ remark: 'runtime error: Query timed out', elements: [] });
+is('a half answer', await loadFeatures([1, 2, 3, 4], join(work, 'map-data')).catch((e) => e.message), 'the map server did not finish: runtime error: Query timed out');
+is('a half answer is not kept', existsSync(saved), false);
+reply({ elements: [{ id: 7 }] });
+is('asked again', (await loadFeatures([1, 2, 3, 4], join(work, 'map-data')))[0]?.id, 7);
+is('a whole answer is kept', existsSync(saved), true);
+
+// Places are [north, east] in units of 0.001 degrees from 0, 0, about 111 m each.
+const way = (highway, nodes, places) => ({ type: 'way', tags: { highway }, nodes, geometry: places.map(([n, e]) => ({ lat: n / 1000, lon: e / 1000 })) });
+const walk = (ways, ...stops) => { try { return Math.round(findWalk(ways, stops.map((s) => s.map((v) => v / 1000))).metres); } catch (e) { return e.message; } };
+const apart = 'two of the route points are not joined by any path or road on the map';
+is('both stops between two points of a path', walk([way('footway', [1, 2], [[0, 0], [0, 10]])], [0, 4], [0, 4.5]), 56);
+is('a path that is longer than the road', walk([way('primary', [1, 2], [[0, 0], [0, 10]]), way('path', [1, 3, 2], [[0, 0], [5, 5], [0, 10]])], [0, 0], [0, 10]), 1573);
+is('a road that is far shorter', walk([way('primary', [1, 2], [[0, 0], [0, 10]]), way('path', [1, 3, 2], [[0, 0], [20, 5], [0, 10]])], [0, 0], [0, 10]), 1113);
+is('a bridge over a path', walk([way('path', [1, 2, 3], [[0, 0], [0, 5], [0, 10]]), way('path', [4, 5, 6], [[-5, 5], [0, 5], [5, 5]])], [0, 0], [5, 5]), apart);
+is('nowhere to walk', walk([], [0, 0], [0, 1]), 'there is no path or road to walk on the map');
+const many = Array.from({ length: 200000 }, (_, i) => i);
+is('more points than fit in one call', walk([way('path', many, many.map((i) => [0, i / 100000]))], [0, 0], [0, 0.0001]), 0);
+for (const [tags, want] of [[{ highway: 'footway' }, true], [{ highway: 'footway', foot: 'no' }, false], [{ highway: 'motorway' }, false],
+  [{ highway: 'service', access: 'private' }, false], [{ highway: 'service', access: 'private', foot: 'yes' }, true]]) is(JSON.stringify(tags), canWalk(tags), want);
+is('rows of a credit', wrap('one two three', 7).join('|'), 'one two|three');
+
+// A map 220 m across, of a wood with a clearing, both drawn the same way round.
+const ring = (low, high) => [[low, low], [low, high], [high, high], [high, low], [low, low]].map(([n, e]) => ({ lat: n / 1000, lon: e / 1000 }));
+const bbox = [0, 0, 0.002, 0.002];
+const wood = { type: 'relation', tags: { natural: 'wood' }, members: [{ role: 'outer', geometry: ring(0.2, 1.8) }, { role: 'inner', geometry: ring(0.8, 1.2) }] };
+const peak = (name, ele) => ({ type: 'node', lat: 0.001, lon: 0.001, tags: { natural: 'peak', name, ele } });
+mkdirSync(join(work, 'map-data'), { recursive: true });
+writeFileSync(join(work, 'map-data', `osm-${bbox.join('_')}.json`), JSON.stringify({ elements: [wood, peak('Bare'), peak('Low', '812 m'), peak('Feet', '2664 ft')] }));
+writeFileSync(join(work, 'place.json'), JSON.stringify({ place: 'A wood', bbox, width: 390, peaks: ['Bare', 'Low', 'Feet'].map((name) => ({ name, side: 'left' })) }));
+execFileSync('node', [join(draw, 'map.mjs'), join(work, 'place.json'), join(work, 'place.svg')]);
+const svg = readFileSync(join(work, 'place.svg'), 'utf8');
+is('no number is missing', svg.includes('NaN'), false);
+is('a short scale', svg.includes('>50 m</text>'), true);
+is('heights that are in metres', [...svg.matchAll(/class="height"[^>]*>([^<]*)/g)].map((m) => m[1]).join(), '812 m');
+const loops = svg.match(/fill="#8fa873" d="([^"]*)"/)[1].split('Z').filter(Boolean).map((d) => d.slice(1).split('L').map((p) => p.split(' ').map(Number)));
+const clockwise = loops.map((l) => l.reduce((sum, [x, y], i) => sum + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) > 0);
+is('the clearing runs against the wood', clockwise.length === 2 && clockwise[0] !== clockwise[1], true);
+process.exit(bad ? 1 : 0);
+EOF
+if node "$WORK/map.mjs" "$SKILL/scripts/draw" "$WORK"; then echo "  ok   maps"; else echo "  FAIL maps" >&2; failures=$((failures + 1)); fi
 
 # page CSS BODY: the clean page with more CSS and more at the end of its body.
 page() {
@@ -106,6 +171,10 @@ check "text out of its box" 1 "spills" ".b{width:60px;border:1px solid;white-spa
 check "pale text" 1 "#999999 on #ffffff is 2.85:1" "" '<p style="color:#999">pale</p>'
 check "large text needs less" 0 "nothing found" "" '<p style="color:#888;font-size:24px">large</p>'
 check "text faded by its parent" 1 "needs 4.5:1" "" '<div style="opacity:.5"><p>faded</p></div>'
+check "text faded with its own background" 1 "#ffffff on #808080" "" '<div style="background:#000;opacity:.5"><p style="color:#fff">faded</p></div>'
+check "strong text faded a little with its background" 0 "nothing found" "" '<div style="background:#000;opacity:.9"><p style="color:#fff">fine</p></div>'
+check "text in an svg is not a pass" 0 'not checked: contrast of text in an svg: text "Pale"' "" '<svg width="90" height="30"><text y="20" fill="#eee">Pale</text></svg>'
+check "a shadow root is not a pass" 0 "not checked: the contents of a shadow root: div#host" "" '<div id="host"></div><script>host.attachShadow({mode:"open"}).innerHTML="<p style=color:#eee>pale</p>"</script>'
 check "an oklch colour" 1 "needs 4.5:1" "" '<p style="color:oklch(0.8 0 0)">pale</p>'
 check "a tint under text" 1 "#ffffff on #808080" "" '<div style="background:#000"><p style="background:rgba(255,255,255,.502);color:#fff">x</p></div>'
 check "text over a gradient is not a pass" 0 "gradient or another element: p#g" "" '<p id="g" style="background:linear-gradient(#000,#fff)">x</p>'
@@ -115,6 +184,7 @@ check "a missing image" 1 "did not load: nope.png" "" '<img src="nope.png" alt="
 check "an exception" 1 "boom" "" '<script>throw new Error("boom")</script>'
 check "crowded small targets" 1 "too close to" ".t a{display:inline-block;font-size:10px;line-height:12px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
 check "a small target with room" 0 "nothing found" ".t a{font-size:10px;line-height:12px;display:inline-block;margin:24px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
+check "crowded labels of hidden inputs" 1 'input.n "A" is' "label{display:inline-block;font-size:9px;line-height:12px}label:focus-within{outline:3px solid #06c}.n{position:absolute;opacity:0}" '<label><input class="n" type="checkbox">A</label><label><input class="n" type="checkbox">B</label>'
 check "focus nobody can see" 1 'button "Go" looks the same with and without focus' "button.x:focus-visible{outline:none}" '<button class="x">Go</button>'
 check "focus shown on the label" 0 "nothing found" "label:focus-within{outline:3px solid #06c}input{outline:none;opacity:0}" '<label>Pick <input type="checkbox"></label>'
 check "focus shown on the far edge of a big label" 0 "nothing found" ".big{display:block;height:200px;padding:40px;border-bottom:4px solid #fff}.big:focus-within{border-color:#06c}.big input{outline:none}" '<label class="big"><input type="checkbox"> Pick</label>'
@@ -123,11 +193,14 @@ check "text only a screen reader gets" 0 "nothing found" "$SR" '<p class="sr">Wo
 check "a Tab that never leaves" 0 'focus past button#s "Stay"' "" \
   '<button id="s">Stay</button><script>onkeydown=(e)=>{if(e.key==="Tab"){e.preventDefault();s.focus()}}</script>'
 check "a div with a click handler" 1 'div.card "Open" looks clickable' ".card{cursor:pointer}" '<div class="card"><b>Open</b></div>'
+check "a button role the keyboard cannot reach" 1 'div.card "Open" looks clickable' ".card{cursor:pointer}" '<div class="card" role="button">Open</div>'
+check "a button role it can" 0 "nothing found" ".card{cursor:pointer}.card:focus-visible{outline:3px solid #06c}" '<div class="card" role="button" tabindex="0">Open</div>'
 check "only the asked width" 1 "320px: 1 found" "" '<div style="width:350px">x</div>' --widths 320
 FOUND='<script>document.head.insertAdjacentHTML("beforeend","<meta name=description content=Tools>")</script>'
 check "a page with the search basics" 0 "search: nothing found" "" "$FOUND" --widths 390 --search
 check "no description" 1 "search    no description" "" "" --widths 390 --search
 check "a page told to stay out of search" 1 "keeps this page out" "" "$FOUND<meta name=robots content='noindex, follow'>" --widths 390 --search
+check "a page that only limits its previews" 0 "search: nothing found" "" "$FOUND<meta name=robots content='index, max-image-preview:none'>" --widths 390 --search
 check "a link that says nothing" 1 'do not say where they go: "Read more"' "" "$FOUND<p><a href='/x'>Read more</a></p>" --widths 390 --search
 check "a picture with no alt" 1 "no alt attribute: data:" "" "$FOUND<img src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%229%22 height=%229%22/>'>" --widths 390 --search
 check "broken structured data" 1 "not valid JSON" "" "$FOUND<script type='application/ld+json'>{name:1}</script>" --widths 390 --search
@@ -151,6 +224,39 @@ for target in "file://$WORK/none.html" "http://127.0.0.1:9/"; do
   if [ "$rc" = 2 ] && grep -q "nothing was checked" <<<"$out"; then echo "  ok    no page at ${target%%:*}:"; else
     printf '  FAIL  no page at %s\nexit %s: %s\n' "$target" "$rc" "$out" >&2; failures=$((failures + 1)); fi
 done
+
+# /missing is a tidy 404, /busy answers 503 from its fourth load on, /slow has a picture that never comes.
+page "" "$FOUND" > "$WORK/clean.html"
+page "" '<img src="/never.png" alt="" loading="lazy" width="50" height="50">' > "$WORK/slow.html"
+cat > "$WORK/serve.mjs" <<'EOF'
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+const [clean, slow] = process.argv.slice(2).map((file) => readFileSync(file));
+let loads = 0;
+createServer(({ url }, reply) => {
+  if (url === '/never.png') return;
+  const status = url === '/missing' ? 404 : url === '/busy' && ++loads > 3 ? 503 : 200;
+  const robots = { '/hidden': 'googlebot: nofollow, noindex', '/previews': 'max-image-preview:none' }[url];
+  reply.writeHead(status, { 'content-type': 'text/html', ...(robots && { 'x-robots-tag': robots }) }).end(url === '/slow' ? slow : clean);
+}).listen(0, '127.0.0.1', function () { console.log(this.address().port); });
+EOF
+node "$WORK/serve.mjs" "$WORK/clean.html" "$WORK/slow.html" > "$WORK/port" &
+server=$!
+disown   # or bash reports its end
+for _ in $(seq 50); do [ -s "$WORK/port" ] && break; sleep 0.1; done
+# served LABEL EXIT PATTERN PATH [ARG...]
+served() {
+  local label=$1 want=$2 pattern=$3 path=$4 rc=0 out
+  shift 4
+  out=$(node "$CHECK" "http://127.0.0.1:$(cat "$WORK/port")$path" --out "$WORK/shots" "$@" 2>&1) || rc=$?
+  if [ "$rc" = "$want" ] && grep -qF -- "$pattern" <<<"$out"; then echo "  ok    $label"; else
+    printf '  FAIL  %s\nexit %s: %s\n' "$label" "$rc" "$out" >&2; failures=$((failures + 1)); fi
+}
+served "a page that is not there" 2 "answered 404" /missing --widths 390
+served "a server that gives up half way" 2 "answered 503" /busy
+served "a picture still loading is not a pass" 0 "not checked: an image that was still loading: /never.png" /slow --widths 390
+served "a header that keeps the page out of search" 1 "X-Robots-Tag header" /hidden --widths 390 --search
+served "a header that only limits previews" 0 "search: nothing found" /previews --widths 390 --search
 
 rc=0; node "$CHECK" "$WORK/page.html" --browser opera >/dev/null 2>&1 || rc=$?
 if [ "$rc" = 64 ]; then echo "  ok    an unknown browser"; else echo "  FAIL  an unknown browser: exit $rc" >&2; failures=$((failures + 1)); fi

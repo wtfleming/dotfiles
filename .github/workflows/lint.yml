@@ -139,7 +139,8 @@ jobs:
 
       # wtf-ui-design's check.mjs measures a page before a person looks at it, so its failure
       # modes are a defect called clean, ordinary design reported as one, and a page that never
-      # loaded reading as a pass.
+      # loaded reading as a pass. Its map scripts' are a walk where nobody may walk and a map drawn
+      # from half the data.
       - name: install webkit and firefox for the ui-design smoke test
         run: cd "$RUNNER_TEMP/playwright" && npx playwright install --with-deps webkit firefox
 
