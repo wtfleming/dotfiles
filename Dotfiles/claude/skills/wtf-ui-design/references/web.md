@@ -54,6 +54,9 @@ not a padded one.
 - Words meant to be read run level. Text on its side or along a curve is decoration.
 - Make the steps between sizes obvious. Body is 16px or more. Very large headings are set tighter, never below
   -0.04em. Use `text-wrap: balance` on headings and tabular figures in columns.
+- Pick how strong the colour is before which colour. Quiet, firm and loud are each right somewhere: full-strength
+  colour, near-black, plain white, one hue over the whole page, or hardly any colour at all. A pale tinted ground with
+  dark tinted text is one choice of many. Take it only when the subject asks.
 - Name colours by role, and give each a job before a value. One accent, kept for the action and what is selected.
   Tint greys toward the palette. On a coloured ground, mix secondary text from that ground, not from grey.
 - Contrast: 4.5:1 for text, 3:1 for large text and for the edge of a control. Colour is never the only signal.

@@ -76,6 +76,8 @@ the project asks for it; unasked, it is taste, never a defect.
 - **The over-correction.** Avoiding the above by reaching for the next default:
   cream paper background, a high-contrast editorial serif with a monospace
   partner, terracotta, clay or sage accents.
+- **The soft default.** Every page a pastel or chalky ground, dark text tinted to match
+  and one muted accent, whatever the subject. It is the safe way to avoid being garish.
 - **Entrance motion on everything.** Every section fading and sliding up, a
   hover lift on every card. Motion nobody triggered draws the eye; one deliberate
   moment, or none, is the norm.

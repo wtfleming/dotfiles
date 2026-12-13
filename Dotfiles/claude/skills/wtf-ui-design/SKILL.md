@@ -59,9 +59,10 @@ real images. Then write two lists.
   exists for (what the visitor does, and the control that gets them there: "come along" by way of "add to
   calendar"), what they use today instead, what is true here and nowhere else, real numbers, names and quotes, the
   words its users use, an honest limit, the pictures that exist, and **how the page should feel** to the person
-  reading it, in two or three plain words ("warm, unhurried"). Where nobody says, work it out from who they are and
-  where they read it, and lean towards easy on the eyes. Loud needs a reason in the brief. Easy is not safe: the
-  page still needs something of its own.
+  reading it, in two or three plain words ("warm, unhurried"; "urgent, blunt"; "precise, expensive"). Where nobody
+  says, work it out from who they are and where they read it. Then set its **strength**: quiet, firm or loud. A
+  boxing gym, a protest and a games launch are loud; a hospice is quiet; a trading tool is firm. There is no default,
+  and what the last page looked like is no reason.
 - **Missing**: what the screen needs and nobody has given.
 
 Ask about the missing ones once, in one message, and only those that would change the design: audience, action,
@@ -89,7 +90,8 @@ Skip this when the user has already fixed both the look and the layout.
 3. **Write three directions** that differ in composition, type, colour *and* what the first screen shows. Two that
    would look alike after swapping palettes are one direction. One that would suit a neighbouring trade as well
    needs pushing further. Where the project has a design system, its type and colour hold, and the three differ in
-   composition and in what leads. All three have the feel from step 2: distinctive does not mean forceful. On a
+   composition and in what leads. All three have the feel from step 2. When nobody has fixed the strength, one
+   direction is a step stronger than the others and one a step quieter, so the user chooses that too. On a
    *persuade* or *experience* page, at least one uses motion to show what the subject does.
 4. **Sketch the first screen of each**, in one throwaway file apiece in a scratch directory, with real words and
    real material and no lorem ipsum. On a page for strangers, each shows what the thing is before it asks for
@@ -117,7 +119,7 @@ Done when one direction is picked, by the user or the roll.
 
 About 20 lines, in the scratch directory, before the real build. Every later choice is checked against it.
 
-- Who reads it and where, the mode, the one action, how it should feel
+- Who reads it and where, the mode, the one action, how it should feel and how strong it is
 - The idea in one sentence, and the **signature**: the one new thing a visitor would describe to a friend. Everything
   round it is familiar and quiet: links, buttons, reading order and forms work as people expect. A second novelty
   has to earn its place, and when in doubt take one away
