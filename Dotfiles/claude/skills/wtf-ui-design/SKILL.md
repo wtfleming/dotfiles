@@ -190,6 +190,11 @@ from another project's. Take it from the page as built, not from the contract, a
   Components, Do's and Don'ts. Say what each is for and point to the values; do not copy them. Link it from the
   project's `CLAUDE.md`, or nothing will read it.
 
+- **How another page opens.** The first page's opening is usually its own, so the next one needs a header and a way
+  to begin. Build those parts and look at them on a stub page with the next page's real words. A part that is
+  described but not built is a guess. Check that the parts work away from where the first page put them, and that no
+  two rules fight, such as "one very large line" and two large sizes side by side.
+
 Then make the approved page use those files, and check that it looks the same as before.
 
 **The next screen** starts here. Read `DESIGN.md` and the values first. The look is settled, so the sketches in step 3
