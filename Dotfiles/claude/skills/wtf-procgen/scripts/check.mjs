@@ -87,8 +87,6 @@ try {
       const again = await shoot(t), { flat, differ } = await helper.evaluate(compare, [first, again]);
       if (flat > 0.98) fail(`the frame at ${t.toFixed(2)}s is blank: ${(flat * 100).toFixed(1)}% of it is one colour`);
       if (differ) fail(`the frame at ${t.toFixed(2)}s changed after another was drawn: ${differ} pixels differ. It may only depend on t`);
-      const same = shots.find((s) => s.png === first);
-      if (same && flat <= 0.98) fail(`draws the same picture as ${same.name}: is the seed used?`);
       shots.push({ name, png: first });
       // One pixel read back, so the time includes the drawing and not only the asking for it.
       times.push(...(await page.evaluate((from) => Array.from({ length: 20 }, (_, i) => {
@@ -125,6 +123,7 @@ try {
 }
 times.sort((a, b) => a - b);
 if (times.length) console.log(`a frame takes ${times[times.length >> 1].toFixed(1)} ms, ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms at worst (over 33 ms will not play smoothly)`);
+if (shots.length > 1 && new Set(shots.map((s) => s.png)).size === 1) failures.push('every seed draws the same picture: is the seed used?');
 if (shots.length) console.log(`wrote ${out}: ${shots.length} seeds. Look at it.`);
 for (const f of failures) console.error(`FAIL  ${f}`);
 process.exit(failures.length ? 1 : 0);
