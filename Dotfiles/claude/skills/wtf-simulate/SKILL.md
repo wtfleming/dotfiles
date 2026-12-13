@@ -154,7 +154,9 @@ screenshot at each one plus one of the finished run. At each station it also
 measures the panel and HUD text, and lists any that spills out of its box or
 collides with other text. It then moves the controls each write-up tells the
 reader to move, from the district's `tries`, and fails if the number on the panel
-does not do what the text says. Canvas labels are invisible to that check. **Look at
+does not do what the text says. It also fails on any `Math.random()` in the page's files,
+which shimmers when drawn and changes a model's numbers when nothing else did.
+Canvas labels are invisible to the text check. **Look at
 the screenshots**, starting with each station a text warning names. Occlusion,
 canvas label collisions and plates landing on empty ground do not raise errors.
 
@@ -181,7 +183,9 @@ them. Never report a project as working on `node --check` alone.
 
 Adapted from [learnscape](https://github.com/LaurentiuGabriel/learnscape) by
 Laurentiu Gabriel (MIT — see `LICENSE`). The template is vendored from
-upstream **with local fixes** — `main.js`, `sim.js`, `ui.js`, `index.html`
-and the template README have diverged where review found defects, so do not
-"refresh" them from upstream: that silently reverts the fixes. The skill
-directory's git history is the divergence record.
+upstream **with local fixes** — every script but `model.js`, and `index.html` and
+the template README, have diverged, so do not "refresh" them from upstream: that
+silently reverts the fixes. The skill directory's git history is the divergence
+record. The shadows, cool shading, noise and scattered scenery follow ideas in
+[procedural-almanac](https://github.com/BlaiseLabs/procedural-almanac) by
+Blaiselabs (MIT).

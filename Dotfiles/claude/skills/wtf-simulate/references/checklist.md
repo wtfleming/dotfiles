@@ -14,6 +14,8 @@ of `references/flat-format.md`.
 - [ ] It runs standalone in `node` and produces sane numbers.
 - [ ] Every displayed number traces to a file and a line.
 - [ ] Every assumption is marked `// ASSUMED` at its point of definition.
+- [ ] Two runs with the same sliders give the same numbers. Chance is seeded, and
+      the ledger says so.
 - [ ] Every slider changes a real model parameter, and takes effect immediately.
 - [ ] Dragging a slider mid-run changes the station being read and the ones not yet
       reached, and does not retroactively rewrite the ones already left.
@@ -43,7 +45,7 @@ of `references/flat-format.md`.
 - [ ] No building violates `(w + d) / 2 > setback` against the route.
 - [ ] Flat layers (ground, washes, roads, elevated pillars) painted before the
       sorted pass; overlays after it.
-- [ ] No `Math.random()` in any draw path.
+- [ ] Every landmark `kind` has a line in `SHADOW`, or has no shadow on purpose.
 - [ ] Face decoration uses `FACE_ANG` / `FACE_U`, not guessed pixel offsets.
 
 ## Copy

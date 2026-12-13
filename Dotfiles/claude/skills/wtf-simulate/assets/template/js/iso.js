@@ -51,10 +51,13 @@
     var hit = shadeCache[key];
     if (hit) return hit;
     var c = parseHex(hex);
+    /* A shadow is lit by the sky, so it turns blue as it darkens. Darkening all
+       three channels alike is what makes a shaded face look grey and dead. */
+    var d = Math.max(0, 1 - f);
     var out = 'rgb(' +
-      Math.min(255, Math.round(c[0] * f)) + ',' +
-      Math.min(255, Math.round(c[1] * f)) + ',' +
-      Math.min(255, Math.round(c[2] * f)) + ')';
+      Math.min(255, Math.round(c[0] * (f - d * 0.10))) + ',' +
+      Math.min(255, Math.round(c[1] * (f - d * 0.04))) + ',' +
+      Math.min(255, Math.round(c[2] * (f + d * 0.16))) + ')';
     shadeCache[key] = out;
     return out;
   }
@@ -87,6 +90,56 @@
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
 
+  /* Noise that changes slowly from place to place, 0..1: where the woods are,
+     where the grass is longer. Divide x and y by the size of patch you want.
+     hash2 scatters single things; this groups them. */
+  function noise2(x, y, s) {
+    var sum = 0, amp = 1, total = 0;
+    for (var o = 0; o < 3; o++) {
+      sum += amp * slopes(x, y, s + o * 101);
+      total += amp;
+      amp *= 0.5; x *= 2; y *= 2;
+    }
+    return Math.max(0, Math.min(1, 0.5 + sum / total));
+  }
+
+  /* A random slope at each grid point, blended between the four round (x, y). */
+  function slopes(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    function at(i, j) {
+      var a = hash2(xi + i, yi + j, s) * Math.PI * 2;
+      return Math.cos(a) * (fx - i) + Math.sin(a) * (fy - j);
+    }
+    function ease(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+    var u = ease(fx), v = ease(fy);
+    var top = at(0, 0) + (at(1, 0) - at(0, 0)) * u;
+    return top + (at(0, 1) + (at(1, 1) - at(0, 1)) * u - top) * v;
+  }
+
+  /* Points over w x h with none nearer than `gap` to another: no clumps and no
+     rows, which is what a jittered grid or a typed-in list always shows.
+     Filter them by what the place allows. */
+  function scatter(w, h, gap, s) {
+    var out = [], open = [[w * hash2(1, 0, s), h * hash2(2, 0, s)]], n = 0;
+    out.push(open[0]);
+    while (open.length) {
+      var from = open[(hash2(n, 3, s) * open.length) | 0], found = null;
+      for (var k = 0; k < 20 && !found; k++) {
+        n++;
+        var a = hash2(n, 4, s) * Math.PI * 2, d = gap * (1 + hash2(n, 5, s));
+        var p = [from[0] + Math.cos(a) * d, from[1] + Math.sin(a) * d];
+        if (p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h) continue;
+        found = p;
+        for (var i = 0; i < out.length; i++) {
+          if (Math.hypot(out[i][0] - p[0], out[i][1] - p[1]) < gap) { found = null; break; }
+        }
+      }
+      if (found) { out.push(found); open.push(found); }
+      else open.splice(open.indexOf(from), 1);
+    }
+    return out;
+  }
+
   /* ---- primitives -------------------------------------------------------- */
 
   function poly(ctx, pts) {
@@ -109,9 +162,36 @@
      colour instead of going muddy, the way a paper model reads. */
   var TOP = 1.0, RIGHT = 0.89, LEFT = 0.76;
 
+  /* Where a shadow falls for each unit of height: away from the +x wall, which
+     is the lit one, and past the +y wall, which is not. */
+  var SUN = { x: -0.35, y: 0.45 };
+
   /* Every solid gets a soft pencil outline; it is what makes the scene read as
      a drawn diagram rather than a render. Pass edge:false to opt out. */
   var DEFAULT_EDGE = 'rgba(88,78,64,0.30)';
+
+  /* The shadows of many solids as one shape, so that where two meet the ground
+     is not darkened twice. solids: [{x,y,z,w,d,h}], or {x,y,z,r} for something
+     round held up at z. Paint it on the ground, before the sorted pass. */
+  function shadows(ctx, solids) {
+    ctx.beginPath();
+    solids.forEach(function (o) {
+      var z = o.z || 0, p;
+      if (o.r) {
+        p = project(o.x + SUN.x * z, o.y + SUN.y * z, 0);
+        ctx.moveTo(p.x + o.r * TW * 1.41421, p.y);
+        ctx.ellipse(p.x, p.y, o.r * TW * 1.41421, o.r * TH * 1.41421, 0, 0, Math.PI * 2);
+        return;
+      }
+      [[o.w, 0, z], [o.w, o.d, z], [o.w, o.d, z + o.h], [0, o.d, z + o.h], [0, 0, z + o.h], [0, 0, z]].forEach(function (q, i) {
+        p = project(o.x + q[0] + SUN.x * q[2], o.y + q[1] + SUN.y * q[2], 0);
+        if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+      });
+      ctx.closePath();
+    });
+    ctx.fillStyle = 'rgba(52,58,88,0.24)';
+    ctx.fill();
+  }
 
   /* An axis-aligned box. o = {x,y,z,w,d,h,color,windows,panels,alpha,edge} */
   function box(ctx, o) {
@@ -453,7 +533,8 @@
     TW: TW, TH: TH, TZ: TZ,
     project: project, unproject: unproject,
     shade: shade, rgba: rgba, mix: mix, parseHex: parseHex,
-    hash2: hash2,
+    hash2: hash2, noise2: noise2, scatter: scatter,
+    SUN: SUN, shadows: shadows,
     poly: poly, polyLine: polyLine,
     box: box, prism: prism, orientedBox: orientedBox, gableRoof: gableRoof,
     cylinder: cylinder, ribbon: ribbon, disc: disc, gear: gear,

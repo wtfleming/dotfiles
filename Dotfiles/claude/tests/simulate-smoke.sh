@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exercise wtf-simulate's template through its own smoke.mjs, then copies of it broken so that a
-# write-up promises something a slider does not do.
+# write-up promises something a slider does not do, or a draw is different every time.
 #
 # PLAYWRIGHT_DIR names a directory with playwright and its Chromium installed.
 
@@ -49,6 +49,9 @@ smoke "a promise that cannot be kept" "$WORK/wrong" 1 "records should go same, w
 
 copy silent world.js "tries: [{ set: { dbq: 20 }, watch: 'records', expect: 'up' }]" "tries: []"
 smoke "an invitation with nothing to check it" "$WORK/silent" 0 "with no tries: records"
+
+copy dice render.js "function treeSize(p) { return 0.5 +" "function treeSize(p) { return Math.random() * 0.01 + 0.5 +"
+smoke "a draw that rolls dice" "$WORK/dice" 1 "Math.random() at render.js:"
 
 # What the panel says about a request must hold while that request is still on the road.
 cat > "$WORK/trip.js" <<'JS'

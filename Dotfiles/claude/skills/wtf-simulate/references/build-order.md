@@ -93,6 +93,21 @@ Scale down until you can *see* it. The reader must be able to watch twelve
 numbers change; they cannot watch four thousand. Choose the smallest size that
 still demonstrates the mechanism, then say what the real number is.
 
+**If the model has chance in it** (packet loss, arrivals, failures), never call
+`Math.random()`. The reader moves a slider and cannot tell whether the slider or
+the dice changed the number, and `tries` cannot check the promise. Copy `hash2`
+from `iso.js` into `model.js` and give the thing numbered `i` the same luck on every
+run:
+
+```js
+var lost = hash2(i, LOSS, seed) < lossRate;      // LOSS, DELAY, ...: a constant for each kind of chance
+```
+
+Packet 7 is then lost at 5% and at every rate above it, so raising the rate only
+ever loses more packets. A separate constant for each kind of chance means a new
+draw in one place does not change the luck everywhere else. Show the seed, offer a
+button for another one, and list the randomness in the fidelity ledger.
+
 Where you have to fake something to keep the output legible, fake it in the
 narrowest possible place and declare it. TokenTown's weights are random, so a
 pure hidden-state projection would emit noise; it blends in a bigram prior from a
@@ -134,7 +149,9 @@ toward the lower-left, `z` up.
   `isometric-drawing.md`; it is the one layout mistake that is invisible until
   you watch a vehicle disappear behind a shed.
 - Scatter background blocks and props so the place reads as a place, but keep
-  them dull. The eye must land on the landmarks.
+  them dull. The eye must land on the landmarks. Use `Iso.scatter` and
+  `Iso.noise2`, not a typed-in list; see "Ground and scenery" in
+  `isometric-drawing.md`.
 
 Check the layout by fitting the whole world on screen (the ⤢ button) and asking
 whether the *shape of the algorithm* is legible from the road pattern alone.
