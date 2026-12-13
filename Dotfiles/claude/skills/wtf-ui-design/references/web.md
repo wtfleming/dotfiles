@@ -62,11 +62,21 @@ not a padded one.
 
 ## Drawings
 
-Flat one-colour silhouettes are the quick way to draw, and look it. Where a drawing carries the page, give it what a
-good illustrator would: true proportions, the parts that make the object recognisable, one light direction, shading
-that says what it is made of, and a shadow where it touches something. Draw each object on its own, at full size, from
-what you know of the real one. Screenshot it and fix it before it goes in the scene. A few drawn well beat many drawn
-quickly.
+Aim for clean: few shapes, each one right. Looking at the render and patching it adds detail but seldom mends a
+drawing that started wrong, so get the shape right first and start again when it is not.
+
+1. **Plan it in numbers.** Pick one view, usually straight from the side, and keep every object in it. List the real
+   object's parts and their sizes relative to each other, then place them on a grid in the `viewBox`.
+2. **Build from simple shapes.** Rectangles, circles and short paths on round coordinates. Mirror and repeat with
+   `<use>` and `transform`. Parts that join overlap, so no gap shows. Long freehand curves are where drawings go
+   wrong.
+3. **Test the outline.** Fill it all black and screenshot it at 100px. If it cannot be named without its label,
+   throw it away and draw a second version from a new plan. Do not patch it.
+4. **Shade with three tones a material**: base, shade and light, as crisp shapes. One light direction for the whole
+   scene. Never darken every edge. Gradients only for something round and shiny, and a shadow where it stands.
+5. **Add only the details that identify it**: the drill's chuck and trigger, the mixer's drum ring and wheel. Keep
+   one corner radius and one line weight across the set.
+6. **Look at it large**, alone, for parts that float, gaps and wobbly edges. Three rounds at most. Then place it.
 
 ## Motion
 
