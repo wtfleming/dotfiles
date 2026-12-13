@@ -96,15 +96,16 @@ Skip this when the user has already fixed both the look and the layout.
    where and when the screen is used, not from the category.
 4. **Write three directions** that differ in composition, type, colour *and* what the first screen shows. Two that
    would look alike after swapping palettes are one direction. One that would suit a neighbouring trade as well
-   needs pushing further. Where the project has a design system, its type and colour hold, and the three differ in
-   composition and in what leads. All three have the feel from step 2. When nobody has fixed the strength, one
-   direction is a step stronger than the others and one a step quieter, so the user chooses that too. On a
-   *persuade* or *experience* page, one may use a small movement to show what the subject does, and at least one is
-   still.
+   needs pushing further. Where a design system or a tone board the user has picked from settles type and colour,
+   those hold, and the three differ in composition and in what leads. All three have the feel from step 2. When
+   nobody has fixed the strength, one direction is a step stronger than the others and one a step quieter, so the
+   user chooses that too. On a *persuade* or *experience* page, one may use a small movement to show what the
+   subject does, and at least one is still.
 5. **Sketch the first screen of each**, in one throwaway file apiece in a scratch directory, with real words and
    real material and no lorem ipsum. On a page for strangers, each shows what the thing is before it asks for
    anything: a form, a price or a membership card does not lead. Leave out states and lower sections, but finish
-   what carries the idea: a drawing done too simply gets a good idea turned down. Screenshot all three at one size,
+   what carries the idea: a drawing done too simply gets a good idea turned down. On a page for strangers, sketch
+   the phone too: the name, the action and the idea must all survive there. Screenshot all three at the same sizes,
    look at them, and redo any two that converged. Then look at each small and in grey. If what is left is a
    headline, a paragraph and a button beside a picture, the idea is only in the paint: redo it, letting the subject
    decide where things sit. Last, give each a three-second look. On a page for strangers, what it is and the one

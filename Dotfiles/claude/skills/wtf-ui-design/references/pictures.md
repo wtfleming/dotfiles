@@ -14,6 +14,9 @@ the subject is playful or the drawing is the point.
   stranger must never pass for the firm's own staff, and a borrowed picture never passes for their work.
 - **Design for an ordinary phone photo**, because that is what will come. Crop hard, grade the set alike, and let
   the page still stand if the picture is only fair.
+- **Choose the photo for its crop.** Try it at the slot's real shape, wide and phone, before designing round it. Keep
+  the face and the hands at work in frame, and pass over one with another firm's name on the clothes or a setting that
+  is wrong for the client, such as an office ceiling for someone who wires houses.
 
 ## Choosing a drawing style
 
