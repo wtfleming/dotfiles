@@ -334,7 +334,12 @@ engine files rather than rewrite them. Local additions: a generalized
 SKILL.md, a knowledge-base phase before any code (`NOTES.md`, reviewed for
 accuracy, feeding the fidelity ledger), the flat-schematic form
 (`references/flat-format.md`), and a verification fallback via the
-chrome-devtools MCP for machines without Playwright.
+chrome-devtools MCP for machines without Playwright. `iso.js`, `world.js` and
+`render.js` have diverged too: shadows, shading that turns blue as it darkens, and
+scenery scattered by seeded noise, which are ideas from procedural-almanac (below).
+From the same place comes the rule for a model with chance in it: each thing keeps
+its own luck between runs, so only the slider can move a number. `smoke.mjs` fails
+on `Math.random()`.
 
 ## Animated explainers
 
@@ -355,6 +360,31 @@ vendored **unchanged**, so it can be refreshed; everything local is in `film.js`
 patent-sheet styling, opens on the finished drawing, adds a portrait layout and draws the
 highlight ring clear of the text beside it. `check.mjs` is adapted. Left out: its exporters, web
 component, caption translations and linked sheets.
+
+## Procedural worlds
+
+`wtf-procgen` builds pixel-art maps, side-on landscapes, creatures and weather from code and a
+seed. It is for pictures of places that don't exist, so the line against its neighbours is
+whether the reader is meant to learn something: if so, it is `wtf-simulate` or `wtf-explainer`.
+
+Adapted from [procedural-almanac](https://github.com/BlaiseLabs/procedural-almanac) (MIT), which
+is a library and a catalogue, not a skill. Its functions are small parts, and the hard part is
+putting them together. So the skill is a kit, two scenes that already work, a build order, and
+`check.mjs`, which draws 12 seeds. One good seed proves nothing about the next.
+
+The kit is **not** a copy to refresh. Measured against upstream's own functions:
+
+- A planted foot slid by up to 21% of the stride. It now stays put.
+- The four-legged walk had both hind feet in the air a quarter of the time. It uses the real order.
+- Film grain was a repeating pattern, and asking for 10% water gave 17%.
+- Noon was 0.5 in one function and 0.25 in another. There is one clock.
+- It is plain scripts, not modules, because `render.mjs` opens pages from disk and browsers
+  won't load modules from there.
+
+`valley/`, `stage.js`, `replay()` and the Poisson-disc scatter are new. Left out: the npm package,
+the bibliography and its generators, about 60 functions (duplicates, one-liners, parts of the
+author's game engine, and a turning isometric view that `wtf-simulate` already has), and from the
+island the captions, pixel font, boat, whale and lighthouse.
 
 ## Sketching a shape
 
