@@ -25,6 +25,9 @@ sites: food, children, clubs, games, anything playful. Choose it on the tone boa
 because it is what came out. Say in the contract which style it is and why, and when the last few pages made for this
 user were all in one style, give at least one of the three directions another.
 
+The others, and what each suits, are in [styles.md](styles.md): a realistic render, a service-manual print, a line
+drawing, a cutaway, a screen print and a real map.
+
 ## Flat drawings
 
 Aim for clean: few shapes, each one right. Looking at the render and patching it adds detail but seldom mends a

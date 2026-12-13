@@ -1,0 +1,35 @@
+# Picture styles beyond the flat drawing
+
+Read only the one you chose. All of them start from true information: real parts, at real sizes, joined the way they
+really are. Look the sizes up. Where a mistake could mislead someone, such as wiring, say in the report that somebody
+in the trade should check it.
+
+| Style | Suits | Wrong for |
+|---|---|---|
+| Realistic render | products, trades, tools, larger firms | people, food, plants; anything passed off as a real job |
+| Service-manual print | manufacturers, repair, equipment, technical products | soft or homely subjects, objects with few parts |
+| Line drawing | how-to steps, parts, specifications | a first screen that has to carry a mood |
+| Cutaway | how a thing works or what is hidden; a comic-book feel | mood, or construction you do not know |
+| Screen print | breweries, outdoor shops, gigs, packaging | medicine, finance, precise product views |
+| Real map | inns, trails, delivery areas, venues | live directions, places with thin map data |
+
+The first four come from one 3D model built in code, such as three.js geometry in millimetres. Keep the camera level so
+uprights stay upright, and frame it once for wide screens and again for phones: crop to the part that matters instead of
+shrinking the whole.
+
+- **Realistic render.** Path-trace it, with soft light from one side, rounded edges and a little surface texture. Draft
+  at about 100 samples, finish at about 700, and save as AVIF or WebP. Close up looks more real than the whole object.
+  Never describe it as a photo of the client's work.
+- **Service-manual print.** Hidden lines removed, two flat colours and one accent kept for what matters, and one hard
+  shadow worked out from the model. Soft light cut into flat tones looks like camouflage.
+- **Line drawing.** Three weights: heavy where the object meets the background, medium where a part stands clear of what
+  is behind it, thin for creases. One even weight looks like a cartoon.
+- **Cutaway.** Break each layer back further than the one under it. Give sides that go away from the viewer a darker
+  colour than the front, or a box reads as skewed. Parts fill their openings the way the real ones do.
+- **Screen print.** Two or three see-through inks, with every other colour made where they overlap. For each ink: blur,
+  add noise, then cut hard, which gives the torn edge and the grain. Shift each ink 2 to 5 px. Keep flat areas flat,
+  since speckle everywhere looks dirty. Save as AVIF, because grain makes other formats large.
+- **Real map.** One small request to OpenStreetMap's Overpass for the area, saved with the project. One strong colour for
+  the route or the area, and everything else quiet. Faint steps for hills, since strong ones look like lakes. Set the
+  type for the width it will be shown at, with its own phone version. Print "© OpenStreetMap contributors" on it, and
+  credit any height data separately.
