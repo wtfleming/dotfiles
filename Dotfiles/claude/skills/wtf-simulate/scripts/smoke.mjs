@@ -95,9 +95,12 @@ await page.addInitScript(() => {
   const random = Math.random, callers = window.__random = new Set();
   Math.random = () => {
     // The first frame from a file: a callback has Array.map or the like in between.
-    // An address that ends in / is the page itself.
-    const from = new Error().stack.match(/(?:https?|file):\S*?([\w.-]+\.(?:js|html)|\/)(?:\?[^\s:]*)?:(\d+):\d+/);
-    if (from) callers.add(`${from[1] === '/' ? 'index.html' : from[1]}:${from[2]}`);
+    const from = new Error().stack.match(/((?:https?|file):\/\/[^\s()]+):(\d+):\d+/);
+    if (from) {
+      const at = new URL(from[1]);
+      // A library from another site is not the page's own. An address that ends in / is the page itself.
+      if (at.protocol === 'file:' || at.origin === location.origin) callers.add(`${at.pathname.split('/').pop() || 'index.html'}:${from[2]}`);
+    }
     return random();
   };
 });
