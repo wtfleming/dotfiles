@@ -82,6 +82,14 @@ what leads, not only the wording.
 
 Where two readers want different things, decide who comes first and give the other a clear way on.
 
+**Then ask what the people behind it want said.** For a company, a club or a public body, write down what the owner
+would want a visitor to leave believing, what the staff are proud of, and what either would wince at: a joke about
+the trade, a cliche they have heard for years, a promise they then have to keep at the counter. Their own words are
+the source: the brief, the About and jobs pages, what they give space to, what they do that nobody makes them do.
+Anything you worked out rather than read is a guess, so mark it and ask. Show it with facts, not claims: "50,000 lbs
+kept out of landfill", not "we care". When it competes with what the visitor came for, the visitor's answer goes
+first and theirs close behind.
+
 **A missing fact stays missing.** Its section shrinks or goes, and the final report lists it. Never invent a
 customer, a figure, a quote, a logo, a price, an award or a person, and never build a form that pretends to have
 sent something. A fact worked out from given ones (the next date of "first Saturday") is fine, and goes in the
@@ -138,7 +146,8 @@ Done when one direction is picked, by the user or the roll.
 
 About 20 lines, in the scratch directory, before the real build. Every later choice is checked against it.
 
-- Who reads it, where, what they know already and what would lose them, the mode, the one action, how it should feel and how strong it is
+- Who reads it, where, what they know already and what would lose them; what the people behind it want said; the mode,
+  the one action, how it should feel and how strong it is
 - The idea in one sentence, and the **signature**: the one new thing a visitor would describe to a friend. Everything
   round it is familiar and quiet: links, buttons, reading order and forms work as people expect. A second novelty
   has to earn its place, and when in doubt take one away
@@ -174,8 +183,9 @@ Done when each section in the contract exists, every control works, and you have
    > first, and should it? What three words describe how it feels, and do they match the contract? Would this page
    > suit a neighbouring trade if the name were swapped? Could any shape be taken for something rude or unfortunate?
    > Read it as the person the contract names: what would they not know, and what do they need that comes too late?
-   > Is any text hard to read where it sits? Which claims have no source in the brief? What three things would a
-   > blunt client complain about? Then name the ONE change that would improve it most: where it is, what the reader
+   > Then read it as someone who works there: what would they be proud of, and what would make them wince? Is any
+   > text hard to read where it sits? Which claims have no source in the brief? What three things would a blunt
+   > client complain about? Then name the ONE change that would improve it most: where it is, what the reader
    > suffers, and what to do, using no fact the brief lacks. Leave out everything smaller. End with SHIP if that
    > change is optional, or FIX if it is not. You may not edit anything.
 
