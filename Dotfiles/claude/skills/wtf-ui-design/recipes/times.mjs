@@ -63,7 +63,7 @@ export function instant(date, time, zone) {
 /** A calendar file for one event. Give it to a link as 'data:text/calendar;charset=utf-8,' + encodeURIComponent(file). */
 export function calendarFile({ id, date, start, minutes, zone, title, place, notes = '' }, now = new Date()) {
   const stamp = (d) => new Date(d).toISOString().replace(/[-:]|\.\d+/g, '');
-  const text = (s) => s.replace(/[\;,]/g, '\\$&').replace(/\r?\n/g, '\\n'); // escapes \ ; and , then line breaks
+  const text = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n'); // escapes \ ; and , then line breaks
   const begins = instant(date, start, zone);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//wtf-ui-design//times//EN', 'BEGIN:VEVENT',

@@ -56,6 +56,9 @@ is('the day the clocks change', instant('2027-03-14', '08:00', 'America/New_York
 const file = calendarFile({ id: 'b', date: '2026-07-13', start: '18:00', minutes: 60, zone: 'Europe/London', title: 'Boxing, beginners',
   place: 'Arch 9; Low Road', notes: 'Ten minutes early – '.repeat(9) + '\nBring trainers' });
 for (const line of ['DTSTART:20260713T170000Z', 'DTEND:20260713T180000Z', 'SUMMARY:Boxing\\, beginners', 'LOCATION:Arch 9\\; Low Road']) is(line, file.includes(`${line}\r\n`), true);
+const odd = calendarFile({ id: 'b', date: '2026-07-13', start: '18:00', minutes: 60, zone: 'UTC', title: 'a\\b\\,c', place: 'x\rEND:VEVENT\r\ny\nz' });
+is('backslashes', odd.includes('SUMMARY:a\\\\b\\\\\\,c\r\n'), true);
+is('line breaks cannot start a new field', odd.includes('LOCATION:x\\nEND:VEVENT\\ny\\nz\r\n'), true);
 is('longest line', file.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), true);
 is('folded text survives', file.replaceAll('\r\n ', '').includes('early – \\nBring trainers'), true);
 process.exit(bad ? 1 : 0);
