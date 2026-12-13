@@ -29,7 +29,7 @@ function islandHeight(x, y, size, seed, { rough = 0.5, long = false } = {}) {
   const v = fractalNoise(x / (size * 0.28), y / (size * 0.28), seed, 4, rough) * 1.25 - 0.1;
   return clamp(v * (1 - clamp(d, 0, 1.2) ** 2.2) + 0.25 * (1 - d));
 }
-/* The height that a share of these heights lies below: levelCut(heights, 0.3) floods 30% of the map. Cells of
+/* The height that a share of these heights lies below: levelCut(heights, 0.3) floods about 30% of the map. Cells of
    exactly that height stay dry, so heights in a few flat steps miss the share: cut before you step them. */
 function levelCut(heights, share) {
   const sorted = Float64Array.from(heights).sort();

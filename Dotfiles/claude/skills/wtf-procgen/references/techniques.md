@@ -48,7 +48,7 @@ Conventions: angles in radians, time `t` in seconds, time of day 0 midnight, 0.2
 | I need | Call |
 |---|---|
 | an island's height at a tile, 0..1 | `islandHeight(x, y, size, seed, { rough, long })` |
-| exactly 40% water | `levelCut(heights, 0.4)`, the height to flood to. Call it before cutting the land into levels |
+| 40% water, unless many heights are equal | `levelCut(heights, 0.4)`, the height to flood to. Call it before cutting the land into levels |
 | distance from the shore, a road, a wall, everywhere | `chamferDistance(mask, w, h)`, in thirds of a pixel, to the nearest cell marked **0**. So mark the road 0 and the rest 1 |
 | a river | `windingRiver(x, y, seed, level) > 0`, then keep the run that reaches the sea |
 | separate islands, what can be reached, nearest first | `floodFill(start, w, n, open)` |
