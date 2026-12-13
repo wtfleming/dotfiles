@@ -55,7 +55,8 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
   (function loop(at) {
     if (playing) {
       window.seek(now + Math.min(0.1, Math.max(0, at - last) / 1000));
-      f.at.value = now % duration;
+      if (now > +f.at.max) f.at.max = +f.at.max + duration; // it plays on past the film
+      f.at.value = now;
     }
     last = at;
     requestAnimationFrame(loop);

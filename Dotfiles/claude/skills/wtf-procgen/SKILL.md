@@ -51,9 +51,9 @@ Work in `~/procgen/<name>/`, outside any project. Start from the nearest starter
 P=~/.claude/skills/wtf-procgen V=~/.claude/skills/wtf-demo-video
 D=~/procgen/<name> && mkdir -p "$D" && cd "$D" &&
 if [ -e index.html ]; then echo "a scene is already here; nothing copied"; else
-  cp -R "$P"/assets/kit "$P"/assets/island/. "$P"/LICENSE . &&     # or assets/valley/.
-  npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium
-fi
+  cp -R "$P"/assets/kit "$P"/assets/island/. "$P"/LICENSE .     # or assets/valley/.
+fi &&
+{ [ -e package.json ] || npm init -y >/dev/null; } && npm i -D playwright && npx playwright install chromium
 "$V"/scripts/check-deps.sh
 ```
 
@@ -63,8 +63,8 @@ island: see "Side-on, in pixels" in `building.md`.
 If `node` or `ffmpeg` is missing, give the user the `brew install` line and stop.
 
 **For the user's own game**, do not bring the kit. Build and check the thing here first, then
-write only the functions it uses into their project, in their language and module style. Keep
-the copyright line from `LICENSE` in a comment above what you took.
+write only the functions it uses into their project, in their language and module style. Put
+the whole of `LICENSE` beside what you took, or in a comment above it.
 
 ## 3. Build it
 

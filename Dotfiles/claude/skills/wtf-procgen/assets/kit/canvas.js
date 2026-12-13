@@ -125,7 +125,7 @@ function drawParts(g, parts, k, { dir = 1, toneOf, line, shadow, marks }) {
 /* A soft glow to stamp with drawImage wherever something glows. Far cheaper than shadowBlur on each. */
 const glows = new Map();
 function glowSprite(c, size = 64) {
-  const key = c.join() + size;
+  const key = [...c, size].join();
   if (!glows.has(key)) {
     const s = makeCanvas(size, size), g = s.getContext('2d'), gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
     gr.addColorStop(0, rgba(c, 1));
@@ -182,7 +182,11 @@ function mirrorBelow(g, w, h, { base, alpha = 0.5, ripple = 2, t }) {
   for (let y = 0; y + y0 < h && y0 - y - strip >= 0; y += strip) {
     const deep = y / (h - y0);
     g.globalAlpha = alpha * (1 - deep * 0.7);
-    g.drawImage(g.canvas, 0, (y0 - y - strip) * s, w * s, strip * s, Math.sin(t * 2 + (y / strip) * 0.7) * ripple * (deep + 0.2), y0 + y, w, strip);
+    g.save();
+    g.translate(Math.sin(t * 2 + (y / strip) * 0.7) * ripple * (deep + 0.2), y0 + y + strip);
+    g.scale(1, -1);
+    g.drawImage(g.canvas, 0, (y0 - y - strip) * s, w * s, strip * s, 0, 0, w, strip);
+    g.restore();
   }
   g.restore();
 }

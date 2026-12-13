@@ -82,6 +82,13 @@ kit "a sprite with its anchor between pixels is drawn" '
   const r = K.buffer(9, 9), s = { ...K.buffer(3, 3), ax: 1.5, ay: 1.5 };
   s.px.fill(1); K.blitSprite(r, s, 4, 4); K.blitSprite(r, s, 4, 4, { flip: true });
   return r.px.some((c) => c) ? "" : "nothing was drawn";'
+kit "a shadow leaves empty pixels empty, and a crown leaves other drawing alone" '
+  const r = K.buffer(40, 40), near = K.packRgb(1, 0, 0);
+  K.shadeEllipse(r, 9, 9, 5, 5); if (r.px.some((c) => c)) return "the shadow drew on nothing";
+  r.px[0] = near; K.leafCrown(r, new K.SeededRandom(1), 25, 25, 8, 8, [near + 9, near + 10, near + 11, near + 12]);
+  return r.px[0] === near ? "" : "a far pixel was painted";'
+kit "two very long number seeds differ" '
+  return K.seedOf("9007199254740992") !== K.seedOf("9007199254740993") && K.seedOf("9".repeat(400)) < 1e6 && K.seedOf("42") === 42 ? "" : "they do not";'
 kit "replay gives one state for a time, whatever was asked before" '
   const at = K.replay(0.1, () => ({ r: new K.SeededRandom(1), x: 0 }), (s) => (s.x += s.r.next())), first = at(2).x;
   at(5); at(0.3);

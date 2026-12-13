@@ -50,7 +50,7 @@ const ditherEllipse = (r, cx, cy, rx, ry, c, alpha) =>
 const shadeEllipse = (r, cx, cy, rx, ry, k = 0.72) =>
   inEllipse(r, cx, cy, rx, ry, (x, y, i) => {
     const c = r.px[i];
-    r.px[i] = packRgb(R(c) * (k - 0.02), G(c) * k, Math.min(255, B(c) * (k + 0.06)));
+    if (c) r.px[i] = packRgb(R(c) * (k - 0.02), G(c) * k, Math.min(255, B(c) * (k + 0.06)));
   });
 /* A limb or a branch: a line as thick as ra at one end and rb at the other (radii). */
 function fillCapsule(r, xa, ya, ra, xb, yb, rb, c) {
@@ -140,13 +140,12 @@ function blitSprite(r, s, x, y, { flip = false, sway, z } = {}) {
 /* A crown of leaves: round clumps about (cx, cy), each lit on its own and the crown lit as a whole from the upper left.
    leaf: four colours, dark to light. bloom: a colour dotted over it. */
 function leafCrown(r, random, cx, cy, rx, ry, leaf, { clumps = Math.max(4, Math.round((rx * ry) / 7)), bloom, bloomEvery = 9 } = {}) {
-  const mark = 0xff000001, balls = [[cx, cy, Math.min(rx, ry) * 0.6]], inside = [];
+  const balls = [[cx, cy, Math.min(rx, ry) * 0.6]], inside = new Set();
   for (let k = 0; k < clumps; k++) {
     const a = random.range(0, Math.PI * 2), d = Math.sqrt(random.next()) * 0.62;
     balls.push([cx + Math.cos(a) * d * rx, cy + Math.sin(a) * d * ry, random.range(0.34, 0.52) * Math.min(rx, ry) + 0.8]);
   }
-  for (const [x, y, q] of balls) fillEllipse(r, x, y, q, q, mark);
-  for (let i = 0; i < r.px.length; i++) if (r.px[i] === mark) inside.push(i);
+  for (const [x, y, q] of balls) inEllipse(r, x, y, q, q, (px, py, i) => inside.add(i));
   for (const i of inside) {
     const x = i % r.w, y = (i / r.w) | 0;
     let best = 1e9, c;

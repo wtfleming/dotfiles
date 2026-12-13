@@ -61,7 +61,9 @@ const compare = async ([a, b]) => {
     count.set(key, (count.get(key) ?? 0) + 1);
     if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 8) differ++;
   }
-  return { flat: Math.max(...count.values()) / (p.length / 4), differ };
+  let most = 0;
+  for (const n of count.values()) most = Math.max(most, n); // spreading this many colours overflows the stack
+  return { flat: most / (p.length / 4), differ };
 };
 
 const browser = await chromium.launch(), failures = [], shots = [], times = [];

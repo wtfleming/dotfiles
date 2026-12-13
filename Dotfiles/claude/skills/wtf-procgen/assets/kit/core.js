@@ -39,10 +39,10 @@ function hashString(s) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return hash32(h);
 }
-/* The number a seed stands for, 1 or more: words are hashed, whole numbers are themselves, nothing is 1. */
+/* The number a seed stands for, 1 or more: words are hashed, whole numbers of up to 15 digits are themselves, nothing is 1. */
 function seedOf(value) {
   const s = String(value ?? '').trim();
-  if (/^\d+$/.test(s)) return Math.max(1, +s);
+  if (/^\d{1,15}$/.test(s)) return Math.max(1, +s);
   return s ? (hashString(s.toLowerCase()) % 99999) + 1 : 1;
 }
 /* A stream of numbers in [0, 1) from a seed (mulberry32). Every draw moves the stream on, so adding a draw in the

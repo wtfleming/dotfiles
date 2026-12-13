@@ -53,6 +53,9 @@ smoke "an invitation with nothing to check it" "$WORK/silent" 0 "with no tries: 
 copy dice render.js "function treeSize(p) { return 0.5 +" "function treeSize(p) { return Math.random() * 0.01 + 0.5 +"
 smoke "a draw that rolls dice" "$WORK/dice" 1 "Math.random() at render.js:"
 
+copy dice-map render.js "function treeSize(p) { return 0.5 +" "function treeSize(p) { [0].map(Math.random); return 0.5 +"
+smoke "dice rolled through a callback" "$WORK/dice-map" 1 "Math.random() at render.js:"
+
 # What the panel says about a request must hold while that request is still on the road.
 cat > "$WORK/trip.js" <<'JS'
 const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));

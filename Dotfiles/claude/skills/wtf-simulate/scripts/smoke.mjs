@@ -94,7 +94,8 @@ page.on('requestfailed', (r) => fail.push(`requestfailed: ${r.url()}`));
 await page.addInitScript(() => {
   const random = Math.random, callers = window.__random = new Set();
   Math.random = () => {
-    const from = new Error().stack.split('\n')[2]?.match(/([\w.-]+\.(?:js|html):\d+):\d+/);
+    // The first frame from a file: a callback has Array.map or the like in between.
+    const from = new Error().stack.match(/(?:https?|file):\S*?([\w.-]+\.(?:js|html):\d+):\d+/);
     if (from) callers.add(from[1]);
     return random();
   };

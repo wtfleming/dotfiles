@@ -113,7 +113,7 @@ function makeLand(SEED, W, H, look) {
     const cells = to && gridAStar(from, to, { free, budget: 60000, cost: (x, y) => (paths[at(x * CELL + 1, y * CELL + 1)] ? 1 : 2) });
     if (!cells || cells.length < 4) continue;
     const line = [];
-    for (let k = 1; k < cells.length; k++) lineCells(cells[k - 1][0] * CELL + 1, cells[k - 1][1] * CELL + 1, cells[k][0] * CELL + 1, cells[k][1] * CELL + 1, (x, y) => line.push([x, y]));
+    for (let k = 1; k < cells.length; k++) lineCells(cells[k - 1][0] * CELL + 1, cells[k - 1][1] * CELL + 1, cells[k][0] * CELL + 1, cells[k][1] * CELL + 1, (x, y) => { const last = line.at(-1); if (!last || last[0] !== x || last[1] !== y) line.push([x, y]); });
     for (const [x, y] of line) for (const i of [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)]) if (level[i] >= 0 && used[i] !== 1) { paths[i] = 1; used[i] = 4; }
     roads.push(line);
   }
