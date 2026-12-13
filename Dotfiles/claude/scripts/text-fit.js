@@ -67,8 +67,13 @@
     const pieces = [];   // {rects, text, el} for the overlap pass
     // A page whose root clips -- a film's frame -- shows only the window, so text with no
     // box of its own is judged against the window's edges.
-    const frame = [document.documentElement, document.body].some((e) => clips(getComputedStyle(e)))
-      ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : null;
+    // Each direction counts alone: a page that clips only sideways still scrolls down.
+    const [across, down] = ['overflowX', 'overflowY'].map((axis) =>
+      [document.documentElement, document.body].some((e) => /^(hidden|clip)$/.test(getComputedStyle(e)[axis])));
+    const frame = across || down ? {
+      left: across ? 0 : -Infinity, right: across ? innerWidth : Infinity,
+      top: down ? 0 : -Infinity, bottom: down ? innerHeight : Infinity,
+    } : null;
 
     // HTML text nodes.
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

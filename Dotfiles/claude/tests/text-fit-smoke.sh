@@ -84,6 +84,12 @@ for f in offframe scrolls; do
     '<div style="position:absolute;left:300px;top:20px;white-space:nowrap">a headline off the edge</div></body></html>' \
     > "$WORK/$f.html"
 done
+# Clipped only sideways, so text below the window is reached by scrolling and text past its side is not.
+for f in below beside; do
+  at="left:20px;top:900px"; [ "$f" = beside ] && at="left:300px;top:20px"
+  printf '%s\n' '<!doctype html><html><body style="margin:0;overflow-x:clip;font:40px sans-serif">' \
+    "<div style=\"position:absolute;${at};white-space:nowrap\">a headline off the edge</div></body></html>" > "$WORK/$f.html"
+done
 # No <g>: a full-size background, then the pill, then its label, all siblings.
 cat > "$WORK/flat.svg" <<'EOF'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" width="400" height="100">
@@ -159,6 +165,8 @@ EOF
 check "text running off a clipping frame is found" "1:overflow" "$(run "$WORK/offframe.html" 400x300)"
 check "the same text on a page that scrolls is not judged against the window" \
   "0:all" "$(run "$WORK/scrolls.html" 400x300)"
+check "text below the window on a page clipped only sideways passes" "0:all" "$(run "$WORK/below.html" 400x300)"
+check "text past the side of that page is found" "1:overflow" "$(run "$WORK/beside.html" 400x300)"
 check "text that fits its pill passes" "0:all" "$(run "$WORK/fits.svg" 400x100)"
 check "text spilling out of its SVG pill is found" "1:overflow" "$(run "$WORK/spills.svg" 400x100)"
 check "a label running far past its pill is still judged against the pill" \
