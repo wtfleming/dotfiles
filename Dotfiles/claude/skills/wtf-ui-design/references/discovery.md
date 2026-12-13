@@ -27,15 +27,15 @@ competes with what the visitor came for, the visitor's answer goes first and the
 
 ## Similar sites
 
-Look at what else this visitor will have open: five to eight sites that do the same job, at the same size of
-business. It tells you what they expect to find and what tone the trade speaks in. It is not where the layout comes
-from. Skip it for a screen inside an app, and when there is no network.
+Look at what else this visitor will have open: about six sites that do the same job, four at the client's size, one
+larger and well made, one chain. It tells you what they expect to find and what tone the trade speaks in. It is not
+where the layout comes from. Skip it for a screen inside an app, and when there is no network.
 
-- **Find real ones.** A search for a trade returns directories, lead sellers and franchises first. Use those only to
-  find names, then go to each firm's own site. Different towns, mostly the client's size, one that is clearly better
-  made.
+- **Find real ones.** A search for a trade returns directories, lead sellers and template sites first. Search instead
+  for the trade plus a trait or a local problem ("father daughter electricians", "knob and tube Portland"), one place
+  at a time, with the directories blocked. Skip searches for prices or "best websites".
 - **Look, don't only read.** Screenshot each first screen at desktop and phone width. Load each page once. If a site
-  refuses, leave it. Never submit a form.
+  refuses, leave it. Never submit a form. Check the text against the pictures: each shows faults the other hides.
 - **Count three things.** What most of them have, which a visitor would miss. The tone: photos or drawings,
   typefaces, colours, how dense. What none of them does well.
 - **Then decide.** Match the trade in content and tone, differ in composition and care. Something expected that the
