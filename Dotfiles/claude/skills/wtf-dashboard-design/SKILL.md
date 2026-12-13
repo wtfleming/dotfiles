@@ -8,7 +8,7 @@ description: >-
   analytics, revenue, metrics or admin dashboard, a stats page or any data-heavy screen: "build a
   dashboard for", "redesign this dashboard", "is this dashboard any good", "/wtf-dashboard-design".
   NOT for a single chart or a colour palette on its own (that is dataviz), or a page that is not
-  mostly data.
+  mostly data (wtf-ui-design).
 ---
 
 # Dashboard design

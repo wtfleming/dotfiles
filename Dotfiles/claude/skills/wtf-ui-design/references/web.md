@@ -1,0 +1,105 @@
+# Designing for the web
+
+Read before step 3. The numbers are starting points. The contract or the project's design system overrides
+them, except where the line is about access or honesty.
+
+## What the page is built around
+
+For a page with a visitor who wants something. The visitor's job decides where the action goes, which sections
+belong, and how the page ends. A text-beside-picture hero, a row of figures, three steps and an email band is how
+software pages look, and wrong for nearly everything else. Where a page fits several rows, take the one that
+matches its one action and borrow single sections from the others.
+
+| Job | The action | Sections that belong | Ends with |
+|---|---|---|---|
+| **Sign up** (software, API) | start, in the nav and first screen; for a developer tool, the install command | the product doing its work, a code sample, pricing, questions | the same action, short |
+| **Try** (app, game) | a download per platform, under the headline | the main screen or key art, named moments shown in screens | the download, beside one last screen |
+| **Buy** (a product) | the thing with its price and options | it in use, up close, how it is made, delivery and returns | the offer again |
+| **Book** (restaurant, class, clinic) | next free times or a date picker, near the menu too | the room or the food, menu or timetable with prices, getting there | hours, address, booking |
+| **Visit** (shop, gallery, venue) | today's hours and the address | what is on now, what is next by date | how to get there |
+| **Attend** (event) | tickets, with the date and place as the headline | line-up, schedule, ticket types, travel | tickets or questions |
+| **Hire** (studio, freelancer) | plain contact details | the work, one project opened up, what they do | contact details |
+| **Join** (club, community) | "your first visit" | what a session is like, when and where, membership prices | the first visit |
+| **Subscribe** (newsletter, podcast) | the email field or the latest episode, in the first screen | a real issue, who makes it, the archive | the archive, or the field again |
+| **Listen** (band, film, publication) | the new release, with its links side by side | the release, dates, earlier work | dates or catalogue |
+
+The first screen shows **the thing itself**: the room, the cover, the running product. A picture of the product is
+a real screenshot, or the real interface built in HTML. **With no pictures**, lead with type, a fact set large (the
+date, the price, the menu), or a drawing that shows what a photo could not, such as how the thing comes apart. Ask
+for photos in the report, and never leave grey boxes where they would go. A page with three facts is a short page,
+not a padded one.
+
+## Operate and read
+
+- **Operate**: the main task is visible without scrolling, one primary button a view, and the familiar control
+  beats a clever one. Dense is fine; unlabelled is not. Destructive actions ask first or can be undone.
+- **Read**: 60 to 75 characters a line, a way to see where you are in the whole, headings that make sense read on
+  their own, and code that can be copied.
+
+## Words
+
+- The headline says what it is, in words a stranger knows. The clever line can go second.
+- Try the copy on a business in another trade. If it still fits, it says nothing: put in a fact, not a synonym.
+- Use each device once on a page: a two-fragment heading, "X, not Y", a joke at the end of a paragraph.
+- A button names its result: "Save changes", "Book a table". It keeps that name in the dialog and the toast.
+- Errors say what went wrong and what to do next. Empty screens say what will be here and how to start.
+- One admitted limit ("Mac only", "closed Mondays") earns more trust than another benefit. It must be true.
+- Sentence case, unless the project does otherwise.
+
+## Type, colour, space
+
+- Choose a face for what it says about the subject. Two families at most, and a third only for real code. Load
+  the weights you use, with `font-display: swap`. Self-host where the project allows.
+- Make the steps between sizes obvious. Body is 16px or more. Very large headings are set tighter, never below
+  -0.04em. Use `text-wrap: balance` on headings and tabular figures in columns.
+- Name colours by role, and give each a job before a value. One accent, kept for the action and what is selected.
+  Tint greys toward the palette. On a coloured ground, mix secondary text from that ground, not from grey.
+- Contrast: 4.5:1 for text, 3:1 for large text and for the edge of a control. Colour is never the only signal.
+- More space above a heading than below it. Groups are tight inside and far apart. Sections need not share a height
+  or a layout, and a box needs a reason.
+- Draw icons from one set at one weight. Never emoji, and no stock-style illustration of people or places.
+
+## Motion
+
+One moment that means something, or none. Motion answers the user or reports work in progress. The more often an
+action is repeated, the less it should move. Content is visible without it: no section waits on a scroll to appear,
+and the page reads with JavaScript off. Name the properties in a transition, and honour `prefers-reduced-motion`.
+
+## Interface rules
+
+- **Elements**: `<button>` for actions and `<a>` for places. Headings in order. An icon button has a name.
+- **Focus**: visible on everything, and not hidden under a sticky header. Dialogs take focus and give it back.
+- **Forms**: a real label on each field, the right `type` and `autocomplete`, paste allowed, the error beside its
+  field, focus on the first error. Submit stays enabled until the request starts, and then shows it is working.
+- **Touch**: main targets about 44px, 16px text in inputs so iOS does not zoom, nothing that needs hover.
+- **Content**: try the longest name, an empty list, one item and a thousand. Flex children need `min-width: 0` to
+  shrink.
+- **Images**: width and height set, `alt` that says what matters (empty when decorative), lazy below the first
+  screen and never on it.
+- **Page**: a title, a description, `lang`, the viewport tag, `color-scheme`, `theme-color`. Filters and tabs live
+  in the URL. Never disable zoom.
+
+## The checker
+
+`scripts/check.mjs` renders the page at each width, saves a screenshot of every screenful, and reports sideways
+scroll, text that spills or collides, low contrast, crowded tap targets, focus that cannot be seen, broken images
+and exceptions. It needs Playwright, which goes in the scratch directory and not in the user's project.
+
+```bash
+mkdir -p "$SCRATCH/check" && cd "$SCRATCH/check"
+[ -d node_modules/playwright ] || { npm init -y >/dev/null && npm i -D playwright && npx playwright install chromium; }
+node ~/.claude/skills/wtf-ui-design/scripts/check.mjs <url or file.html> --out shots
+```
+
+Run it from any directory that already has Playwright, with full paths for the page and `--out`.
+
+`--widths 1440` is enough for a sketch, and `--widths 700,320` is worth a run on a finished page. Add `--dark` for
+a second run when the page has a dark theme. Exit 1 means findings, and exit 2 means nothing was checked. Use a
+server for anything that loads modules or data.
+
+It sees the page as it first loads, and it cannot see clipped artwork or drawings that collide. Open menus,
+dialogs, errors, hover and the other states are yours to look at. A label over a progress bar can be reported as
+spilling: settle that from the screenshot.
+
+Adapted in part from Hallmark (the job table), taste-skill (the copy tests) and Vercel's Web Interface Guidelines
+(the interface rules), restated in this repo's words. `Dotfiles/claude/README.md` has the links.

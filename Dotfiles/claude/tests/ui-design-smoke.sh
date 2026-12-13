@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Exercise wtf-ui-design's check.mjs against one clean page and copies of it, each broken one way.
+#
+# Its failure modes are a defect called clean, ordinary design reported until nobody reads it, and
+# a page that never loaded reading as a pass.
+#
+# PLAYWRIGHT_DIR names a directory with playwright and its Chromium installed.
+
+set -Eeuo pipefail
+
+CHECK="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-ui-design/scripts/check.mjs"
+cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installed}"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+failures=0
+
+# page CSS BODY: the clean page with more CSS and more at the end of its body.
+page() {
+  cat <<EOF
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>t</title><style>
+body{margin:0;font:16px/1.5 sans-serif;color:oklch(0.25 0.02 250);background:#fff}
+nav,main{padding:16px}nav a{display:inline-block;padding:8px}
+.dark{background:#123;color:#fff;padding:16px}
+a:focus-visible,button:focus-visible{outline:3px solid #06c}
+.row{display:flex;overflow-x:auto}.row p{flex:0 0 600px}
+$1</style></head><body><nav><a href="#a">One</a> <a href="#b">Two</a></nav><main><h1>Title</h1>
+<p>Some text with <a href="#c">a link</a> inside it.</p>
+<div class="dark"><p>On dark</p><button>Save</button></div>
+<div class="row"><p>A row that scrolls</p><p>on its own</p></div></main>$2</body></html>
+EOF
+}
+
+# check LABEL EXIT PATTERN CSS BODY [ARG...]: PATTERN must be in the output.
+check() {
+  local label=$1 want=$2 pattern=$3 rc=0 out
+  page "$4" "$5" > "$WORK/page.html"
+  shift 5
+  out=$(node "$CHECK" "$WORK/page.html" --out "$WORK/shots" "$@" 2>&1) || rc=$?
+  if [ "$rc" = "$want" ] && grep -qF -- "$pattern" <<<"$out" &&
+    { [ "$label" != "a clean page" ] || ! grep -q "not checked" <<<"$out"; }; then echo "  ok    $label"; else
+    printf '  FAIL  %s\nexit %s: %s\n' "$label" "$rc" "$out" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+check "a clean page" 0 "nothing found, 4 Tab stops" "" ""
+[ -s "$WORK/shots/390-01.png" ] && [ -s "$WORK/shots/1440-full.png" ] || { echo "  FAIL  no screenshots" >&2; failures=$((failures + 1)); }
+
+check "a page wider than a phone" 1 'sideways; furthest out is div#wide' "" '<div id="wide" style="width:500px">x</div>'
+check "text out of its box" 1 "spills" ".b{width:60px;border:1px solid;white-space:nowrap}" '<p class="b">much too long for this</p>'
+check "pale text" 1 "#999999 on #ffffff is 2.85:1" "" '<p style="color:#999">pale</p>'
+check "large text needs less" 0 "nothing found" "" '<p style="color:#888;font-size:24px">large</p>'
+check "text faded by its parent" 1 "needs 4.5:1" "" '<div style="opacity:.5"><p>faded</p></div>'
+check "an oklch colour" 1 "needs 4.5:1" "" '<p style="color:oklch(0.8 0 0)">pale</p>'
+check "a tint under text" 1 "#ffffff on #808080" "" '<div style="background:#000"><p style="background:rgba(255,255,255,.502);color:#fff">x</p></div>'
+check "text over a gradient is not a pass" 0 "gradient or another element: p#g" "" '<p id="g" style="background:linear-gradient(#000,#fff)">x</p>'
+check "a picture that ignores the pointer" 0 "not checked: contrast over" "" \
+  '<div style="position:relative"><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect width="100%" height="100%" fill="#000"/></svg><p style="position:relative;color:#fff">x</p></div>'
+check "a missing image" 1 "did not load: nope.png" "" '<img src="nope.png" alt="a thing">'
+check "an exception" 1 "boom" "" '<script>throw new Error("boom")</script>'
+check "crowded small targets" 1 "too close to" ".t a{display:inline-block;font-size:10px;line-height:12px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
+check "a small target with room" 0 "nothing found" ".t a{font-size:10px;line-height:12px;display:inline-block;margin:24px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
+check "focus nobody can see" 1 'button "Go" looks the same with and without focus' "button.x:focus-visible{outline:none}" '<button class="x">Go</button>'
+check "focus shown on the label" 0 "nothing found" "label:focus-within{outline:3px solid #06c}input{outline:none;opacity:0}" '<label>Pick <input type="checkbox"></label>'
+check "a Tab that never leaves" 0 'focus past button#s "Stay"' "" \
+  '<button id="s">Stay</button><script>onkeydown=(e)=>{if(e.key==="Tab"){e.preventDefault();s.focus()}}</script>'
+check "a div with a click handler" 1 'div.card "Open" looks clickable' ".card{cursor:pointer}" '<div class="card"><b>Open</b></div>'
+check "only the asked width" 1 "320px: 1 found" "" '<div style="width:350px">x</div>' --widths 320
+check "the dark theme" 1 "#333333 on #000000" "@media(prefers-color-scheme:dark){body{background:#000;color:#333}}" "" --dark
+
+page "" "" | sed 's/<meta name="viewport"[^>]*>//' > "$WORK/page.html"
+rc=0; out=$(node "$CHECK" "$WORK/page.html" --out "$WORK/shots" 2>&1) || rc=$?
+if [ "$rc" = 1 ] && grep -q "no viewport meta tag" <<<"$out"; then echo "  ok    no viewport tag"; else
+  printf '  FAIL  no viewport tag\nexit %s: %s\n' "$rc" "$out" >&2; failures=$((failures + 1)); fi
+
+# Anything that stops the check is exit 2 and says so, never a pass.
+for target in "file://$WORK/none.html" "http://127.0.0.1:9/"; do
+  rc=0; out=$(node "$CHECK" "$target" --out "$WORK/shots" 2>&1) || rc=$?
+  if [ "$rc" = 2 ] && grep -q "nothing was checked" <<<"$out"; then echo "  ok    no page at ${target%%:*}:"; else
+    printf '  FAIL  no page at %s\nexit %s: %s\n' "$target" "$rc" "$out" >&2; failures=$((failures + 1)); fi
+done
+
+[ "$failures" = 0 ] || { echo "$failures failed" >&2; exit 1; }
+echo "ui-design smoke: all passed"

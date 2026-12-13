@@ -460,6 +460,44 @@ Several rules are adapted from [Kitful/seo-skills](https://github.com/Kitful/seo
 (MIT), which splits this work across ten skills. Not ported: the SEO and store skills, the
 fixed reply formats and the credit line each skill adds to its replies.
 
+## Designing a page or a screen
+
+`wtf-ui-design` designs and builds a web page or app screen, redesigns one, or critiques one.
+Four ideas carry it:
+
+- **Facts before looks.** It lists what it knows, with sources, and what is missing. A missing
+  fact is asked for or reported, never invented.
+- **Two defaults are ruled out, not one.** Told to avoid purple gradients, a model moves on to
+  cream paper and a serif. So it names the page it would build without thinking and that
+  page's opposite, and drops both. Then it sketches three first screens and you pick. With
+  nobody there to pick, it rolls, because a model choosing for itself goes back to the safe one.
+- **The builder does not grade its own page.** A fresh subagent sees the screenshots and names
+  the one change that matters most, for three rounds at most.
+- **Measured and judged stay apart.** `scripts/check.mjs` reports what can be measured and lists
+  what it could not measure as "not checked".
+
+`SKILL.md` says nothing about CSS. The web is in `references/web.md`, so a reference for game UI
+can sit beside it later. There isn't one yet.
+
+Dashboards stay with `wtf-dashboard-design`, and the list of generated looks stays in
+`reference/ui-slop-patterns.md`. The `frontend-design` plugin answers to the same requests and is
+still enabled in `settings.json` until the two have been compared on the same briefs.
+
+It draws on seven projects, restated in this repo's words. Most comes from
+[impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0: a mode per surface, ruling out
+the default and its opposite, the roll), [hallmark](https://github.com/Nutlope/hallmark) (MIT:
+what each kind of page is built around, first screen first),
+[taste-skill](https://github.com/leonxlnx/taste-skill) (MIT: the fact list and copy tests) and
+[uizze](https://github.com/uizze/uizze) (MIT and Apache-2.0: the critic with one finding). Smaller
+pieces come from [bencium-marketplace](https://github.com/bencium/bencium-marketplace) (MIT:
+pictures before explanations, measured apart from opinion),
+[AccessLint](https://github.com/AccessLint/skills) (MIT: "not checked" is not a pass) and
+[Vercel's agent-skills](https://github.com/vercel-labs/agent-skills) (MIT: the interface rules).
+An eighth was read and nothing kept: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill),
+whose tables map a product category to a look, which is the habit this skill is meant to break.
+Not ported from any of them: theme catalogues, stock photo kits, hooks, downloaded binaries,
+telemetry and paid reference libraries.
+
 ## Designing a dashboard
 
 `wtf-dashboard-design` builds, redesigns or critiques a whole dashboard screen. It starts

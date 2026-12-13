@@ -1,0 +1,167 @@
+---
+name: wtf-ui-design
+description: >-
+  Design and build the look of a web page or app screen, or redesign or critique one that exists:
+  landing pages, marketing sites, portfolios, docs, sign-up flows, settings and other product screens.
+  Gathers the real facts, shows three different first screens to pick from, builds the chosen one,
+  measures the rendered page and has a fresh reviewer name its biggest problem. Use when asked to
+  design, build, restyle or judge a page or screen: "design a landing page for", "build me a site
+  for", "make this page look better", "redesign this", "this looks AI-generated", "critique this
+  page", "/wtf-ui-design". NOT for a dashboard or any screen that is mostly data
+  (wtf-dashboard-design), a single chart (dataviz), the shape of code (wtf-design-review), or UI code
+  changed with no question of how it should look.
+---
+
+# UI design
+
+A good page could only belong to its subject. A generated one would suit any product in the category once the
+name is swapped. This skill gets to the first kind by deciding from facts, choosing between directions that
+really differ, and letting someone else judge the result.
+
+The user's words win, then the project's design system, then this file. Use this in place of the
+`frontend-design` skill, not with it.
+
+`SKILL.md` holds what is true of any screen. Everything about the web (what each kind of page is built around,
+type, colour, forms, the checker) is in [references/web.md](references/web.md): read it before step 3. For a
+screen that is not on the web, such as a game's HUD or menus, steps 1 to 5 still apply, but there is no reference
+or checker for it yet. Say so.
+
+## How much of this to run
+
+| The job | What to run |
+|---|---|
+| **New** page or screen | Every step. |
+| **Small change** to an existing design | Read two neighbouring screens, make the change in their idiom, run the checker, look. No sketches, contract or critic. |
+| **Redesign** | Agree the depth first: *polish* (same design, better made), *restyle* (same structure, new look) or *rebuild*. Write the keep list below. Polish skips steps 3 and 4. |
+| **Critique** | Only the critique section at the end. Change nothing. |
+
+**Keep list.** Before touching an existing page, list every link, form field, event handler, URL, analytics hook
+and factual claim on it. Afterwards, check the new page against the list. Anything dropped is reported, with why.
+
+## 1. Pick the mode
+
+The mode says how bold the screen may be. One product has several: its landing page persuades and its settings
+operate.
+
+| Mode | Screens | Judged by | Where boldness goes |
+|---|---|---|---|
+| **Persuade** | landing, pricing, launch | does a stranger know what it is and want the next step? | composition, type, imagery, one signature |
+| **Operate** | app screens, forms, settings | is the task quick and the state clear? | type, colour, density and one signature touch. Never the controls, which behave as people expect |
+| **Read** | docs, articles, changelogs | can they find it, and stay with it? | typography and navigation |
+| **Experience** | portfolio, exhibition, story, game | do they remember it? | anywhere, as long as the way forward stays obvious |
+
+## 2. Gather the facts
+
+Read what exists: the brief, README, `CLAUDE.md`, design docs, tokens, components, current screens, brand files,
+real images. Then write two lists.
+
+- **Have**, each with its source: what it is in one plain sentence, who it is for, the **one action** the screen
+  exists for (what the visitor does, and the control that gets them there: "come along" by way of "add to
+  calendar"), what they use today instead, what is true here and nowhere else, real numbers, names and quotes, the
+  words its users use, an honest limit, the pictures that exist.
+- **Missing**: what the screen needs and nobody has given.
+
+Ask about the missing ones once, in one message, and only those that would change the design: audience, action,
+real material, existing brand, anything off limits. With nobody to ask, go on without them.
+
+**A missing fact stays missing.** Its section shrinks or goes, and the final report lists it. Never invent a
+customer, a figure, a quote, a logo, a price, an award or a person, and never build a form that pretends to have
+sent something. A fact worked out from given ones (the next date of "first Saturday") is fine, and goes in the
+report to confirm. So does any detail you chose for an illustration. Sample content inside a pictured product or an
+app screen is fine when nobody could take it for a claim.
+
+Done when there is one action and every claim you plan to make has a source.
+
+## 3. Choose a direction
+
+Skip this when the user has already fixed both the look and the layout.
+
+1. **Rule out the defaults.** Write one line for the page you would build without thinking: its layout, type and
+   colours. Write one for its predictable opposite, which is the next default. Neither is allowed.
+   `~/.claude/reference/ui-slop-patterns.md` → *The generated look* lists the usual ones.
+2. **Draw from the subject's own world**: its tools, materials, paperwork, places, signs, packaging, and what its
+   audience reads and handles. "A tide table" is a source; "modern and clean" is not. Decide light or dark from
+   where and when the screen is used, not from the category.
+3. **Write three directions** that differ in composition, type, colour *and* what the first screen shows. Two that
+   would look alike after swapping palettes are one direction. One that would suit a neighbouring trade as well
+   needs pushing further. Where the project has a design system, its type and colour hold, and the three differ in
+   composition and in what leads.
+4. **Sketch the first screen of each**, in one throwaway file apiece in a scratch directory, with real words and
+   real material and no lorem ipsum. Keep them rough: no states, no lower sections. Screenshot all three at one
+   size, look at them, and redo any two that converged.
+5. **Show the pictures first**, then one line on each idea, and let the user pick or combine. Do not say which is
+   your favourite unless asked.
+
+**Unattended** (nobody can answer, or the user said to decide): roll for it, and build what comes up. Choosing
+yourself leads back to the safe one. Say in the report that it was rolled, and where
+the other sketches are.
+
+```bash
+node -p '1 + Math.floor(Math.random() * 3)'
+```
+
+Done when one direction is picked, by the user or the roll.
+
+## 4. Write the contract
+
+About 20 lines, in the scratch directory, before the real build. Every later choice is checked against it.
+
+- Who reads it and where, the mode, the one action
+- The idea in one sentence, and the **signature**: the one place boldness is spent. Everything else stays quiet
+- Type: faces, sizes, weights. Colour: each one's role. Spacing and corner scale
+- The first screen: what is on it, and what the eye meets first, second and third
+- The other sections in order, each with the question it answers. One that answers none goes
+- The states this screen can be in
+- The two ruled-out defaults, and the missing facts
+
+## 5. Build
+
+Use the project's stack and components. With neither, write plain HTML and CSS.
+
+Write the words before the layout: the headline, the action and each section's point, from the facts in step 2.
+Then build **the first screen only**, screenshot it beside the chosen sketch, and fix it until it keeps the
+sketch's idea and is clearly better made. Lower sections copy its mistakes. Then build the rest, with every state
+in the contract.
+
+Done when each section in the contract exists, every control works, and you have seen each state.
+
+## 6. Check
+
+1. **Measure.** Run the checker ([web.md](references/web.md) → *The checker*). Fix each finding, or write down why
+   it is meant. "Not checked" is not a pass: look at those places yourself.
+2. **Look** at every screenshot it saved, phone widths included. Compare them with the contract, not with your
+   memory of the code.
+3. **Get a fresh critic.** You cannot judge a page you just built. Dispatch one subagent with the brief, the
+   contract, the screenshot paths (the checker's, and one of each state it cannot reach), and this:
+
+   > You did not build this page. Look at every screenshot before you read the contract. Then answer in order. What
+   > is this, who is it for, and what should they do next, from the first screen alone? What does the eye land on
+   > first, and should it? Would this page suit a neighbouring trade if the name were swapped? Which claims have no
+   > source in the brief? Then name the ONE change that would improve it most: where it is, what the reader
+   > suffers, and what to do, using no fact the brief lacks. Leave out everything smaller. End with SHIP if that
+   > change is optional, or FIX if it is not. You may not edit anything.
+
+4. On **SHIP**, stop, and put the optional change in the report. On **FIX**, copy the current version aside, make
+   that one change, re-run the checker, and send new screenshots to a new critic. **Three rounds at most.** Keep
+   the best version rather than the last: if a round made it worse, go back. If no subagent can be dispatched, say
+   the page had no independent review.
+
+## 7. Report
+
+Short: the direction and who or what picked it, what the user must supply (the missing facts), what the checker
+left unmeasured, and any problem the last critic raised that still stands. Give the path, or show the page. Where
+more screens will follow, offer to save the contract in the project as `DESIGN.md`.
+
+## Critique
+
+Screenshot the page with the checker and judge the pictures **before** reading its findings, which otherwise
+become the whole critique. Then answer:
+
+1. **Verdict** in one plain line.
+2. **What works**, two to four specifics worth keeping.
+3. **Problems by harm**: says something false or misleading → a stranger cannot tell what it is or what to do →
+   the task is hard or a state is missing → the eye goes to the wrong place → it could be anyone's page → polish.
+   Each names the element, what the reader suffers and the fix. Stop at about seven.
+4. **Measured** findings from the checker in their own list, apart from opinion, with what was not checked.
+
+Offer to fix it, starting from the top.
