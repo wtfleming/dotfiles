@@ -6,7 +6,7 @@ in the trade should check it.
 
 | Style | Suits | Wrong for |
 |---|---|---|
-| Realistic render | products, trades, tools, larger firms | people, food, plants; anything passed off as a real job |
+| Realistic render | products, tools, interiors, larger firms, sites that want realism | people; standing in for the client's real work or food |
 | Service-manual print | manufacturers, repair, equipment, technical products | soft or homely subjects, objects with few parts |
 | Line drawing | how-to steps, parts, specifications | a first screen that has to carry a mood |
 | Cutaway | how a thing works or what is hidden; a comic-book feel | mood, or construction you do not know |
@@ -14,13 +14,15 @@ in the trade should check it.
 | Treated photos | making mixed or ordinary photos a set | food, property, anything where the true colour informs |
 | Real map | inns, trails, delivery areas, venues | live directions, places with thin map data |
 
-The first four come from one 3D model built in code, such as three.js geometry in millimetres. Keep the camera level so
+The first four come from a 3D model built in code, in real units. Keep the camera level so
 uprights stay upright, and frame it once for wide screens and again for phones: crop to the part that matters instead of
 shrinking the whole.
 
-- **Realistic render.** Path-trace it, with soft light from one side, rounded edges and a little surface texture. Draft
-  at about 100 samples, finish at about 700, and save as AVIF or WebP. Close up looks more real than the whole object.
-  Never describe it as a photo of the client's work.
+- **Realistic render.** Blender, run from a script with `blender -b --factory-startup -P scene.py`. It handles cloth and
+  food as well as made things, and is weak at faces and animals. Soft light from one side, rounded edges, some surface
+  texture and a few imperfections. Draft small at about 50 samples, finish at about 300, and save as AVIF. Close up looks
+  more real than the whole object. Use it only where the site wants realism, and never describe it as a photo of the
+  client's work or food.
 - **Service-manual print.** Hidden lines removed, two flat colours and one accent kept for what matters, and one hard
   shadow worked out from the model. Soft light cut into flat tones looks like camouflage.
 - **Line drawing.** Three weights: heavy where the object meets the background, medium where a part stands clear of what
