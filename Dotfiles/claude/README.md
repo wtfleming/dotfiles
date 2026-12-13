@@ -463,7 +463,7 @@ fixed reply formats and the credit line each skill adds to its replies.
 ## Designing a page or a screen
 
 `wtf-ui-design` designs and builds a web page or app screen, redesigns one, or critiques one.
-Four ideas carry it:
+Five ideas carry it:
 
 - **Facts before looks.** It lists what it knows, with sources, and what is missing. A missing
   fact is asked for or reported, never invented.
@@ -473,6 +473,9 @@ Four ideas carry it:
   nobody there to pick, it rolls, because a model choosing for itself goes back to the safe one.
 - **The builder does not grade its own page.** A fresh subagent sees the screenshots and names
   the one change that matters most, for three rounds at most.
+- **A design system comes out of an approved page, not before it.** The skill saves that page's
+  values, components and rules in the project, and later screens start from them. There is no
+  shared system between projects, since that would make them all look alike.
 - **Measured and judged stay apart.** `scripts/check.mjs` reports what can be measured and lists
   what it could not measure as "not checked".
 

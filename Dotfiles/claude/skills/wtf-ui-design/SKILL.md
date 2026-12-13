@@ -30,7 +30,7 @@ or checker for it yet. Say so.
 
 | The job | What to run |
 |---|---|
-| **New** page or screen | Every step. |
+| **New** page or screen | Every step. With a design system from step 8 already there, start from that section. |
 | **Small change** to an existing design | Read two neighbouring screens, make the change in their idiom, run the checker, look. No sketches, contract or critic. |
 | **Redesign** | Agree the depth first: *polish* (same design, better made), *restyle* (same structure, new look) or *rebuild*. Write the keep list below. Polish skips steps 3 and 4. |
 | **Critique** | Only the critique section at the end. Change nothing. |
@@ -167,8 +167,28 @@ Done when each section in the contract exists, every control works, and you have
 ## 7. Report
 
 Short: the direction and who or what picked it, what the user must supply (the missing facts), what the checker
-left unmeasured, and any problem the last critic raised that still stands. Give the path, or show the page. Where
-more screens will follow, offer to save the contract in the project as `DESIGN.md`.
+left unmeasured, and any problem the last critic raised that still stands. Give the path, or show the page. Where more
+screens will follow, offer step 8.
+
+## 8. Save the design system
+
+When the user has approved a page and more screens will follow, offer this. Each project gets its own: never start one
+from another project's. Take it from the page as built, not from the contract, and only what the page uses.
+
+- **The values**, where the stack keeps them (a theme file, a Tailwind config), or else `tokens.css`: colours by role,
+  type sizes and weights, spacing, corners, line weights, motion times. Each value once.
+- **The components** the page has (button, link, field, table, header), each with its states, in the project's own form
+  or else `components.css`. Nothing the page does not use.
+- **`DESIGN.md`**, about a page: the idea and how strong it is; where the signature may appear and where it may not;
+  what each colour and size is for; how sections are laid out; the drawing style, if any; three things never to do.
+
+Then make the approved page use those files, and check that it looks the same as before.
+
+**The next screen** starts here. Read `DESIGN.md` and the values first. The look is settled, so the sketches in step 3
+differ only in composition and what leads. A screen with one obvious layout needs no sketches. Use the saved values: a
+new colour or size is added to the system and reported, never slipped into the page. The signature is quieter on a
+working screen than on the landing page. Give the critic a screenshot of an approved page and ask whether both belong
+to one place, and whether the new one is only a copy.
 
 ## Critique
 
