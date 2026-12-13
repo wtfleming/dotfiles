@@ -82,7 +82,11 @@ const browser = await chromium.launch().catch((e) => stop(`could not start the b
 try {
   const helper = await browser.newPage();
   for (const seed of seeds) {
-    if (seed !== null && own !== undefined && plain(seed) === plain(own)) { console.log(`${seed} is the page's own seed: already drawn`); continue; }
+    if (seed !== null && own !== undefined && plain(seed) === plain(own)) {
+      if (counted) seeds.push(`seed-${Number(ask)}`); // the next one, to still draw as many as were asked for
+      else console.log(`${seed} is the page's own seed: already drawn`);
+      continue;
+    }
     const name = seed ?? "the page's own seed", errors = [], fail = (why) => record(`${name}: ${why}`);
     const page = await browser.newPage({ viewport: { width: 768, height: 432 } });
     page.on('pageerror', (e) => errors.push(e.message + (e.stack?.match(/\/([^/\s]+:\d+):\d+\)?$/m)?.[1].replace(/^/, ' at ') ?? '')));

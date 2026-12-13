@@ -152,6 +152,7 @@ scene() {
 }
 SEEDS=12 scene "the island holds on 12 seeds" island 0 "12 seeds"
 SEEDS=12 scene "the valley holds on 12 seeds" valley 0 "12 seeds"
+scene "a page whose own seed is one of the counted ones" island 0 "2 seeds" scene.js "seed: 'otter-point'" "seed: 'seed-1'"
 scene "a page that throws" island 1 "page error: nope is not defined at scene.js:" scene.js "paintGround(t);
     paintThings" "nope(t);
     paintThings"
