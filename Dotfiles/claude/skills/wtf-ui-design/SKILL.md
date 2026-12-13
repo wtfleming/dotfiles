@@ -96,8 +96,9 @@ Skip this when the user has already fixed both the look and the layout.
    *persuade* or *experience* page, at least one uses motion to show what the subject does.
 4. **Sketch the first screen of each**, in one throwaway file apiece in a scratch directory, with real words and
    real material and no lorem ipsum. On a page for strangers, each shows what the thing is before it asks for
-   anything: a form, a price or a membership card does not lead. Keep them rough: no states, no lower sections.
-   Screenshot all three at one size, look at them, and redo any two that converged.
+   anything: a form, a price or a membership card does not lead. Leave out states and lower sections, but finish
+   what carries the idea: a drawing done too simply gets a good idea turned down. Screenshot all three at one size,
+   look at them, and redo any two that converged.
    Then look at each small and in grey. If what is left is a headline, a paragraph and a button beside a picture,
    the idea is only in the paint: redo it, letting the subject decide where things sit.
    Last, give each a three-second look. On a page for strangers, what it is and the one action must both be plain by
