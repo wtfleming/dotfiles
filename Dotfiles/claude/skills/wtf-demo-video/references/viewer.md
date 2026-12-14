@@ -3,7 +3,8 @@
 You wrote the film, so you see what you meant. This finds out what is there. Used by `wtf-demo-video`
 and `wtf-film`, once the draft is one you would ship.
 
-Make the sheet, and a strip of every stretch where something has to be understood from movement. Give
+Make the sheet, and a strip of every stretch where something has to be understood from movement. Copy
+them to a new folder under names that say nothing, such as `a.png`: a path can give the plan away. Give
 **one** fresh subagent the paths of the pictures, the film's length and how many seconds apart the
 pictures are. Give it nothing else: no plan, no title, no folder to look in, no hint of what it is about. Say this:
 

@@ -74,7 +74,8 @@ function look(px) {
   n += 1;
 }
 
-const ffmpeg = spawn('ffmpeg', ['-v', 'error', '-i', film, '-an', '-vf', `fps=${fps},scale=${COLS}:${ROWS}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'], { stdio: ['ignore', 'pipe', 'pipe'] });
+// -xerror: without it ffmpeg reads half of a damaged film and calls that a success.
+const ffmpeg = spawn('ffmpeg', ['-v', 'error', '-xerror', '-i', film, '-an', '-vf', `fps=${fps},scale=${COLS}:${ROWS}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let errors = '', left = Buffer.alloc(0);
 ffmpeg.stderr.on('data', (d) => { errors += d; });
 const closed = new Promise((resolve) => { ffmpeg.on('error', () => resolve(-1)); ffmpeg.on('close', resolve); });
