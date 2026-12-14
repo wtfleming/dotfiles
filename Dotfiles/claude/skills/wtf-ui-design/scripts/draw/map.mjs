@@ -185,7 +185,7 @@ function drawMarker() {
 }
 
 function drawFooter() {
-  const scaleMetres = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].findLast((metres) => metres * pixelsPerMetre < width / 4) ?? 10;
+  const scaleMetres = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].findLast((metres) => metres * pixelsPerMetre < width / 4) ?? 1;
   const scale = scaleMetres < 1000 ? `${scaleMetres} m` : `${scaleMetres / 1000} km`;
   const bar = scaleMetres * pixelsPerMetre;
   const credits = ['© OpenStreetMap contributors'];
