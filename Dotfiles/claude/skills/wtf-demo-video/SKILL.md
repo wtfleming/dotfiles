@@ -7,7 +7,7 @@ description: >-
   video, launch video, promo clip, product reel, animated walkthrough or "a
   video of this project": "make a video demoing this", "build a 15-second
   launch video", "/wtf-demo-video". NOT for screen-recording a live session,
-  editing existing footage, a story, a spoof or a 3D animated film (wtf-film),
+  editing existing footage, a story, a spoof or an animated film (wtf-film),
   explaining how a mechanism works with no product to show (wtf-explainer), an
   interactive explainer someone clicks through (wtf-simulate), or a GIF of a UI
   bug.
@@ -49,6 +49,7 @@ The skill's files, all under `~/.claude/skills/wtf-demo-video/`:
 |---|---|
 | `assets/index.html` | The empty starter: the page, the `seek(t)` contract and a preview loop. It has no look on purpose, since starter styling ends up in the film. |
 | `references/craft.md` | Numbers for story, text, motion, the camera, the cursor and transitions, the defaults that look generated, and how to write review notes. Read it before the beat sheet. |
+| `references/viewer.md` | Having the film watched by someone who has not seen the plan. |
 | `assets/kit.js` | `spring`, `track`, `layout`, `place`, plus `cursor()`, a pointer that enters, glides, clicks and leaves, and `terminal()`, which types commands and prints their output. Read its header comments before using them. |
 | `scripts/check-deps.sh` | Lists every missing dependency with its install command. |
 | `scripts/capture.mjs` | Screenshots states of the running app from a shot list, and cuts single elements out of the page. |
@@ -141,7 +142,8 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
 ## 3. Write the beat sheet before any code
 
 Describe the video as moments, not adjectives: what is on screen at each
-timestamp and what changes between them. Use the user's beat sheet if they
+timestamp, what changes between them, and what carries over from each beat to
+the next. Use the user's beat sheet if they
 gave one. Otherwise draft one and get it approved, since it is the user's
 call. Read `references/craft.md` first. The shape that works for a 15-second
 launch:
@@ -269,6 +271,9 @@ ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>fr
 ```
 
 A hold on the last line is meant. One in the first three seconds is dead air.
+
+Then have the film watched once by a fresh viewer, as `references/viewer.md` says,
+and fix what they misread.
 
 ## 5. Optional extras, only when asked
 

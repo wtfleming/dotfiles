@@ -18,6 +18,9 @@ reference, or a beat that breaks one on purpose, wins for that beat.
   workspace; bring the one control or result forward at 1.6–2× its real size,
   with its real labels; then carry it back into place. A camera drifting over
   a frozen screenshot is not the product acting.
+- **Something survives every boundary.** For each pair of beats, name what is in both and moves: the
+  cursor, the result, a card that becomes the next screen, the camera pushing into one. If nothing is,
+  it is a slide change, however good the rhythm. Bare cuts are for a burst of hits and the end card.
 - **The mark lands once**, at the end, centred, 15–30% of the frame width,
   carried or wiped in rather than faded. The call to action (a real button,
   the command to type) lands with it and holds 2–3 s to the last frame.
