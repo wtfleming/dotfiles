@@ -20,6 +20,7 @@ grid() { awk -v n="$1" -v c="$2" 'BEGIN { print c "x" int((n + c - 1) / c) }'; }
 if [ "$mode" = sheet ]; then
     count=${3:-30}
     [[ $count =~ ^[1-9][0-9]*$ ]] || die "COUNT is a whole number: $count"
+    [ "$count" -le 100 ] || die "$count pictures are too many to read: ask for 100 or fewer"
     # Half a step in, so the first picture is not the first frame and the last is not past the end.
     half=$(awk -v s="$seconds" -v n="$count" 'BEGIN { print s / n / 2 }')
     pick="fps=$count/$seconds,scale=480:-2"
@@ -35,6 +36,8 @@ else
     awk -v a="$from" -v b="$to" -v s="$seconds" 'BEGIN { exit !(a < b && a < s) }' || die "$range is not inside the film, which lasts ${seconds}s"
     n=$(awk -v a="$from" -v b="$to" -v s="$seconds" 'BEGIN { if (b > s) b = s; n = int((b - a) * 12 + 0.5); print (n < 1 ? 1 : n) }')
     [ "$n" -le 60 ] || die "$n pictures are too many to read: ask for 5 seconds or less"
+    rm -f "$dir/strip-$range.png"
     ffmpeg -loglevel error -y -ss "$from" -i "$film" -an -vf "fps=12,scale=480:-2,tile=$(grid "$n" 6):nb_frames=$n:padding=6:color=0x808080" -frames:v 1 "$dir/strip-$range.png"
+    [ -f "$dir/strip-$range.png" ] || die "no picture between $range: the last one may start before it"
     echo "$dir/strip-$range.png: $n pictures, 12 a second"
 fi

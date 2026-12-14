@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
         --sonatina) sonatina=(--sonatina); shift ;;
         --band) [ $# -ge 2 ] || die "--band needs a value"; band=$2; shift 2 ;;
         -*) die "unknown flag $1" ;;
-        *) seconds=$1; shift ;;
+        *) [ -z "$seconds" ] || die "one length, not also $1"; seconds=$1; shift ;;
     esac
 done
 [[ $seconds =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "usage: score.sh SECONDS [--sonatina] [--band -6]"
@@ -68,7 +68,8 @@ done <"$work/parts"
 
 master="${chain}${names}amix=inputs=$count:normalize=0,bass=g=3:f=90,acompressor=threshold=-16dB:ratio=2:attack=15:release=200"
 loud=$(ffmpeg -nostdin -hide_banner "${inputs[@]}" -filter_complex "$master,ebur128" -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1) || true
-[ -n "$loud" ] || die "could not measure the mix"
+# Under 0.4 s there is nothing to measure, and ebur128 says -70.
+awk -v l="${loud:--70}" 'BEGIN { exit !(l > -70) }' || die "could not measure the mix: is it too short?"
 # 16-bit, because QuickTime and Music will not play the 32-bit float that comes out of the synth.
 ffmpeg -nostdin -loglevel error -y "${inputs[@]}" -filter_complex \
     "$master,volume=$(awk -v l="$loud" 'BEGIN { print -14 - l }')dB,alimiter=limit=0.84:level=disabled" -ar 48000 -c:a pcm_s16le music.wav

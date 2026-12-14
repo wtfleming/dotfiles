@@ -50,6 +50,8 @@ def note(voice, t, length, pitches, strength=90):
         on = max(0.0, t + _rng.uniform(-0.008, 0.008))
         v = max(1, min(127, round(strength) + _rng.randint(-7, 7)))
         key = pitch(p)
+        if not 0 <= key <= 127:
+            raise ValueError("%s is off the keyboard: C-1 to G9" % p)
         _events[group].append((round(on * TICKS), 1, bytes((0x90 | channels[voice], key, v))))
         _events[group].append((round(max(t + length, on + 0.03) * TICKS), 0, bytes((0x80 | channels[voice], key, 0))))
 
@@ -57,7 +59,7 @@ def note(voice, t, length, pitches, strength=90):
 def run(voice, t0, t1, pitches, v0, v1, step=0.125):
     """Repeated notes from t0 to t1, stepping through pitches, growing from strength v0 to v1."""
     count = round((t1 - t0) / step)
-    pitches = pitches if isinstance(pitches, list) else [pitches]
+    pitches = pitches if isinstance(pitches, (list, tuple)) else [pitches]
     for j in range(count):
         note(voice, t0 + j * step, step * 0.9, pitches[j % len(pitches)], v0 + (v1 - v0) * j / max(1, count - 1))
 

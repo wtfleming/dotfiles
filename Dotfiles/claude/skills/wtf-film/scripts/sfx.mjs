@@ -104,22 +104,25 @@ function room(dry, offset) {
 }
 
 const args = process.argv.slice(2);
-const flag = (name) => { const i = args.indexOf(name); if (i < 0) return undefined; const v = args.splice(i, 2)[1]; return v ?? die(`${name} needs a value`); };
+const flag = (name) => { const i = args.indexOf(name); if (i < 0) return undefined; const v = args.splice(i, 2)[1]; return v || die(`${name} needs a value`); };
 const music = flag('--music'), musicDb = Number(flag('--music-db') ?? -6);
 if (args.length !== 1 || args[0].startsWith('--')) die('usage: sfx.mjs sounds.json [--music music.wav] [--music-db -6]');
 if (music && !existsSync(music)) die(`no such file: ${music}`);
 if (!Number.isFinite(musicDb)) die('--music-db needs a number');
 let sounds;
 try { sounds = JSON.parse(readFileSync(args[0], 'utf8')); } catch (e) { die(`${args[0]}: ${e.message}`); }
-const { seconds, events = [] } = sounds;
+const { seconds, events = [] } = sounds ?? {};
 if (!(seconds > 0)) die('sounds.json needs "seconds", the length of the film');
 if (!events.length) die('sounds.json has no events');
 
 const size = Math.round(seconds * RATE), sides = [new Float32Array(size), new Float32Array(size)];
 events.forEach((event, k) => {
-  const { kind, at, db = -6, pan = 0, panTo = pan } = event, where = `event ${k + 1} (${kind})`;
+  const { kind, at, db = -6, pan = 0, panTo = pan } = event ?? {}, where = `event ${k + 1} (${kind})`;
   if (!Object.hasOwn(KINDS, kind)) die(`${where}: no such sound; there are ${Object.keys(KINDS).join(', ')}`);
   if (!(at >= 0 && at <= seconds)) die(`${where}: "at" must be a second inside the film, 0 to ${seconds}`);
+  // One value that is not a number would silence the whole track.
+  for (const name of ['db', 'pan', 'panTo', 'length', 'weight', 'note']) if (event[name] !== undefined && !Number.isFinite(event[name])) die(`${where}: "${name}" must be a number`);
+  if (event.length <= 0) die(`${where}: "length" must be more than 0`);
   const [x, lands] = KINDS[kind]({ ...event, random: dice(k * 104729 + 7932) });
   const loudest = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), gain = 10 ** (db / 20) / loudest, from = Math.round((at - lands) * RATE);
   for (let i = Math.max(0, -from); i < x.length && from + i < size; i++) {

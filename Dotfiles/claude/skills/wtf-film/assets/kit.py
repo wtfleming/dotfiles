@@ -34,6 +34,9 @@ _p.add_argument("--list", action="store_true")
 _p.add_argument("--rehearse", action="store_true")
 args = _p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
+if args.scale < 1:
+    _p.error("--scale is a percentage, 1 or more: %d" % args.scale)
+
 W, H = (int(v) for v in args.size.split("x"))
 UNIT = 9.0                 # words are laid out in a frame 9 units high, centred on 0, 0
 WIDE = UNIT * W / H        # and this many wide: 16 for 16:9
@@ -730,6 +733,8 @@ def _wanted(total):
     out = []
     for piece in args.frames.split(","):
         a, _, b = piece.partition("-")
+        if b and int(b) < int(a):
+            sys.exit("--frames runs backwards: %s" % piece)
         out += range(int(a), int(b or a) + 1)
     beyond = [f for f in out if f >= total]
     if beyond:

@@ -16,7 +16,7 @@ die() { echo "$*" >&2; exit 2; }
 out='' audio='' scale=100 size=1920x1080 jobs=3 check=0 rehearse=0
 while [ $# -gt 0 ]; do
     case $1 in
-        --audio|--scale|--size|--jobs) [ $# -ge 2 ] || die "$1 needs a value"; printf -v "${1#--}" '%s' "$2"; shift 2 ;;
+        --audio|--scale|--size|--jobs) [ -n "${2:-}" ] || die "$1 needs a value"; printf -v "${1#--}" '%s' "$2"; shift 2 ;;
         --check) check=1; shift ;;
         --rehearse) rehearse=1; shift ;;
         -*) die "unknown flag $1" ;;
@@ -25,17 +25,21 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$out" ] || die "usage: render.sh OUT.mp4 [--audio mix.wav] [--scale 50] [--size WxH] [--jobs 3] [--check | --rehearse]"
 [[ $out == *.mp4 ]] || die "the output must end in .mp4: $out"
+[ -d "$(dirname "$out")" ] || die "no such folder: $(dirname "$out")"
+[ "$check$rehearse" != 11 ] || die "--check or --rehearse, one at a time"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || die "--jobs needs a number: $jobs"
 [ -f film.py ] || die "no film.py here"
 [ -z "$audio" ] || [ -f "$audio" ] || die "no such audio: $audio"
 BLENDER=${BLENDER:-blender}
 for tool in "$BLENDER" ffmpeg ffprobe; do command -v "$tool" >/dev/null || die "missing: $tool"; done
+[ -z "$audio" ] || [ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$audio")" ] || die "no sound in $audio"
 
 blend=("$BLENDER" -b --factory-startup --python-exit-code 1 -P film.py -- --size "$size" --scale "$scale")
 film() { "${blend[@]}" "$@" </dev/null; }
 
 table=$(film --list 2>&1) || { echo "$table" >&2; die "film.py failed before the first frame"; }
 read -r total fps < <(awk '$1 == "TOTAL" { print $2, $4 }' <<<"$table") || die "film.py printed no shot table: does it end with kit.run(...)?"
+[ "$total" -gt 0 ] || die "film.py has no frames"
 grep -E '^(SHOT|TOTAL) ' <<<"$table"
 
 if [ "$rehearse" = 1 ]; then
@@ -56,8 +60,8 @@ if [ "$check" = 1 ]; then
     bad=0
     # The middle of each shot, once after the shot before it and once by itself.
     while read -r f; do
-        film --out "$frames/after" --frames "$((f > 20 ? f - 20 : 0)),$f" >"$frames/log" 2>&1 || { tail -20 "$frames/log" >&2; exit 1; }
-        film --out "$frames/alone" --frames "$f" >"$frames/log" 2>&1 || { tail -20 "$frames/log" >&2; exit 1; }
+        film --out "$frames/after" --frames "$((f > 20 ? f - 20 : 0)),$f" >"$frames/log" 2>&1 || { tail -20 "$frames/log" >&2; die "a render failed"; }
+        film --out "$frames/alone" --frames "$f" >"$frames/log" 2>&1 || { tail -20 "$frames/log" >&2; die "a render failed"; }
         png=$(printf '%05d.png' "$f")
         # PSNR and not a byte match: the GPU may round one pixel differently.
         psnr=$(ffmpeg -nostdin -hide_banner -i "$frames/after/$png" -i "$frames/alone/$png" -lavfi psnr -f null - 2>&1 | sed -n 's/.*average:\([0-9.inf]*\).*/\1/p') || true
@@ -89,9 +93,9 @@ got=$(find "$frames" -name '*.png' | wc -l | tr -d ' ')
 
 sound=()
 # apad and -shortest: a track shorter than the film must not cut the film.
-[ -z "$audio" ] || sound=(-i "$audio" -af apad -c:a aac -b:a 256k -shortest)
+[ -z "$audio" ] || sound=(-i "$audio" -map 0:v -map 1:a -af apad -c:a aac -b:a 256k -shortest)
 part=${out%.mp4}.partial.mp4
-ffmpeg -loglevel error -y -framerate "$fps" -i "$frames/%05d.png" ${sound[@]+"${sound[@]}"} \
+ffmpeg -loglevel error -y -framerate "$fps" -i "${frames//%/%%}/%05d.png" ${sound[@]+"${sound[@]}"} \
     -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv" -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "$part"
 if [ -e "$out" ]; then

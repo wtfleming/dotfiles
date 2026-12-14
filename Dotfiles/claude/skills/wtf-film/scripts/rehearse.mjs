@@ -12,7 +12,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { flag, loadChromium, rejectUnknown } from '../../wtf-demo-video/scripts/lib.mjs';
+import { flag, loadChromium, rejectUnknown, within } from '../../wtf-demo-video/scripts/lib.mjs';
 
 const args = process.argv.slice(2);
 rejectUnknown(args, ['size']);
@@ -47,7 +47,8 @@ try {
   const cut = new Map();
   for (let f = 0; f < frames; f++) {
     // Half a frame in, so rounding cannot land on the one before.
-    const said = await page.evaluate((t) => { seek(t); return ASKED; }, (f + 0.5) / fps).catch((e) => { throw new Error(`frame ${f}: ${e.message.split('\n')[0]}`); });
+    const said = await within(10_000, 'the drawing', page.evaluate((t) => { seek(t); return ASKED; }, (f + 0.5) / fps)).catch((e) => { throw new Error(`frame ${f}: ${e.message.split('\n')[0]}`); });
+    if (page.broke) throw new Error(`by frame ${f} the page threw: ${page.broke}`);   // in a promise or a timer
     for (const s of said.sounds) sounds.push({ at: Math.round((f / fps) * 1000) / 1000, ...s });
     watched += said.watched.length;
     const worst = {};   // a name may be watched twice on one frame
@@ -69,6 +70,7 @@ try {
     if (!(await shoot(page, f)).equals(await shoot(alone, f))) fail(`${shotOf[f].name}: frame ${f} depends on the frames painted before it`);
     await alone.close();
   }
+  if (page.broke) throw new Error(`the page threw at the end: ${page.broke}`);
   // Written even when empty, or the sounds of an older cut would be mixed into this one.
   writeFileSync('sounds.json', JSON.stringify({ seconds: frames / fps, events: sounds }, null, 1));
   console.log(`REHEARSED sounds.json: ${sounds.length} sounds`);

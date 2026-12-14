@@ -251,8 +251,8 @@ function sound(kind, point = null, event = {}) {
 }
 /* What must stay inside the frame: watch('face', oval(x, y, 0.5)). What is drawn over it is not checked. */
 function watch(name, points) {
-  if (!points.length) throw new Error(`watch('${name}') was given no points`);
   const p = points.map(toPixels);
+  if (!p.length || !p.flat().every(Number.isFinite)) throw new Error(`watch('${name}') was given no points, or one that is not a number`);
   asked.watched.push({ name, cut: p.filter(([x, y]) => x < 0 || y < 0 || x > W || y > H).length / p.length });
 }
 
@@ -266,6 +266,7 @@ const LOOKS = {
 function film(look, shots, { fps = 24, hold = 3 } = {}) {
   const named = typeof look === 'string' ? { name: look } : look;
   if (!Object.hasOwn(LOOKS, named.name)) throw new Error(`no look called ${named.name}; there are ${Object.keys(LOOKS).join(', ')}`);
+  for (const [name, n] of shots) if (!(Number.isInteger(n) && n > 0)) throw new Error(`shot ${name} lasts ${n} frames; it must be a whole number`);
   LOOK = { ...LOOKS[named.name], ...named };
   if (LOOK.name === 'paper') fibre = grain(512, 512, 5, 5200, 0.16);
   if (LOOK.name === 'newsprint') {

@@ -80,6 +80,8 @@ expect "a strip of an uneven number" 0 "13 pictures" "$DEMO/review.sh" strip "a 
 corner=$(ffmpeg -loglevel error -i "a film/review/strip-1-2.1.png" -vf "crop=400:200:2500:600,scale=1:1,format=gray" -f rawvideo - | od -An -tu1 | tr -d ' ')
 report "no picture from after the stretch" "$([ "$corner" -gt 100 ] && [ "$corner" -lt 150 ] && echo 1 || echo 0)" "the last cell is $corner, not the grey ground"
 expect "a strip past the end is refused" 2 "not inside the film" "$DEMO/review.sh" strip "a film/slow.mp4" 8-9
+expect "a strip between two frames is refused" 2 "no picture" "$DEMO/review.sh" strip "a film/slow.mp4" 2.99-3
+expect "a sheet nobody could read is refused" 2 "too many to read" "$DEMO/review.sh" sheet "a film/slow.mp4" 100000
 
 echo "sfx"
 cat > sounds.json <<'JSON'
@@ -112,6 +114,14 @@ echo '{ "seconds": 3, "events": [ { "kind": "boing", "at": 1 } ] }' > bad.json
 expect "an unknown sound is refused" 2 "no such sound" node "$FILM/scripts/sfx.mjs" bad.json
 echo '{ "seconds": 3, "events": [ { "kind": "click", "at": 9 } ] }' > bad.json
 expect "a sound after the end is refused" 2 "inside the film" node "$FILM/scripts/sfx.mjs" bad.json
+# One value that is not a number used to silence the whole track.
+for bad in '"db": "loud"' '"pan": null' '"length": 0'; do
+  echo "{ \"seconds\": 3, \"events\": [ { \"kind\": \"drone\", \"at\": 1, $bad } ] }" > bad.json
+  expect "a sound with $bad is refused" 2 "event 1 (drone)" node "$FILM/scripts/sfx.mjs" bad.json
+done
+echo null > bad.json
+expect "a list that is null is refused" 2 "needs \"seconds\"" node "$FILM/scripts/sfx.mjs" bad.json
+expect "music with no name is refused" 2 "--music needs a value" node "$FILM/scripts/sfx.mjs" sounds.json --music ""
 
 echo "score"
 mkdir score && cp "$FILM"/assets/{music,score}.py score/
@@ -145,6 +155,13 @@ printf 'from music import *\nnote("kazoo", 1.0, 0.5, "D4")\nsave()\n' > score/ba
 expect "an unknown voice is refused" 1 "no voice called" python3 score/bad.py score
 printf 'from music import *\nnote("oboe", 1.0, 0.5, "D4")\nsave()\n' > score/bad.py
 expect "a voice Sonatina lacks is refused" 1 "Sonatina has no oboe" python3 score/bad.py score --sonatina
+printf 'from music import *\nnote("bells", 1.0, 0.5, "C10")\nsave()\n' > score/bad.py
+expect "a note off the keyboard is refused" 1 "C10 is off the keyboard" python3 score/bad.py score
+for pitches in '["D4", "E4"]' '("D4", "E4")'; do
+  printf 'from music import *\nrun("strings", 0, 1, %s, 70, 100, step=0.25)\nsave()\n' "$pitches" > score/steps.py
+  python3 score/steps.py score >/dev/null && cksum < score/orchestra.mid
+done > steps
+report "run() steps through a tuple as through a list" "$([ "$(sort -u steps | wc -l)" -eq 1 ] && echo 1 || echo 0)" "$(cat steps)"
 if [ "$(uname)" = Darwin ]; then
   # The stand-in synth writes a tone, or with FAKE=silent nothing to hear. The bank is already in the cache.
   mkdir -p bin cache/wtf-film && touch cache/wtf-film/MuseScore_General.sf2
@@ -153,11 +170,13 @@ if [ "$(uname)" = Darwin ]; then
 ffmpeg -nostdin -loglevel error -y -f lavfi -i "sine=440:d=$5:r=48000,volume=$([ "${FAKE:-}" = silent ] && echo 0 || echo 1)" -ac 2 "$4"
 SH
   chmod +x bin/swift
-  score() { (cd score && PATH="$WORK/bin:$PATH" XDG_CACHE_HOME="$WORK/cache" "$FILM/scripts/score.sh" 6); }
+  score() { (cd score && PATH="$WORK/bin:$PATH" XDG_CACHE_HOME="$WORK/cache" "$FILM/scripts/score.sh" "${length:-6}" "$@"); }
   expect "score.sh mixes the groups" 0 "music.wav: 6s" score
   loud=$(ffmpeg -hide_banner -nostats -i score/music.wav -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1)
   report "the music is near -14 LUFS" "$(awk -v l="${loud:-0}" 'BEGIN { print (l > -16 && l < -12) }')" "$loud"
   FAKE=silent expect "a silent group is refused" 2 "came out silent" score
+  expect "two lengths are refused" 2 "one length" score 8
+  length=0.3 expect "a cue too short to measure is refused" 2 "too short" score
 else
   echo "  NOT RUN: score.sh needs macOS"
 fi
@@ -173,9 +192,11 @@ while [ $# -gt 0 ]; do case $1 in
       crash) echo "Traceback: frame 4" >&2; exit 1 ;;
       hidden) echo "FAIL wide: face is hidden"; echo "REHEARSED faults: 1"; exit 1 ;;
       *) echo "REHEARSED no faults"; exit ;; esac ;;
-  --list) printf 'SHOT wide shot 0-5 0.00s 0.60s\nTOTAL 6 frames 10 fps 0.600s\n'; exit ;;
+  --list) [ "${FAKE:-}" != none ] || { echo 'TOTAL 0 frames 10 fps 0.000s'; exit; }
+    printf 'SHOT wide shot 0-5 0.00s 0.60s\nTOTAL 6 frames 10 fps 0.600s\n'; exit ;;
   --out) out=$2; shift ;; --frames) frames=$2; shift ;; --part) part=$2; shift ;;
 esac; shift; done
+[ "${FAKE:-}" != broken ] || { echo "Traceback: at once" >&2; exit 1; }
 mkdir -p "$out"
 k=0 before=0
 for f in ${frames//,/ }; do k=$((k + 1)); done
@@ -204,6 +225,18 @@ ffmpeg -loglevel error -y -i music.wav -t 0.2 brief.wav
 expect "a film with a brief track" 0 "6 frames" "$R" out.mp4 --audio brief.wav
 length=$(ffprobe -v error -select_streams v -show_entries stream=duration -of csv=p=0 out.mp4)
 report "shorter music does not cut the film" "$(awk -v x="$length" 'BEGIN { print (x > 0.55 && x < 0.65) }')" "$length"
+# A video as the sound must not lend the film its pictures.
+ffmpeg -loglevel error -y -f lavfi -i color=white:s=640x360:r=30:d=2 -i music.wav -shortest -pix_fmt yuv420p other.mp4
+expect "a video can be the sound" 0 "6 frames" "$R" out.mp4 --audio other.mp4
+first=$(ffmpeg -loglevel error -i out.mp4 -frames:v 1 -vf scale=1:1,format=gray -f rawvideo - | od -An -tu1 | tr -d ' ')
+report "and the pictures are still the film's" "$([ "$first" -lt 40 ] && echo 1 || echo 0)" "the first frame is $first, not black"
+expect "a file with no sound is refused" 2 "no sound in" "$R" out.mp4 --audio film.py
+expect "audio with no name is refused" 2 "--audio needs a value" "$R" out.mp4 --audio ""
+expect "a missing folder is refused" 2 "no such folder" "$R" nowhere/out.mp4
+expect "a percent sign in the name" 0 "6 frames" "$R" "100%.mp4"
+FAKE=none expect "a film of no frames has nothing to check" 2 "no frames" "$R" out.mp4 --check
+FAKE=broken expect "a crash is not a frame that depends on another" 2 "Traceback" "$R" out.mp4 --check
+expect "two modes at once are refused" 2 "one at a time" "$R" out.mp4 --check --rehearse
 FAKE=slow "$R" stopped.mp4 >/dev/null 2>&1 & stopped=$!
 for _ in {1..100}; do [ -z "$(find frames/stopped -name log2 2>/dev/null)" ] || break; sleep 0.1; done
 workers=$(pgrep -P "$stopped" | tr '\n' ' ')
@@ -258,6 +291,14 @@ page clear "film({ name: 'scratch', ground: 'transparent' }, [['one', 24, (i) =>
 expect "nothing is left over on a clear ground" 2 "framing was not checked" node "$N" clear.html --size 480x270
 page empty "film('paper', [['one', 24, () => watch('face', [])]]);"
 expect "watching no points is refused" 1 "was given no points" node "$N" empty.html --size 480x270
+page nan "film('paper', [['one', 24, () => watch('face', oval(undefined, 0, 1))]]);"
+expect "watching a point that is not a number is refused" 1 "not a number" node "$N" nan.html --size 480x270
+page late "film('paper', [['one', 24, (i) => { watch('face', oval(0, 0, 1)); if (i === 23) Promise.reject(new Error('too late')); }]]);"
+expect "a shot that fails in a promise on its last frame fails" 1 "too late" node "$N" late.html --size 480x270
+page part "film('paper', [['one', 16.8, () => {}]]);"
+expect "a shot of part of a frame is refused" 1 "must be a whole number" node "$N" part.html --size 480x270
+page stuck "film('paper', [['one', 24, (i) => { while (i === 3) {} }]]);"
+expect "a shot that never ends is stopped" 1 "frame 3: the drawing did not settle" node "$N" stuck.html --size 480x270
 page throws "film('paper', [['one', 24, (i) => { if (i === 9) missing(); }]]);"
 expect "a shot that throws fails and names the frame" 1 "frame 9" node "$N" throws.html --size 480x270
 page odd "film('crayon', []);"
@@ -272,6 +313,8 @@ if command -v blender >/dev/null; then
   for shape in 1920x1080 1080x1920; do
     expect "the starter renders in Blender at $shape" 0 "144 frames" "$R" starter.mp4 --scale 12 --size "$shape"
   done
+  expect "a scale of nothing is refused" 2 "before the first frame" "$R" starter.mp4 --scale 0
+  expect "frames that run backwards are refused" 1 "runs backwards" blender -b --factory-startup --python-exit-code 1 -P film.py -- --frames 88-60
   expect "the starter rehearses without a fault" 0 "everything watched stays in sight" "$R" starter.mp4 --rehearse
   expect "its sounds come from its shots" 0 "7 sounds" node "$FILM/scripts/sfx.mjs" sounds.json
   # spoil LABEL TEXT SED: the starter with one thing wrong must fail its rehearsal and say TEXT.
