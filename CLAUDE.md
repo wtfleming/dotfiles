@@ -59,6 +59,12 @@ home directory. Key consequences to keep in mind:
   tokens. It is not deployed and CI does not run it against a model; CI shellchecks its
   scripts, and a smoke test drives the runner with a stand-in. Its
   fixtures are deliberately vulnerable code, so a finding there is the fixture working.
+- **When the default model changes, compare `wtf-ship-it` with a plain prompt again**, on
+  issues whose real fix is already merged, and update its description if the answer moves.
+  Ask before the paid runs. Read the patches as well as the test results: in December 2026,
+  on three issues with Opus 5.5, both passed and failed the same hidden tests. `wtf-ship-it`
+  cost about 4.5 times as much, and fixed bugs in two of the three that the plain prompt
+  left in. That setup is not in this repo, because it uses a private repo's code.
 - `old-scripts/` is archived and deliberately **not** deployed.
 
 ## Workflow
