@@ -69,6 +69,14 @@ Done when the landing order matches the question and the problem list.
 - Capture: each mode or tab, a selected tile, the date menu open, the custom calendar mid-pick (start set,
   hovering) and complete, the filter menu, the phone menu open, an empty account, dark theme, a tooltip open, an
   action taken (the flag after "remind").
+- For a page that opens without signing in, `wtf-ui-design`'s checker takes the plain screenshots and measures sideways
+  scroll, spilled text, contrast, tap targets and keyboard focus. It checks focus at the first width only, so run it
+  again with `--widths 375`. Its screenshots are not at 2x, so take crops yourself. Run it from a directory that has
+  Playwright. It cannot sign in, open a menu or judge a number, so the rest of this file still applies.
+
+  ```sh
+  node ~/.claude/skills/wtf-ui-design/scripts/check.mjs <url> --widths 3440,1440,375 --out shots   # --dark for the dark theme
+  ```
 - Crop to the component (`locator.screenshot()` or `clip`) to judge details; full page to judge balance.
 - Verify layout by measurement when unsure: `getComputedStyle(el).gridTemplateColumns`, and on phones
   `document.documentElement.scrollWidth === innerWidth`.

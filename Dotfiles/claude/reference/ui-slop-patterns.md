@@ -2,8 +2,8 @@
 
 What machine-built interfaces do that a careful designer's do not. The `ui` lens
 reads this to review a change, `wtf-ship-it` reads it before building
-anything a user sees, and `wtf-demo-video` reads **The generated look** for
-the look to avoid. The catalogue describes the patterns; what to do about
+anything a user sees, and `wtf-ui-design` and `wtf-demo-video` read **The
+generated look** for the look to avoid. The catalogue describes the patterns; what to do about
 them belongs to whoever is reading.
 
 The test for every element: **does it tell the user what state they are in,
@@ -44,6 +44,9 @@ These mislead or cost the user something, so each can be a defect.
 - **An instruction as a disabled button's label.** `[Choose files to upload]`.
   The action loses its name while disabled, and the label changes under the
   user when it enables. Keep the action's name; say what is missing nearby.
+- **Invented proof.** Customer logos, quotes, star ratings, user counts or
+  uptime figures that nobody supplied. They are claims, and readers act on them.
+  The evidence is that the brief and the repo hold no source for them.
 - **Sales copy in a product screen.** Elevate, supercharge, unleash, empower,
   seamless; a line claiming the product is "more than" what it plainly is;
   several slogans on a sign-in page. A screen names what is there:
@@ -64,9 +67,17 @@ the project asks for it; unasked, it is taste, never a defect.
 - **The default palette.** An indigo or violet accent (`#6366f1`, `#8b5cf6`,
   Tailwind `indigo-500`/`violet-500`), diagonal gradients, blurred colour blobs
   behind content, glow, glass (`backdrop-blur`) panels.
+- **The usual emphasis.** Gradient-filled headings, a coloured bar down one side
+  of a rounded card, a row of big numbers with small labels under the hero.
+- **The stacked-band skeleton.** A huge heavy headline top left with a paragraph and
+  a button under it, then full-width bands of flat colour, each with its heading on
+  the left and text on the right, flat vector drawings, and a last band repeating the
+  first action. A new font and palette do not hide it.
 - **The over-correction.** Avoiding the above by reaching for the next default:
   cream paper background, a high-contrast editorial serif with a monospace
   partner, terracotta, clay or sage accents.
+- **The soft default.** A pastel ground, dark text tinted to match and one muted accent,
+  reached for whatever the subject. Pastels are fine where they suit it.
 - **Entrance motion on everything.** Every section fading and sliding up, a
   hover lift on every card. Motion nobody triggered draws the eye; one deliberate
   moment, or none, is the norm.

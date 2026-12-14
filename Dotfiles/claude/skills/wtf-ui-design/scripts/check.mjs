@@ -1,0 +1,420 @@
+#!/usr/bin/env node
+/* check.mjs: measure a rendered page and photograph it.
+ *
+ *   node check.mjs <url | file.html> [--out shots] [--widths 1440,768,390] [--dark]
+ *        [--browser chromium | webkit | firefox] [--search]
+ *
+ * At every width it scrolls the page, saves one screenshot per screenful and one of the whole
+ * page, and reports:
+ *
+ *   overflow  the page scrolls sideways; without --widths, also looked for every 40px from 320 to 1920
+ *   text      text spilling out of its box or over other text (~/.claude/scripts/text-fit.js)
+ *   contrast  text below WCAG AA: 4.5:1, or 3:1 when large
+ *   image     an image that did not load
+ *   error     an uncaught exception in the page
+ *   tap       phone widths only: a target under 24x24 with no clear space round it (WCAG 2.5.8)
+ *   focus     first width only, walking with Tab: a stop where focus changes nothing on screen, and
+ *             things that show a pointer cursor and cannot be reached
+ *   search    with --search, for a page strangers should find: what keeps it out of search results or
+ *             makes it hard to understand there
+ *
+ * What it could not measure is listed as "not checked", and is not a pass: text over a picture or
+ * gradient, or inside an svg or a shadow root, for example. It does not see hover, open menus, other states, placeholders or canvas text.
+ *
+ * Requires playwright in the working directory: npm i -D playwright && npx playwright install chromium
+ * Exits 0 when nothing was found, 1 with findings, 2 when it could not be checked to the end, 64 when
+ * called wrongly.
+ */
+import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const PHONE = 600;      // widths up to this are emulated as a touch phone
+const TAB = process.platform === 'darwin' && process.argv.includes('webkit') ? 'Alt+Tab' : 'Tab';   // Safari's Tab skips links and buttons
+const MAX_STOPS = 80;   // Tab stops before the focus walk gives up
+const MAX_PARTS = 12;   // Tab presses inside one control, such as a date's day, month and year, before it counts as a trap
+
+const usage = (why) => {
+  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark] [--browser chromium|webkit|firefox] [--search]`);
+  process.exit(64);
+};
+const opts = { out: 'shots', widths: '', dark: false, search: false, browser: 'chromium' };
+let target;
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === '--dark' || a === '--search') opts[a.slice(2)] = true;
+  else if (a === '--out' || a === '--widths' || a === '--browser') {
+    const value = process.argv[++i];
+    if (!value || value.startsWith('--')) usage(`${a} needs a value`);
+    opts[a.slice(2)] = value;
+  }
+  else if (a.startsWith('--') || target) usage(`unexpected argument ${a}`);
+  else target = a;
+}
+if (!target) usage('no page given');
+const widths = (opts.widths || '1440,768,390').split(',').map(Number);
+if (!widths.every((w) => Number.isInteger(w) && w >= 200)) usage(`bad --widths ${opts.widths}`);
+if (!['chromium', 'webkit', 'firefox'].includes(opts.browser)) usage(`no such browser: ${opts.browser}`);
+const isUrl = /^(https?|file):/.test(target);
+if (!isUrl && !statSync(target, { throwIfNoEntry: false })?.isFile()) usage(`not a file: ${target}`);
+const url = isUrl ? target : pathToFileURL(resolve(target)).href;
+
+let reported = false;
+const cannot = (why) => { console.error(`${why}\n${reported ? 'only what is listed above was checked' : 'nothing was checked'}`); process.exit(2); };
+let engine;
+try {
+  // From the working directory: this script's own directory has no node_modules.
+  engine = createRequire(pathToFileURL(process.cwd() + '/'))('playwright')[opts.browser];
+} catch (e) {
+  cannot(`playwright did not load here (${e.message.split('\n')[0]})\nrun: npm i -D playwright && npx playwright install ${opts.browser}`);
+}
+const textFit = fileURLToPath(new URL('../../../scripts/text-fit.js', import.meta.url));
+
+/* Runs in the page. How far it scrolls sideways, which is not at all where the window itself clips that way: the root's
+ * overflow decides, or the body's where the root has none. */
+function sideways() {
+  const root = document.documentElement;
+  const [own, body] = [root, document.body].map((el) => getComputedStyle(el).overflowX);
+  return /^(hidden|clip)$/.test(own === 'visible' ? body : own) ? 0 : root.scrollWidth - root.clientWidth;
+}
+
+/* Runs in the page at each screenful. Remembers which text showed, as some hides again when scrolled past. */
+function noteText() {
+  window.checkSeen ??= new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.textContent.trim() && n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) window.checkSeen.add(n.parentElement);
+  }
+}
+
+/* Runs in the page. */
+function measure({ phone, extra, first: firstWidth }) {
+  const found = [], skipped = {};
+  const skip = (why, what) => { (skipped[why] ??= []).push(what); };
+  const words = (el) => (el.innerText ?? el.textContent).trim();   // an svg's elements have no innerText
+  const isButton = (el) => el.matches('input[type=submit],input[type=reset],input[type=button]');
+  const name = (el) => {
+    const id = el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : '';
+    const text = (words(el) || (isButton(el) && el.value) || el.getAttribute('aria-label') || el.labels?.[0]?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return `${el.tagName.toLowerCase()}${id}${text ? ` "${text}"` : ''}`;
+  };
+  const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const root = document.documentElement;
+
+  if (extra > 1) {
+    const clipped = (el) => {
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true;
+      return false;
+    };
+    const edge = (el) => el.getBoundingClientRect().right + scrollX;
+    const wide = [...document.body.querySelectorAll('*')].filter((el) => shown(el) && edge(el) > root.clientWidth + 1 && !clipped(el));
+    const worst = wide.sort((a, b) => edge(b) - edge(a))[0];
+    found.push(['overflow', `the page scrolls ${extra}px sideways${worst ? `; furthest out is ${name(worst)}` : ''}`]);
+  }
+
+  for (const img of document.images) {
+    const src = img.getAttribute('src') || '(no src)';
+    if (!shown(img) || (img.complete && img.naturalWidth)) continue;   // a picture half sent already has a width
+    if (img.complete) found.push(['image', `did not load: ${src}`]);
+    else skip('an image that was still loading', src);
+  }
+
+  // A canvas pixel turns any colour the browser can print, oklch() included, into 0-255 RGB and 0-1 alpha.
+  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const cache = {};
+  const rgba = (c) => cache[c] ??= (() => {
+    ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  })();
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]));
+  const light = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  // elementsFromPoint() leaves out anything with pointer-events: none, such as an overlay.
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = '*{pointer-events:auto!important;scroll-behavior:auto!important}';
+  const sheet = document.body.appendChild(document.createElement('i'));
+  sheet.style.background = 'Canvas';
+  const canvas = over(rgba(getComputedStyle(document.body).backgroundColor), rgba(getComputedStyle(sheet).backgroundColor));
+  sheet.remove();
+
+  const painted = (cs) => cs.backgroundImage !== 'none';
+  const pseudo = (el) => ['::before', '::after'].some((p) => {
+    const cs = getComputedStyle(el, p);
+    return cs.content !== 'none' && cs.position === 'absolute' && (painted(cs) || rgba(cs.backgroundColor)[3] > 0) && parseFloat(cs.width) > 40 && parseFloat(cs.height) > 10;
+  });
+  // What is painted behind a point of el, from the bottom up, or null where a picture, gradient or pseudo-element is in the way.
+  const behind = (el, x, y, faded) => {
+    const stack = document.elementsFromPoint(x, y), at = stack.indexOf(el);
+    if (at < 0) return null;
+    const layers = [];
+    for (const e of stack.slice(at)) {
+      const cs = getComputedStyle(e), bg = rgba(cs.backgroundColor);
+      if (/^(img|video|canvas|svg|picture|iframe|path|rect|image)$/i.test(e.tagName) || painted(cs) || (e !== el && pseudo(e))) return null;
+      if (bg[3] > 0) layers.push({ el: e, color: bg });
+      if (bg[3] === 1 && !faded.some((a) => a.contains(e))) break;
+    }
+    return layers.reverse();
+  };
+  // opacity fades an element's background and text together, so each faded ancestor is painted whole and then mixed in.
+  const flatten = (layers, [group, ...inner], under = canvas) => {
+    const paint = (list) => list.reduce((c, layer) => over(layer.color, c), under);
+    if (!group) return paint(layers);
+    const below = paint(layers.filter((layer) => !group.contains(layer.el)));
+    const whole = flatten(layers.filter((layer) => group.contains(layer.el)), inner, below);
+    return over([...whole, Number(getComputedStyle(group).opacity)], below);
+  };
+
+  const pairs = {};
+  const judge = (el, first) => {
+    const box = el.getBoundingClientRect();
+    if (!first() || box.width < 2 || box.height < 2) return;
+    // Centring a box wider than the window can leave its text outside.
+    let r;
+    for (const inline of ['center', 'start', 'end']) {
+      el.scrollIntoView({ block: 'center', inline });
+      r = first();
+      const mid = r.left + r.width / 2;
+      if (mid > 0 && mid < root.clientWidth) break;
+    }
+    const cs = getComputedStyle(el);
+    const faded = [];   // outermost first
+    for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) faded.unshift(a);
+    const layers = behind(el, r.left + r.width / 2, r.top + r.height / 2, faded);
+    const ink = rgba(cs.webkitTextFillColor || cs.color);
+    if (!layers || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); return; }
+    const bg = flatten(layers, faded), fg = flatten([...layers, { el, color: ink }], faded), [hi, lo] = [light(fg), light(bg)].sort((a, b) => b - a);
+    const ratio = (hi + 0.05) / (lo + 0.05), size = parseFloat(cs.fontSize);
+    const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
+    if (ratio >= need) return;
+    const pair = pairs[`${hex(fg)} on ${hex(bg)}`] ??= { ratio, need, n: 0, sample: name(el) };
+    pair.n++;
+    pair.need = Math.max(pair.need, need);
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,:disabled,[aria-disabled=true]') || window.textFit.forReaders(el)) continue;
+    seen.add(el);
+    if (!shown(el)) { if (window.checkSeen.has(el)) skip('contrast of text that had hidden again', name(el)); continue; }
+    if (el.closest('svg')) { skip('contrast of text in an svg', name(el)); continue; }
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    judge(el, () => [...range.getClientRects()].find((r) => r.width > 2 && r.height > 2));
+  }
+  // What a field holds is not a text node.
+  for (const el of document.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea,select')) {
+    if ((isButton(el) || el.value) && !el.matches(':disabled,[aria-disabled=true]') && shown(el)) judge(el, () => el.getBoundingClientRect());
+  }
+  for (const [k, p] of Object.entries(pairs)) found.push(['contrast', `${k} is ${p.ratio.toFixed(2)}:1, needs ${p.need}:1, in ${p.n} place${p.n > 1 ? 's' : ''}, such as ${p.sample}`]);
+
+  const TARGETS = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem]';
+  scrollTo(0, 0);
+  if (phone) {
+    const targets = [...document.querySelectorAll(TARGETS)].filter((el) => !el.matches(':disabled')).map((el) => {
+      // A label is part of its control's target, and all of it when the control itself is hidden.
+      const boxes = [el, ...(el.labels ?? [])].filter(shown).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2);
+      if (!boxes.length) return null;
+      const l = Math.min(...boxes.map((r) => r.left)), t = Math.min(...boxes.map((r) => r.top));
+      const r = Math.max(...boxes.map((b) => b.right)), b = Math.max(...boxes.map((x) => x.bottom));
+      return { el, l, t, r, b, x: (l + r) / 2, y: (t + b) / 2, small: r - l < 23.5 || b - t < 23.5 };
+    }).filter(Boolean);
+    const inSentence = (el) => getComputedStyle(el).display === 'inline' && words(el.parentElement).length > words(el).length + 3
+      && [...el.parentElement.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim().length > 2);
+    for (const a of targets.filter((t) => t.small && !inSentence(t.el))) {
+      const crowd = targets.find((b) => b !== a && !a.el.contains(b.el) && !b.el.contains(a.el) && (b.small
+        ? Math.hypot(a.x - b.x, a.y - b.y) < 24
+        : Math.hypot(a.x - Math.max(b.l, Math.min(a.x, b.r)), a.y - Math.max(b.t, Math.min(a.y, b.b))) < 12));
+      if (crowd) found.push(['tap', `${name(a.el)} is ${Math.round(a.r - a.l)}x${Math.round(a.b - a.t)} and too close to ${name(crowd.el)}`]);
+    }
+  }
+  if (firstWidth) {
+    // A role alone takes no focus. Tabs, radios and menu items are let off: arrow keys move between them.
+    const reach = 'a[href],button,input,select,textarea,summary,label,[tabindex]:not([tabindex="-1"]),[contenteditable],[role=tab],[role=radio],[role=menuitem]';
+    for (const el of document.body.querySelectorAll('*')) {
+      if (getComputedStyle(el).cursor !== 'pointer' || getComputedStyle(el.parentElement).cursor === 'pointer' || !shown(el)) continue;
+      if (!el.closest(reach) && !el.querySelector(reach)) found.push(['focus', `${name(el)} looks clickable and the keyboard cannot reach it`]);
+    }
+  }
+  style.remove();
+  for (const el of document.querySelectorAll('iframe')) skip('the contents of an iframe', name(el));
+  for (const el of document.querySelectorAll('*')) if (el.shadowRoot) skip('the contents of a shadow root', name(el));
+  return { found, skipped };
+}
+
+/* Whether one robots value, from a tag or a header, keeps a page out of the main search engines. A crawler's name with a
+ * colon makes what follows, up to the next name, for that crawler alone. max-image-preview:none is not a none. */
+function keepsOut(value) {
+  let crawler = 'googlebot';
+  return value.split(',').some((part) => {
+    const [, named, rest] = /^\s*(?!max-|unavailable)([a-z][\w-]*)\s*:(.*)$/is.exec(part) ?? [null, crawler, part];
+    crawler = named;
+    return /^(googlebot|bingbot)$/i.test(crawler) && /^(noindex|none)$/i.test(rest.trim());
+  });
+}
+
+/* Runs in the page. Only what Google's own documentation says matters. */
+function searchBasics() {
+  const found = [], metas = (n) => [...document.querySelectorAll(`meta[name="${n}" i]`)].map((m) => m.content.trim()).filter(Boolean);
+  const some = (what, list) => list.length && found.push(`${what}: ${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`);
+  if (!document.title.trim()) found.push('no title');
+  if (!metas('description').length) found.push('no description');
+  if (![...document.querySelectorAll('h1')].some((h) => h.textContent.trim())) found.push('no main heading (h1)');
+  const links = [...document.links].map((a) => ({ a, text: (a.getAttribute('aria-label') || a.textContent || '').trim() || [...a.querySelectorAll('img')].map((i) => i.alt).join(' ').trim() }));
+  some('links with no words', links.filter((l) => !l.text).map((l) => l.a.getAttribute('href')));
+  some('links that do not say where they go', links.filter((l) => /^((click )?here|(read|learn|see|find out) more|more|explore|link)\W*$/i.test(l.text)).map((l) => `"${l.text}"`));
+  some('links a search engine cannot follow', links.filter((l) => /^javascript:/i.test(l.a.getAttribute('href'))).map((l) => `"${l.text}"`));
+  some('pictures with no alt attribute', [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => (i.getAttribute('src') || '').slice(0, 60)));
+  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) try { JSON.parse(s.textContent); } catch { found.push('structured data that is not valid JSON'); }
+  return { found, robots: ['robots', 'googlebot', 'bingbot'].flatMap(metas) };
+}
+
+/* Tab through the page. At each stop, the same patch of screen with and without focus must differ. */
+async function walkFocus(page, width, height) {
+  const found = [], skipped = {};
+  await page.addStyleTag({ content: '*{scroll-behavior:auto!important}' });
+  // Start from the top: Tab goes on from wherever the browser last left its focus point.
+  await page.evaluate(() => {
+    const start = document.createElement('i');
+    start.tabIndex = -1;
+    document.body.prepend(start);
+    start.focus();
+    start.remove();
+  });
+  let stops = 0, parts = 0, ended = false;
+  while (stops < MAX_STOPS) {
+    await page.keyboard.press(TAB);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const at = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return null;
+      const again = !!el.dataset.walked, same = el === window.checkStop;
+      // Its labels count: a card that is one big label often shows the focus on its own edge.
+      const boxes = [el, ...(el.labels ?? [])].map((e) => e.getBoundingClientRect());
+      const x = Math.min(...boxes.map((r) => r.left)), y = Math.min(...boxes.map((r) => r.top));
+      const w = Math.max(...boxes.map((r) => r.right)) - x, h = Math.max(...boxes.map((r) => r.bottom)) - y;
+      el.dataset.walked = '1';
+      const text = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('name') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      return { again, same, x, y, w, h, frame: el.tagName === 'IFRAME', name: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${text ? ` "${text}"` : ''}` };
+    });
+    if (!at) { ended = true; break; }
+    if (at.same && ++parts < MAX_PARTS) continue;
+    if (at.again) { skipped[`focus past ${at.name}, where Tab goes round in a loop`] = []; ended = true; break; }
+    stops++;
+    parts = 0;
+    if (at.frame) break;
+    // Padded, so a ring drawn outside the element and a styled parent are in the patch.
+    const x = Math.max(0, at.x - 12), y = Math.max(0, at.y - 12);
+    const clip = { x, y, width: Math.min(width, at.x + at.w + 12) - x, height: Math.min(height, at.y + at.h + 12) - y };
+    if (clip.width < 1 || clip.height < 1) { found.push(['focus', `${at.name} takes focus while off the screen`]); continue; }
+    const shot = () => page.screenshot({ clip, animations: 'disabled' });
+    const on = await shot();
+    await page.evaluate(() => (window.checkStop = document.activeElement).blur());
+    if (on.equals(await shot())) found.push(['focus', `${at.name} looks the same with and without focus`]);
+    await page.evaluate(() => window.checkStop.focus({ preventScroll: true }));   // WebKit would start again from the top
+  }
+  if (!ended) skipped[stops < MAX_STOPS ? 'focus past an iframe' : `focus past the first ${MAX_STOPS} stops`] = [];
+  return { found, skipped, stops };
+}
+
+const answered = (response) => {
+  if (response?.status() >= 400) throw new Error(`${url} answered ${response.status()}`);
+  return response;
+};
+const open = async (page) => answered(await page.goto(url, { waitUntil: 'load', timeout: 30000 }));
+
+try { mkdirSync(opts.out, { recursive: true }); } catch (e) { usage(`cannot use --out ${opts.out}: ${e.message}`); }
+// macOS 27 stops Playwright's Firefox reading ~/Library/Application Support, and Firefox then will not start.
+const home = opts.browser === 'firefox' && process.platform === 'darwin' ? mkdtempSync(join(tmpdir(), 'check-firefox-')) : '';
+process.on('exit', () => {
+  try { if (home) rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* Firefox is still writing to it: the system clears its temp folder */ }
+});
+let browser;
+try { browser = await engine.launch(home ? { env: { ...process.env, CFFIXED_USER_HOME: home } } : {}); } catch (e) { cannot(`${opts.browser} did not start: ${e.message.split('\n')[0]}\nrun: npx playwright install ${opts.browser}`); }
+let count = 0;
+try {
+  for (const [i, width] of widths.entries()) {
+    const phone = width <= PHONE, height = phone ? 844 : width <= 1024 ? 1024 : 900;
+    const context = await browser.newContext({ viewport: { width, height }, ...(opts.browser !== 'firefox' && { isMobile: phone }), hasTouch: phone, colorScheme: opts.dark ? 'dark' : 'light', bypassCSP: true });
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', (e) => errors.push(['error', e.message.split('\n')[0]]));
+    await open(page);
+    await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 30000 })
+      .catch(() => { throw new Error('a font was still loading after 30 seconds'); });
+
+    const tag = `${opts.browser === 'chromium' ? '' : `${opts.browser}-`}${width}${opts.dark ? '-dark' : ''}`;
+    const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+    let shots = 0;
+    for (let y = 0; y < await tall() && shots < 30; y += height) {
+      await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
+      await page.waitForTimeout(400);   // lazy images and scroll-triggered reveals
+      await page.evaluate(noteText);
+      await page.screenshot({ path: join(opts.out, `${tag}-${String(++shots).padStart(2, '0')}.png`), animations: 'disabled' });
+    }
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(opts.out, `${tag}-full.png`), fullPage: true, animations: 'disabled' });
+
+    const layout = await page.evaluate(() => document.documentElement.clientWidth);
+    const found = phone && layout > width + 1 && !await page.$('meta[name=viewport]') ? [['overflow', 'no viewport meta tag, so a phone draws the desktop page, shrunk']] : [];
+    await page.addScriptTag({ path: textFit });
+    found.push(...(await page.evaluate(() => window.textFit())).map((f) => ['text', f.message]));
+    const m = await page.evaluate(measure, { phone, extra: await page.evaluate(sideways), first: i === 0 });
+    found.push(...m.found);
+    const focus = i === 0 ? await walkFocus(page, width, height) : { found: [], skipped: {} };
+    found.push(...focus.found, ...errors);
+
+    count += found.length;
+    reported = true;
+    console.log(`\n${tag}px: ${found.length ? `${found.length} found` : 'nothing found'}${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
+    for (const [kind, message] of found) console.log(`  ${kind.padEnd(9)} ${message}`);
+    for (const [why, what] of Object.entries({ ...m.skipped, ...focus.skipped })) {
+      const more = what.length - 5;
+      console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
+    }
+    await context.close();
+  }
+  if (opts.search) {
+    const words = async (javaScriptEnabled) => {
+      const page = await browser.newPage({ javaScriptEnabled, bypassCSP: true });
+      const response = await open(page);
+      const n = (await page.locator('body').innerText()).split(/\s+/).filter(Boolean).length;
+      const headers = (await response?.headersArray() ?? []).filter((h) => h.name.toLowerCase() === 'x-robots-tag').map((h) => h.value);
+      return { n, headers, ...await page.evaluate(searchBasics) };
+    };
+    const { n, found, robots, headers } = await words(true), plain = await words(false);
+    // Both, as a crawler can stop at a tag that a script would have removed.
+    if ([...plain.robots, ...robots].some(keepsOut)) found.unshift('a robots tag keeps this page out of search results');
+    if (headers.some(keepsOut)) found.push('an X-Robots-Tag header keeps this page out of search results');
+    if (plain.n < n / 2) found.push(`only ${plain.n} of the page's ${n} words are there without JavaScript, which some search engines do not run`);
+    count += found.length;
+    console.log(`\nsearch: ${found.length ? `${found.length} found` : 'nothing found'}`);
+    for (const message of found) console.log(`  search    ${message}`);
+  }
+  if (!opts.widths) {
+    const page = await browser.newPage({ bypassCSP: true }), wide = [];
+    await open(page);
+    for (let width = 320; width <= 1920; width += 40) {
+      await page.setViewportSize({ width, height: 900 });
+      const over = () => page.evaluate(sideways);
+      if (await over() <= 1) continue;
+      answered(await page.reload());   // WebKit can keep a table's old width when a window shrinks
+      const extra = await over();
+      if (extra > 1) wide.push(`${width}px (by ${extra})`);
+    }
+    if (wide.length) {
+      count++;
+      console.log(`\nbetween widths: 1 found\n  overflow  the page scrolls sideways at ${wide.join(', ')}`);
+    }
+  }
+} catch (e) {
+  await browser.close();
+  cannot(`stopped early: ${e.message.split('\n')[0]}`);
+}
+await browser.close();
+console.log(`\n${count} found. Screenshots are in ${opts.out}/: look at them, most design problems are not in this list.`);
+process.exit(count ? 1 : 0);

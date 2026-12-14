@@ -14,10 +14,10 @@
  *   overlap   two pieces of text whose boxes cross.
  *
  * Boxes are bounding rectangles, so text inside a circle or a rounded corner is judged by
- * the shape's box, not its curve. Text that is hidden or fully transparent is skipped, and
- * so is text running past an ancestor that truncates it (text-overflow: ellipsis,
- * line-clamp) or scrolls, since it is hidden there on purpose. Text that fits inside such
- * an ancestor is judged like any other. Canvas text is invisible here.
+ * the shape's box, not its curve. Text that is hidden, fully transparent or clipped to a dot
+ * for screen readers is skipped, and so is text running past an ancestor that truncates it
+ * (text-overflow: ellipsis, line-clamp) or scrolls, since it is hidden there on purpose. Text
+ * that fits inside such an ancestor is judged like any other. Canvas text is invisible here.
  */
 (function () {
   const SLACK = 1;   // px of overhang that is antialiasing, not overflow
@@ -29,7 +29,14 @@
       const cs = getComputedStyle(e);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
     }
-    return true;
+    return !forReaders(el);
+  }
+  // Clipped to a dot, so only a screen reader gets it.
+  function forReaders(el) {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement || e.parentNode) {
+      if (e.offsetWidth < 8 && e.offsetHeight < 8 && clips(getComputedStyle(e))) return true;
+    }
+    return false;
   }
   function label(s) { s = s.replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 39) + '…' : s; }
   function where(el) {
@@ -57,7 +64,8 @@
     return hasBg || hasBorder;
   }
   const overflowOf = (cs) => [cs.overflowX, cs.overflowY];
-  function clips(cs) { return overflowOf(cs).some((o) => o === 'hidden' || o === 'clip'); }
+  // display: contents has no box, so it clips nothing.
+  function clips(cs) { return cs.display !== 'contents' && overflowOf(cs).some((o) => o === 'hidden' || o === 'clip'); }
   function scrolls(cs) { return overflowOf(cs).some((o) => o === 'auto' || o === 'scroll'); }
   function truncates(cs) { return cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none'); }
 
@@ -66,8 +74,13 @@
     const pieces = [];   // {rects, text, el} for the overlap pass
     // A page whose root clips -- a film's frame -- shows only the window, so text with no
     // box of its own is judged against the window's edges.
-    const frame = [document.documentElement, document.body].some((e) => clips(getComputedStyle(e)))
-      ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : null;
+    // Each direction counts alone: a page that clips only sideways still scrolls down.
+    const [across, down] = ['overflowX', 'overflowY'].map((axis) =>
+      [document.documentElement, document.body].some((e) => /^(hidden|clip)$/.test(getComputedStyle(e)[axis])));
+    const frame = across || down ? {
+      left: across ? 0 : -Infinity, right: across ? innerWidth : Infinity,
+      top: down ? 0 : -Infinity, bottom: down ? innerHeight : Infinity,
+    } : null;
 
     // HTML text nodes.
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -135,4 +148,5 @@
     }
     return findings;
   };
+  window.textFit.forReaders = forReaders;
 })();

@@ -3,10 +3,12 @@ name: wtf-show-me
 description: >-
   Sketch the shape of a system, a change or a flow so it can be read at a
   glance — pseudocode, a call tree, a component tree, a shallow file tree, a
-  diff of any of those, or Mermaid where the destination renders it. Use only
-  when explicitly asked to show something rather than describe it: "show me how
-  X works", "sketch this", "diagram this", "draw the flow", "what shape is this
-  change", "/wtf-show-me". Also read by /wtf-create-pr when a PR body needs the
+  diff of any of those, or Mermaid where the destination renders it. Also draws
+  a real object from its parts (a line drawing, a cutaway) and a map of a real
+  place. Use only when explicitly asked to show something rather than describe
+  it: "show me how X works", "sketch this", "diagram this", "draw the flow",
+  "what shape is this change", "a cutaway of a ball valve", "a map of this
+  walk", "/wtf-show-me". Also read by /wtf-create-pr when a PR body needs the
   shape of a change. NOT for: something a real model drives, where a slider
   moves real numbers or a tour runs itself (that is wtf-simulate); a GIF or video
   that plays by itself (wtf-explainer); a chart or plot
@@ -97,6 +99,19 @@ sequenceDiagram
 When most of the block is new, when omitted context would hide ownership or
 order, or when the reader needs a copyable target shape — show the real code
 in its own fence instead.
+
+## A real object or a real place
+
+How a valve works, where a part sits, the way to the trailhead: no fence can show
+these. Read `~/.claude/skills/wtf-ui-design/references/drawing.md`, which has scripts
+for a line drawing, a cutaway and a map. Take the plainest that answers the question,
+usually `line`. The result is an SVG file: open it as it is, or put it in an HTML page.
+The scripts download two packages and, for a map, OpenStreetMap's data, so they need a
+network; the finished file does not.
+
+"Never draw what you have not read" holds here too: look up the real parts and sizes,
+and name the source. Where a wrong part could hurt someone, such as wiring or gas, say
+that somebody in the trade should check the drawing.
 
 ## Use `diff` when the shape already exists
 

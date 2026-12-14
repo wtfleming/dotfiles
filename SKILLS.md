@@ -12,7 +12,8 @@ same way.
 
 **Jump to:** [building and shipping](#building-and-shipping) ·
 [reviewing](#reviewing) · [checking and debugging](#checking-and-debugging) ·
-[writing](#writing) · [drawing and explaining](#drawing-and-explaining) ·
+[writing](#writing) · [designing screens](#designing-screens) ·
+[drawing and explaining](#drawing-and-explaining) ·
 [learning](#learning)
 
 ## How the pull request skills fit together
@@ -73,16 +74,22 @@ to this, when the text around it supports the fact:
 
 > The build tool caches each step, so a rebuild after a small change takes seconds.
 
+## Designing screens
+
+| Skill | What it is for | Example |
+|---|---|---|
+| [`wtf-ui-design`](Dotfiles/claude/skills/wtf-ui-design/SKILL.md) | A web page or app screen: designed and built from your real facts, redesigned, or critiqued. For a new one it looks at similar sites, settles the tone with you and shows you three different first screens to pick from, then measures the result and has a fresh reviewer name its biggest problem. | "design a landing page for this project" |
+| [`wtf-dashboard-design`](Dotfiles/claude/skills/wtf-dashboard-design/SKILL.md) | A whole dashboard screen, designed, built or critiqued. It checks that the numbers agree before it looks at the pixels. | "is this dashboard any good?" |
+
 ## Drawing and explaining
 
 | Skill | What it makes | Example |
 |---|---|---|
-| [`wtf-show-me`](Dotfiles/claude/skills/wtf-show-me/SKILL.md) | The smallest sketch that makes the point: a call tree, a file tree, a diff of either, Mermaid or one HTML page. | "show me how the sync works" |
+| [`wtf-show-me`](Dotfiles/claude/skills/wtf-show-me/SKILL.md) | The smallest sketch that makes the point: a call tree, a file tree, a diff of either, Mermaid or one HTML page. It can also draw a real object from its parts, or a map of a real place. | "show me how the sync works" |
 | [`wtf-explainer`](Dotfiles/claude/skills/wtf-explainer/SKILL.md) | A short animation of one mechanism, as a GIF, a video or stills. It plays where no JavaScript runs. | "a GIF of the retry queue for the README" |
 | [`wtf-simulate`](Dotfiles/claude/skills/wtf-simulate/SKILL.md) | An interactive page with a real simulation underneath, a guided tour and sliders that move real numbers. | "build an interactive explainer for TLS" |
 | [`wtf-demo-video`](Dotfiles/claude/skills/wtf-demo-video/SKILL.md) | A launch or demo video of a project, made from screenshots of its real interface. | "make a 15-second launch video" |
 | [`wtf-procgen`](Dotfiles/claude/skills/wtf-procgen/SKILL.md) | A world, a landscape or a creature drawn by code from a seed, with no image files: a live page, a GIF, a video, stills, or code for your game. | "generate a pixel-art island I can reroll" |
-| [`wtf-dashboard-design`](Dotfiles/claude/skills/wtf-dashboard-design/SKILL.md) | A whole dashboard screen, designed, built or critiqued. It checks that the numbers agree before it looks at the pixels. | "is this dashboard any good?" |
 
 ### What they look like
 

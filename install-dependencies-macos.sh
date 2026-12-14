@@ -72,6 +72,12 @@ brew install node gh
 # Encodes rendered frames to video for the wtf-demo-video skill
 brew install ffmpeg
 
+# Pictures for the wtf-ui-design skill: svgo shrinks SVGs, blender renders from scripts
+brew install svgo
+if [ ! -d /Applications/Blender.app ]; then
+    brew install --cask blender
+fi
+
 # Docker Desktop (provides the docker CLI). Guarded so re-running the script
 # doesn't fail on a machine where Docker.app was installed manually.
 if [ ! -d /Applications/Docker.app ]; then

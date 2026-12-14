@@ -393,7 +393,7 @@ component tree, a shallow file tree, Mermaid, or any of those rendered as a `dif
 point is what changed. It is deliberately explicit-invoke — "show me how X works", "what
 shape is this change" — because a skill that fires on every "how does this work" adds a
 picture to answers that read fine as prose, and a diagram restating the paragraph above it
-costs the reader twice.
+costs the reader twice. It also draws a real object or a map, with `wtf-ui-design`'s scripts.
 
 Two rules carry most of its weight. It **picks a form by destination first**, which is the
 adaptation upstream did not need: a Mermaid fence renders in a GitHub body and stays raw
@@ -459,6 +459,64 @@ It can also build a guide to your own voice from three or more samples. The guid
 Several rules are adapted from [Kitful/seo-skills](https://github.com/Kitful/seo-skills)
 (MIT), which splits this work across ten skills. Not ported: the SEO and store skills, the
 fixed reply formats and the credit line each skill adds to its replies.
+
+## Designing a page or a screen
+
+`wtf-ui-design` designs and builds a web page or app screen, redesigns one, or critiques one.
+Five ideas carry it:
+
+- **Facts before looks.** It lists what it knows, with sources, and what is missing. A missing
+  fact is asked for or reported, never invented.
+- **Two defaults are ruled out, not one.** Told to avoid purple gradients, a model moves on to
+  cream paper and a serif. So it names the page it would build without thinking and that
+  page's opposite, and drops both. Then it sketches three first screens and you pick. With
+  nobody there to pick, it rolls, because a model choosing for itself goes back to the safe one.
+- **The builder does not grade its own page.** A fresh subagent sees the screenshots and names
+  the one change that matters most, for three rounds at most. Others try to finish a visitor's
+  errand on the page, and pick it out of a line-up of similar sites.
+- **A design system comes out of an approved page, not before it.** The skill saves that page's
+  values, components and rules in the project, and later screens start from them. There is no
+  shared system between projects, since that would make them all look alike.
+- **Measured and judged stay apart.** `scripts/check.mjs` reports what can be measured and lists
+  what it could not measure as "not checked".
+
+`SKILL.md` is the steps. Each reference is read only when a step sends the agent there, so a small
+fix doesn't load how to survey competitors or draw a cutaway. The web is in `references/web.md`, so
+a reference for game UI can sit beside it later. There isn't one yet.
+
+`recipes/` holds logic that is easy to get wrong, with tests and no styling: opening hours and the
+next session. Finished components are not shared between sites, because that is how sites end up
+looking alike.
+
+`scripts/draw/` and `scripts/blender/` make pictures from code: a line drawing, a manual-style print, a
+cutaway, a screen print, a map and a realistic render. One model of a subject serves all but the map. The
+pictures are judged by eye. CI runs only the map, on data saved in the test, for its route, scale and holes.
+`wtf-show-me` uses the same scripts when a drawing or a map is asked for on its own, and `wtf-write` goes
+through it.
+
+Dashboards stay with `wtf-dashboard-design`, and the list of generated looks stays in
+`reference/ui-slop-patterns.md`.
+
+The `frontend-design` plugin answers to the same requests, so it is turned off in
+`settings.json`. It won the first blind comparison, two of three briefs with one build each,
+and this skill won the app screen. The skill has been reworked since: it settles how a page
+should feel before sketching, makes a tone board for a new look, and keeps motion small or
+absent. The two have not been compared again. To go back, set the plugin to `true`.
+
+It draws on seven projects, restated in this repo's words. Most comes from
+[impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0: a mode per surface, ruling out
+the default and its opposite, the roll), [hallmark](https://github.com/Nutlope/hallmark) (MIT:
+what each kind of page is built around, first screen first),
+[taste-skill](https://github.com/leonxlnx/taste-skill) (MIT: the fact list and copy tests) and
+[uizze](https://github.com/uizze/uizze) (MIT and Apache-2.0: the critic with one finding). Smaller
+pieces come from [bencium-marketplace](https://github.com/bencium/bencium-marketplace) (MIT:
+pictures before explanations, measured apart from opinion),
+[AccessLint](https://github.com/AccessLint/skills) (MIT: "not checked" is not a pass) and
+[Vercel's agent-skills](https://github.com/vercel-labs/agent-skills) (MIT: the interface rules).
+An eighth was read and nothing kept: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill),
+whose tables map a product category to a look, which is the habit this skill is meant to break.
+Not ported from any of them: theme catalogues, stock photo kits, hooks, downloaded binaries,
+telemetry and paid reference libraries.
 
 ## Designing a dashboard
 
