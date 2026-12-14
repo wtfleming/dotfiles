@@ -371,8 +371,10 @@ from `wtf-demo-video`, whose films are drawn frame by frame and are meant to loo
 `record.sh` exists because of two things seen while trying the tool. With the port already taken,
 `shot-scraper` filmed the old code as the "after" and exited 0. And when the server was started through a
 wrapper, the wrapper was stopped and the server was not, which sets up the first mistake for the next run.
-So the script refuses a port in use, stops what is left on it afterwards, refuses a storyboard that
-never uses `$TREE`, and deletes the short video a failed run leaves.
+So the script refuses a port in use, refuses a second recording on the same port, and refuses a storyboard
+whose server never uses `$TREE` or whose `url:` is on another machine. It runs each recording in a process
+group of its own, stops that group at the end or when interrupted, and deletes the short video a failed run
+leaves. A program it did not start is left alone, with a warning.
 
 ## Procedural worlds
 
