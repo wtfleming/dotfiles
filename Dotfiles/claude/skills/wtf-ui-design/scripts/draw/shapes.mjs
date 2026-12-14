@@ -1,5 +1,5 @@
 /* shapes.mjs: what a subject is built from. Millimetres: x to the right, y up, z towards the viewer. */
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Shape, Vector2, Vector3 } from 'three';
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Quaternion, Shape, Vector2, Vector3 } from 'three';
 
 /* Outlines, drawn flat in x and y. Cut a hole with outline.holes.push(anotherOutline). */
 export const outline = (points) => new Shape(points.map((p) => new Vector2(...p)));
@@ -78,10 +78,11 @@ export function sweep(path, radius, depth = radius) {
   const normals = [];
   const triangles = [];
   const normal = new Vector3();
+  let before;
   path.forEach((point, i) => {
     const leaving = path[Math.min(i + 1, path.length - 1)].clone().sub(path[Math.min(i, path.length - 2)]).normalize();
     const arriving = path[Math.max(i, 1)].clone().sub(path[Math.max(i - 1, 0)]).normalize();
-    const along = arriving.add(leaving).normalize();
+    const along = arriving.clone().add(leaving).normalize();
     if (i === 0) {
       normal.set(1, 0, 0);
       if (Math.abs(normal.dot(along)) > 0.998) normal.set(0, 0, 1);
@@ -89,7 +90,14 @@ export function sweep(path, radius, depth = radius) {
     // A cut across a corner is longer than the tube is wide, as in a mitre joint.
     const halfTurn = along.dot(leaving);   // its cosine
     const outwards = leaving.clone().addScaledVector(along, -halfTurn).normalize();
+    // Turned with the path, by way of the stretch between two rings, or the tube twists. Taking off the part along it
+    // keeps rounding from adding up.
+    if (before) {
+      normal.applyQuaternion(new Quaternion().setFromUnitVectors(before, arriving));
+      normal.applyQuaternion(new Quaternion().setFromUnitVectors(arriving, along));
+    }
     normal.addScaledVector(along, -normal.dot(along)).normalize();
+    before = along;
     const across = along.clone().cross(normal);
     for (let k = 0; k < segments; k++) {
       const cos = Math.cos(k / segments * Math.PI * 2);
