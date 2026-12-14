@@ -114,7 +114,8 @@ home directory. Key consequences to keep in mind:
   passing and a probe that never ran reading as a pass.
   `check-text-smoke.sh` drives `wtf-demo-video`'s `render.mjs`, whose failure modes are a
   line too short to read left off `--check-text`'s list, an ordinary way of building a
-  title put on it, and frames from several browsers put out of order. It needs Playwright, named by `PLAYWRIGHT_DIR`.
+  title put on it, and frames from several browsers put out of order. It also runs `capture.mjs`,
+  whose failure mode is a cursor sent to the wrong place. It needs Playwright, named by `PLAYWRIGHT_DIR`.
   `explainer-smoke.sh` drives `wtf-explainer`'s `check.mjs` and its film page, whose failure
   modes are a defect called clean, a film that opens on an empty frame and a frame that
   depends on the one painted before it. It needs `PLAYWRIGHT_DIR` too.
@@ -134,6 +135,8 @@ home directory. Key consequences to keep in mind:
   film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
   A stand-in plays Blender in CI; where the real one is installed it also renders the starter and
   rehearses four spoilt copies of it. It needs `PLAYWRIGHT_DIR` too, for the drawn films.
+  `record-smoke.sh` runs `wtf-record`'s `record.sh` with a stand-in `uvx`, whose failure modes are
+  the old code filmed as the fix and a failed recording that looks like a finished one.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.

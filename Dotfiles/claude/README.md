@@ -361,6 +361,19 @@ patent-sheet styling, opens on the finished drawing, adds a portrait layout and 
 highlight ring clear of the text beside it. `check.mjs` is adapted. Left out: its exporters, web
 component, caption translations and linked sheets.
 
+## Recording a bug and its fix
+
+`wtf-record` films a scripted browser session with
+[shot-scraper](https://shot-scraper.datasette.io/en/stable/video.html), run through `uvx`. One storyboard
+films the old code and the fixed code, so the two videos differ only where the code does. It is separate
+from `wtf-demo-video`, whose films are drawn frame by frame and are meant to look good.
+
+`record.sh` exists because of two things seen while trying the tool. With the port already taken,
+`shot-scraper` filmed the old code as the "after" and exited 0. And when the server was started through a
+wrapper, the wrapper was stopped and the server was not, which sets up the first mistake for the next run.
+So the script refuses a port in use, stops what is left on it afterwards, refuses a storyboard that
+never uses `$TREE`, and deletes the short video a failed run leaves.
+
 ## Procedural worlds
 
 `wtf-procgen` builds pixel-art maps, side-on landscapes, creatures and weather from code and a

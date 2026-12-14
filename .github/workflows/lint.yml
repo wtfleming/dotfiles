@@ -165,6 +165,12 @@ jobs:
       - name: film smoke test
         run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/film-smoke.sh
 
+      # wtf-record's record.sh films a bug and then its fix, so its failure modes are the old code
+      # filmed as the fix, and a failed recording that looks like a finished one. A stand-in uvx
+      # plays shot-scraper.
+      - name: record smoke test
+        run: Dotfiles/claude/tests/record-smoke.sh
+
       # A skill, agent or command whose YAML header does not parse registers wrong or
       # not at all, and nothing else here would notice -- shellcheck skips markdown and
       # jq only sees settings.json.
