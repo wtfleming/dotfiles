@@ -124,6 +124,11 @@ the reference, and add it to the beat sheet as banned for this film.
 - Describe each beat frame in one sentence as a stranger would. Anything you
   would have to explain is a problem.
 - Cover the words: do the pictures alone still tell it?
+- Find the subject in every picture of the blurred grey sheet
+  (`review.sh sheet`). Where you can't, it is told apart only by colour or detail.
+- Read the colour strip from left to right. It should change where the story does.
+- For each transition, ask whether a plain cut would be just as good. If it
+  would, cut.
 - Look at the frames either side of every cut (`--at` with the cut time
   ±0.2 s): a jump there is a problem.
 - Render a still (`--at`) at each highlight and click: it must sit on its
@@ -150,3 +155,8 @@ oversized-cursor skill in HyperFrames by HeyGen (Apache-2.0, see
 
 The beat-landing and one-direction rules are restated from Linnea by Emir C.
 (<https://github.com/emircesur/Linnea>, MIT, see `LICENSE-linnea`).
+
+The grey sheet, the colour strip and the plain-cut question are restated from
+Unparalleled Motion Design by Subhradeep Sarkar
+(<https://github.com/Phantom-Con-Artist/unparalleled-motion-design>, MIT, see
+`LICENSE-umd`).

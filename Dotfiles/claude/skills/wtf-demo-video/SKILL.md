@@ -7,9 +7,10 @@ description: >-
   video, launch video, promo clip, product reel, animated walkthrough or "a
   video of this project": "make a video demoing this", "build a 15-second
   launch video", "/wtf-demo-video". NOT for screen-recording a live session,
-  editing existing footage, explaining how a mechanism works with no product to
-  show (wtf-explainer), an interactive explainer someone clicks through
-  (wtf-simulate), or a GIF of a UI bug.
+  editing existing footage, a story, a spoof or a 3D animated film (wtf-film),
+  explaining how a mechanism works with no product to show (wtf-explainer), an
+  interactive explainer someone clicks through (wtf-simulate), or a GIF of a UI
+  bug.
 argument-hint: '[what to demo, length, format — e.g. "15s launch video, 16:9 and 9:16"]'
 ---
 
@@ -54,6 +55,8 @@ The skill's files, all under `~/.claude/skills/wtf-demo-video/`:
 | `scripts/render.mjs` | Renders stills, the video, a loop check or a reading-time check. |
 | `scripts/beat-track.mjs` | Synthesizes a backing track and its beat grid. |
 | `scripts/find-beats.mjs` | Finds the beat grid of a supplied track. |
+| `scripts/review.sh` | Turns the video into a contact sheet, a blurred grey one, a colour strip, or a motion strip of one stretch. |
+| `scripts/flash-check.mjs` | Screens the video for flashing that can cause a seizure. |
 
 ## 1. Set up the video directory, then check dependencies
 
@@ -249,9 +252,16 @@ node $R --out final-9x16.mp4 --size 1080x1920
 
 Check the encode with `ffprobe -v error -show_entries format=duration final.mp4`.
 Review the encoded file itself, not just the page:
-`ffmpeg -i final.mp4 -vf fps=1 stills/v%02d.png` for the whole film, or a burst
-of frames such as `ffmpeg -ss 3.5 -i final.mp4 -frames:v 6 -vf fps=12 stills/m%02d.png`
-for motion. List every stretch where the picture is frozen for 2 s or more:
+
+```sh
+V=~/.claude/skills/wtf-demo-video/scripts
+$V/review.sh sheet final.mp4          # review/sheet.png, sheet-grey.png and colours.png
+$V/review.sh strip final.mp4 3.5-4.5  # 12 pictures a second of one move
+node $V/flash-check.mjs final.mp4     # exit 1: flashing that can cause a seizure
+```
+
+A `FAIL` from the flash check is never a matter of taste: slow the flashing, dim it
+or make it smaller. `craft.md`, Reviewing, says how to read the pictures. List every stretch where the picture is frozen for 2 s or more:
 
 ```sh
 ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>freeze.log \
