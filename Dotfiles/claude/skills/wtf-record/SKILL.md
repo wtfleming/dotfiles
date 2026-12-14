@@ -68,7 +68,7 @@ BW=~/.claude/skills/wtf-code-verify/scripts/baseline-worktree.sh
 "$BW" create && BASE=$("$BW" path baseline)   # --base <ref> if the base is not the default branch
 ```
 
-With no fix yet, the current checkout is this side. Then, from the recording's folder:
+With no fix yet, the current checkout is this side: `BASE=$(git rev-parse --show-toplevel)`. Then, from the recording's folder:
 
 ```sh
 REC=~/.claude/skills/wtf-record/scripts/record.sh
@@ -94,9 +94,13 @@ RV=~/.claude/skills/wtf-demo-video/scripts/review.sh
 "$RV" strip before/before.mp4 1-2.5      # 12 pictures a second, around the moment
 ```
 
-**If the symptom is not in the pictures, stop.** Fix the storyboard, or report that the bug did not
+**For a bug, if the symptom is not in the pictures, stop.** Fix the storyboard, or report that the bug did not
 reproduce. Don't record the other side: an "after" with no "before" shows nothing. For an intermittent
 bug, record until it shows, and report how many takes that took.
+
+**To film a feature that works**, with no bug, there is one side. Record the current checkout as above under
+the feature's name in place of `before`, check that the pictures show the feature working, skip step 3, and
+hand over that one video with its storyboard.
 
 ## 3. Record the fixed side
 
@@ -112,7 +116,7 @@ If the symptom is still there, the fix does not work. Say that first, and keep t
 
 ## 4. Hand over
 
-- Look at the pictures from both sides for real names, emails, customer data, keys and internal hostnames.
+- Look at the pictures from every side for real names, emails, customer data, keys and internal hostnames.
   If there are any, record again with demo data.
 - Give the paths of `before/before.mp4`, `after/after.mp4` and `storyboard.yml`, which records both again
   later. Send the videos with `SendUserFile` when it is available.
