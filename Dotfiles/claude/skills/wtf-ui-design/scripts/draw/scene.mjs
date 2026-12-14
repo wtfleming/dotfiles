@@ -13,6 +13,12 @@ export async function loadSubject(file) {
   return import(pathToFileURL(resolve(file)));
 }
 
+export function cameraOf({ cameras }, name) {
+  if (cameras[name]) return cameras[name];
+  console.error(`no camera called ${name}: the subject has ${Object.keys(cameras).join(', ')}`);
+  process.exit(64);
+}
+
 /* Looks level and slides the picture up or down to the target, so uprights stay upright. */
 function levelCamera({ eye, target, fov, size: [width, height] }) {
   const camera = new PerspectiveCamera(fov, width / height, 10, 20000);

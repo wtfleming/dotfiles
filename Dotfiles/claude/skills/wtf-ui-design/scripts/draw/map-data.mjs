@@ -25,6 +25,11 @@ function refuseRemark(body) {
   if (remark) throw new Error(`the map server did not finish: ${remark}`);
 }
 
+/* A network that wants a sign-in answers everything with a web page. */
+function refuseOther(body) {
+  if (body.toString('latin1', 1, 4) !== 'PNG') throw new Error('the height server sent something that is not a picture');
+}
+
 /* The roads, water, woods, buildings and summits of OpenStreetMap, through the Overpass API. */
 export async function loadFeatures(bbox, folder) {
   mkdirSync(folder, { recursive: true });
@@ -61,7 +66,7 @@ export async function loadHeights([south, west, north, east], folder) {
   for (let column = columns[0]; column <= columns[1]; column++) {
     for (let row = rows[0]; row <= rows[1]; row++) {
       const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${zoom}/${column}/${row}.png`;
-      const file = await fetchOnce(join(folder, `heights-${zoom}-${column}-${row}.png`), url);
+      const file = await fetchOnce(join(folder, `heights-${zoom}-${column}-${row}.png`), url, {}, refuseOther);
       tiles.set(`${column} ${row}`, execFileSync('magick', [file, '-depth', '8', 'rgb:-']));
     }
   }

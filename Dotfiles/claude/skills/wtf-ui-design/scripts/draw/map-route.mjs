@@ -7,12 +7,13 @@ const ROAD_COST = 2.5;
 const NOT_FOR_WALKERS = ['motorway', 'motorway_link', 'construction', 'proposed', 'raceway'];
 const CLOSED = ['no', 'private', 'use_sidepath'];
 
-/* foot says who may walk there, and overrules both access and the kind of road. */
-export function canWalk({ highway, foot, access }) {
+/* foot says who may walk there, and overrules both access and the kind of road. A motorroad has a motorway's rules. */
+export function canWalk({ highway, foot, access, motorroad }) {
   if (foot) return !CLOSED.includes(foot);
-  return !NOT_FOR_WALKERS.includes(highway) && !CLOSED.includes(access);
+  return !NOT_FOR_WALKERS.includes(highway) && motorroad !== 'yes' && !CLOSED.includes(access);
 }
 
+const FURTHEST = 500;   // metres from a route point to a path, past which the point is more likely a mistake
 const METRES_PER_DEGREE = 111250;
 function metresBetween(a, b) {
   const eastWest = (a.lon - b.lon) * METRES_PER_DEGREE * Math.cos(a.lat * Math.PI / 180);
@@ -58,6 +59,7 @@ function joinNearest(stretches, stop) {
   }
   const { stretch, share } = best;
   if (!stretch) throw new Error('there is no path or road to walk on the map');
+  if (best.metres > FURTHEST) throw new Error(`route point ${stop.lat}, ${stop.lon} is ${Math.round(best.metres)} m from any path on the map`);
   const { a, b, cost } = stretch;
   if (share === 0) return a;
   if (share === 1) return b;

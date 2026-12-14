@@ -17,7 +17,7 @@
 import { execFileSync } from 'node:child_process';
 import { Color, SRGBColorSpace, Vector3 } from 'three';
 import { blur } from './paths.mjs';
-import { createScene, loadSubject, visibleLines } from './scene.mjs';
+import { cameraOf, createScene, loadSubject, visibleLines } from './scene.mjs';
 import { random } from './shapes.mjs';
 
 const LINE_WIDTHS = [1.7, 2.8, 4.6];   // creases, clear edges, outline
@@ -30,10 +30,11 @@ if (!out) {
   process.exit(64);
 }
 const { build, cameras, print, wall } = await loadSubject(subjectFile);
+const camera = cameraOf({ cameras }, cameraName);
 const items = build();
-const scene = createScene(items.filter((item) => !item.glass), cameras[cameraName], wall);
+const scene = createScene(items.filter((item) => !item.glass), camera, wall);
 const glassItems = items.filter((item) => item.glass);
-const glassScene = glassItems.length ? createScene(glassItems, cameras[cameraName]) : null;
+const glassScene = glassItems.length ? createScene(glassItems, camera) : null;
 if (glassScene) {
   const clearOfGlass = glassScene.isVisible;
   glassScene.isVisible = (point, ...rest) => clearOfGlass(point, ...rest) && scene.isVisible(point);

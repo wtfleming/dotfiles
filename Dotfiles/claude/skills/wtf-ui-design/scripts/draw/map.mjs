@@ -35,6 +35,8 @@ if (!out) {
   process.exit(64);
 }
 const { place, bbox, width, route, marker, hills, peaks = [], labels = [] } = JSON.parse(readFileSync(placeFile, 'utf8'));
+for (const [name, value] of Object.entries({ place, bbox, width })) if (!value) throw new Error(`the place file has no ${name}`);
+if (hills && !(hills.every && hills.credit)) throw new Error('hills needs both every and credit');
 const [south, west, north, east] = bbox;
 const metresPerLat = 111250;
 const metresPerLon = 111320 * Math.cos((south + north) / 2 * Math.PI / 180);

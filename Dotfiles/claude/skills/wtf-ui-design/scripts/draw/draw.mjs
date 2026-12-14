@@ -13,7 +13,7 @@
 import { writeFileSync } from 'node:fs';
 import { Color, SRGBColorSpace, Vector3 } from 'three';
 import { areaOf, contours, escapeText, joinSegments, pathData } from './paths.mjs';
-import { CLEAR_LINE, createScene, CREASE_LINE, loadSubject, OUTLINE, visibleLines } from './scene.mjs';
+import { cameraOf, CLEAR_LINE, createScene, CREASE_LINE, loadSubject, OUTLINE, visibleLines } from './scene.mjs';
 
 // weights are the widths of creases, of edges that stand clear and of the outline, in a picture 1200 wide.
 const STYLES = {
@@ -32,10 +32,12 @@ if (!style || !out) {
   process.exit(64);
 }
 const subject = await loadSubject(subjectFile);
-const scene = createScene(subject.build(), subject.cameras[cameraName], subject.wall);
+const scene = createScene(subject.build(), cameraOf(subject, cameraName), subject.wall);
 const { width, height } = scene;
 
 const colorOf = (part) => (styleName === 'line' ? style.paper : subject.materials[part.material][styleName]);
+const colorless = styleName !== 'line' && scene.parts.find((part) => !subject.materials[part.material]?.[styleName]);
+if (colorless) throw new Error(`the material ${colorless.material} has no colour for ${styleName}`);
 const isDark = (color) => new Color(color).getHSL({}, SRGBColorSpace).l < 0.28;
 
 function flatColors() {
