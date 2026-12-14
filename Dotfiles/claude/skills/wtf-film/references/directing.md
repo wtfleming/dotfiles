@@ -1,5 +1,25 @@
 # Directing
 
+## The story first
+
+A gorgeous film in which nothing happens is a screensaver. Even at ten seconds:
+
+- **Say the change in two words with an arrow:** "built → alive", "his → everyone's". A list of scenes
+  is not a change.
+- **Say it in three sentences:** who wants what, what they do, what it costs or brings.
+- **Name the frame where it turns.** Something inside the story causes it. Give it the most room.
+- **Bring one thing back changed.** Show it early without comment, and again at the end. The viewer finds it,
+  and that is the pay-off.
+- **For every shot, ask what changed.** If the answer is the camera or the style, cut the shot.
+
+Then time it for someone who sees it once and does not know what is coming:
+
+- List what the viewer must take in, shot by shot. Each is a **read**: time to find it, to understand
+  it, and to let it land. Small, dark and far off takes longer.
+- One read at a time. A cause and its reaction go one after the other.
+- Fast actions, slow meanings. A blow can take three frames if what it means then gets a second.
+- Before a read, put the eye there: something moves, lights up, or a character looks at it.
+
 ## Find the picture first
 
 A film is remembered as one or two pictures. Find them before the plot. Answer these about the
@@ -84,6 +104,7 @@ Turn everything off and add one at a time. Render a still after each.
 
 - For each join, ask: **would a plain cut be just as good?** If so, cut. A fancier join has to
   carry something across: a shape, a direction, a sound, an object.
+- Change the subject's size by at least 1.3 times across a cut, or its angle clearly. Less looks like a mistake.
 - Cut on movement. Start the next sound slightly before its picture.
 - Give each shot one main colour, and write them in a row before building. The row should change
   where the story does. `review/colours.png` shows what you got.
@@ -94,3 +115,6 @@ Turn everything off and add one at a time. Render a still after each.
 The picture questions, the three looks, the light order and the removal test for joins are
 restated from Unparalleled Motion Design by Subhradeep Sarkar
 (<https://github.com/Phantom-Con-Artist/unparalleled-motion-design>, MIT, see `LICENSE-umd`).
+The story rules follow anidoodle by Alex Greenshpun (<https://github.com/alexgreensh/anidoodle>,
+Apache-2.0), and the reads follow ClaudeAnimationBase by John Heibel
+(<https://github.com/JohnHeibel/ClaudeAnimationBase>, MIT), both in our own words.
