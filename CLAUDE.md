@@ -51,13 +51,13 @@ home directory. Key consequences to keep in mind:
     name, so installing something new rarely earns a list entry — but removing or
     renaming a listed tool must prune the list in the same change, or Claude is
     told to reach for a binary that isn't there.
-- `Dotfiles/claude/tests/` holds checks that run in CI against the repo copy of a script.
+- `Dotfiles/claude/tests/` holds checks that run against the repo copy of a script.
   It is deliberately **not** deployed — nothing in `~/.claude` runs them, and a test suite
   in the home directory is cruft. It is therefore also not one of the swept directories
   above; adding a file there needs no sync change *because* nothing syncs it.
 - `Dotfiles/claude/evals/` holds benchmarks run by hand, because each run spends model
   tokens. It is not deployed and CI does not run it against a model; CI shellchecks its
-  scripts and drives the runner with a stand-in. Its
+  scripts, and a smoke test drives the runner with a stand-in. Its
   fixtures are deliberately vulnerable code, so a finding there is the fixture working.
 - `old-scripts/` is archived and deliberately **not** deployed.
 
@@ -91,8 +91,9 @@ home directory. Key consequences to keep in mind:
   what parsing cannot: that each file registers under the `wtf-` name its path promises
   and has a description, and that no instruction file holds a character a reviewer cannot
   see.
-- CI runs the smoke tests in `Dotfiles/claude/tests/`, the only steps that *execute*
-  anything. Each one is there because its script fails in a way no static check reaches.
+- The smoke tests in `Dotfiles/claude/tests/` are the only checks that *execute* anything.
+  **No push or PR runs them**, because they are too slow: after changing a script, run its test
+  locally. `gh workflow run smoke.yml --ref <branch>` runs them all. Each one is there because its script fails in a way no static check reaches.
   `resolve-scope.sh` is almost entirely branching and is the single authority on what every
   review reads, so a wrong answer there is a confident report about the wrong code.
   `baseline-worktree.sh` builds and destroys git worktrees, so its failure modes are a
@@ -143,7 +144,7 @@ home directory. Key consequences to keep in mind:
   `evals/review-traps/run.sh` produces a number someone will decide on, so its failure
   modes are a case that cannot be built and a score read from the wrong section of a report.
   A new test file here needs a step added to
-  `.github/workflows/lint.yml` — the shellcheck glob picks it up, but nothing runs it
+  `.github/workflows/smoke.yml` — the shellcheck glob picks it up, but nothing runs it
   otherwise.
 - Prefer POSIX-compatible test syntax (`[ "$x" = "$y" ]`, not `==`) in `sh` scripts.
 - **New agents, commands and skills under `Dotfiles/claude/` take a `wtf-` prefix**,

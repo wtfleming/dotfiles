@@ -540,7 +540,7 @@ looking alike.
 
 `scripts/draw/` and `scripts/blender/` make pictures from code: a line drawing, a manual-style print, a
 cutaway, a screen print, a map and a realistic render. One model of a subject serves all but the map. The
-pictures are judged by eye. CI runs only the map, on data saved in the test, for its route, scale and holes.
+pictures are judged by eye. A test covers only the map, on data saved in the test, for its route, scale and holes.
 `wtf-show-me` uses the same scripts when a drawing or a map is asked for on its own, and `wtf-write` goes
 through it.
 
