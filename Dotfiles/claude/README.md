@@ -909,8 +909,9 @@ so nobody else can use it to silence a review.
 `wtf-ship-it` chains the tools above so a request — an issue, a ticket, a paragraph — ends as
 a PR ready to merge without you routing between steps. It writes a spec with acceptance
 criteria and asks you to confirm it and a budget, once; then plans (with
-`/wtf-design-review` on a larger plan), builds, runs `/wtf-code-review` and fixes what holds up
-in a bounded loop, verifies with `wtf-code-verify`, opens the PR with `/wtf-create-pr`, and
+`/wtf-design-review` when the plan adds a module, a schema or a public interface, or changes
+how several parts work together), builds, runs `/wtf-code-review` and fixes what holds up in
+a bounded loop, verifies with `wtf-code-verify`, opens the PR with `/wtf-create-pr`, and
 hands it to `wtf-babysit-pr`.
 
 It composes by reference rather than by invoking the other skills, and replaces only the

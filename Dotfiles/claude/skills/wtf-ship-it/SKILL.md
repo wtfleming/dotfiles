@@ -164,7 +164,8 @@ or three beside the reviewer.
 | `maintainability` | a new module or abstraction |
 | `dependencies` | always, where the manifest dispatches it |
 
-Run a lens when in doubt about it. Record the ones left out in the ledger, and print them in
+Run a lens when in doubt about it, and leave none out where `manifest.file_list_source` is
+`fallback-headers`: the file list may be incomplete. Record the ones left out in the ledger, and print them in
 the report as `not dispatched (left out by wtf-ship-it)`, never as clean.
 
 **Triage** every finding under Critical, Warning and Suggestion, checking each against the
