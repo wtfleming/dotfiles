@@ -57,6 +57,9 @@ expect "three flashes and half of another pass" 0 "nothing over the limit" node 
 expect "four flashes fail" 1 "more than 3 flashes" node "$DEMO/flash-check.mjs" eight.mp4
 ffmpeg -loglevel error -y -f lavfi -i "color=black:s=320x180:r=120:d=2,format=gray,geq=lum='if(mod(N,2),235,16)'" -pix_fmt yuv420p quick.mp4
 expect "flashing on every other frame of 120 a second fails" 1 "more than 3 flashes" node "$DEMO/flash-check.mjs" quick.mp4
+ffmpeg -loglevel error -y -f lavfi -i "color=black:s=320x180:r=120:d=10,format=gray,geq=lum='if(between(N,480,599)*mod(N,2),235,16)'" \
+  -vf "select='between(n,480,599)+lt(mod(n,9),4)'" -fps_mode vfr -pix_fmt yuv420p uneven.mp4
+expect "fast flashing in a film of uneven frames fails" 1 "more than 3 flashes" node "$DEMO/flash-check.mjs" uneven.mp4
 expect "a missing film is not a pass" 2 "cannot read" node "$DEMO/flash-check.mjs" nothing.mp4
 head -c 3000 fast.mp4 > cut.mp4
 expect "a broken film is not a pass" 2 "cannot" node "$DEMO/flash-check.mjs" cut.mp4
@@ -251,6 +254,10 @@ report "words turn with what they are on" "$([ "$leaning" != "$straight" ] && [ 
 report "words in a mirrored place still read forwards" "$([ "$(letters mirrored "place(0, 0, { size: [-1, 1] }, () => words('Up', 0, 0, 2, { align: 'center' }));")" = "$straight" ] && echo 1 || echo 0)" "not the picture of plain words"
 page leak "let n = 0; film('paper', [['one', 24, () => shape(oval(n++ / 20, 0, 1), '#f00')]]);"
 expect "a frame that depends on the last one fails" 1 "depends on the frames painted before it" node "$N" leak.html --size 480x270
+page clear "film({ name: 'scratch', ground: 'transparent' }, [['one', 24, (i) => { if (i < 5) shape(oval(0, 0, 3), '#fff'); }]]);"
+expect "nothing is left over on a clear ground" 2 "framing was not checked" node "$N" clear.html --size 480x270
+page empty "film('paper', [['one', 24, () => watch('face', [])]]);"
+expect "watching no points is refused" 1 "was given no points" node "$N" empty.html --size 480x270
 page throws "film('paper', [['one', 24, (i) => { if (i === 9) missing(); }]]);"
 expect "a shot that throws fails and names the frame" 1 "frame 9" node "$N" throws.html --size 480x270
 page odd "film('crayon', []);"

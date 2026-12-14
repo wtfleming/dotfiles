@@ -176,6 +176,7 @@ function cutPaper(p, colour, torn, lift, seed) {
 // ---------------------------------------------------------------- printing the draft
 /* The draft as numbers, a quarter of the size: at(x, y) is [red, green, blue], 0 to 1, at a pixel of the sheet. */
 function readDraft() {
+  sm.clearRect(0, 0, small.width, small.height);
   sm.drawImage(draft, 0, 0, small.width, small.height);
   const { data } = sm.getImageData(0, 0, small.width, small.height), w = small.width, h = small.height;
   return (x, y) => { const k = 4 * (clamp(Math.floor(y / 4), 0, h - 1) * w + clamp(Math.floor(x / 4), 0, w - 1)); return [data[k] / 255, data[k + 1] / 255, data[k + 2] / 255]; };
@@ -250,6 +251,7 @@ function sound(kind, point = null, event = {}) {
 }
 /* What must stay inside the frame: watch('face', oval(x, y, 0.5)). What is drawn over it is not checked. */
 function watch(name, points) {
+  if (!points.length) throw new Error(`watch('${name}') was given no points`);
   const p = points.map(toPixels);
   asked.watched.push({ name, cut: p.filter(([x, y]) => x < 0 || y < 0 || x > W || y > H).length / p.length });
 }

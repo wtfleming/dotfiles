@@ -22,11 +22,12 @@ const die = (message) => { console.error(message); process.exit(2); };
 const [film, ...rest] = process.argv.slice(2);
 if (!film || film.startsWith('--') || rest.length) die('usage: flash-check.mjs film.mp4');
 
-const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate', '-of', 'csv=p=0', film], { encoding: 'utf8' });
+const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate,avg_frame_rate', '-of', 'csv=p=0', film], { encoding: 'utf8' });
 if (probe.error) die('ffprobe not found: brew install ffmpeg');
-const [num, den] = probe.stdout.trim().split('/').map(Number);
-if (probe.status !== 0 || !(num / den > 0)) die(`cannot read a video in ${film}: ${probe.stderr.trim()}`);
-const fps = num / den;
+const [base, average] = probe.stdout.trim().split(',').map((r) => { const [num, den] = r.split('/').map(Number); return num / den; });
+if (probe.status !== 0 || !(average > 0)) die(`cannot read a video in ${film}: ${probe.stderr.trim()}`);
+// Two different rates mean uneven frames, and sampling those at the average can step over every flash.
+const fps = Math.abs(base - average) < 0.01 ? average : Math.max(240, average);
 
 const linear = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
 
