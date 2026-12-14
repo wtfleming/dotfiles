@@ -25,7 +25,7 @@
  * Exits 0 when nothing was found, 1 with findings, 2 when the page could not be checked, 64 when
  * called wrongly.
  */
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -33,7 +33,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const PHONE = 600;      // widths up to this are emulated as a touch phone
 const TAB = process.platform === 'darwin' && process.argv.includes('webkit') ? 'Alt+Tab' : 'Tab';   // Safari's Tab skips links and buttons
-const MAX_STOPS = 80;   // Tab presses before the focus walk gives up
+const MAX_STOPS = 80;   // Tab stops before the focus walk gives up
+const MAX_PARTS = 12;   // Tab presses inside one control, such as a date's day, month and year, before it counts as a trap
 
 const usage = (why) => {
   console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark] [--browser chromium|webkit|firefox] [--search]`);
@@ -44,7 +45,11 @@ let target;
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a === '--dark' || a === '--search') opts[a.slice(2)] = true;
-  else if (a === '--out' || a === '--widths' || a === '--browser') opts[a.slice(2)] = process.argv[++i] ?? usage(`${a} needs a value`);
+  else if (a === '--out' || a === '--widths' || a === '--browser') {
+    const value = process.argv[++i];
+    if (!value || value.startsWith('--')) usage(`${a} needs a value`);
+    opts[a.slice(2)] = value;
+  }
   else if (a.startsWith('--') || target) usage(`unexpected argument ${a}`);
   else target = a;
 }
@@ -53,7 +58,7 @@ const widths = (opts.widths || '1440,768,390').split(',').map(Number);
 if (!widths.every((w) => Number.isInteger(w) && w >= 200)) usage(`bad --widths ${opts.widths}`);
 if (!['chromium', 'webkit', 'firefox'].includes(opts.browser)) usage(`no such browser: ${opts.browser}`);
 const isUrl = /^(https?|file):/.test(target);
-if (!isUrl && !existsSync(target)) usage(`no such file: ${target}`);
+if (!isUrl && !statSync(target, { throwIfNoEntry: false })?.isFile()) usage(`not a file: ${target}`);
 const url = isUrl ? target : pathToFileURL(resolve(target)).href;
 
 const cannot = (why) => { console.error(`${why}\nnothing was checked`); process.exit(2); };
@@ -66,19 +71,37 @@ try {
 }
 const textFit = fileURLToPath(new URL('../../../scripts/text-fit.js', import.meta.url));
 
+/* Runs in the page. How far it scrolls sideways, which is not at all where the window itself clips that way: the root's
+ * overflow decides, or the body's where the root has none. */
+function sideways() {
+  const root = document.documentElement;
+  const [own, body] = [root, document.body].map((el) => getComputedStyle(el).overflowX);
+  return /^(hidden|clip)$/.test(own === 'visible' ? body : own) ? 0 : root.scrollWidth - root.clientWidth;
+}
+
+/* Runs in the page at each screenful. Remembers which text showed, as some hides again when scrolled past. */
+function noteText() {
+  window.checkSeen ??= new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.textContent.trim() && n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) window.checkSeen.add(n.parentElement);
+  }
+}
+
 /* Runs in the page. */
-function measure({ phone, first: firstWidth }) {
+function measure({ phone, extra, first: firstWidth }) {
   const found = [], skipped = {};
   const skip = (why, what) => { (skipped[why] ??= []).push(what); };
+  const words = (el) => (el.innerText ?? el.textContent).trim();   // an svg's elements have no innerText
+  const isButton = (el) => el.matches('input[type=submit],input[type=reset],input[type=button]');
   const name = (el) => {
     const id = el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : '';
-    const text = ((el.innerText ?? el.textContent) || el.getAttribute('aria-label') || el.labels?.[0]?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const text = (words(el) || (isButton(el) && el.value) || el.getAttribute('aria-label') || el.labels?.[0]?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     return `${el.tagName.toLowerCase()}${id}${text ? ` "${text}"` : ''}`;
   };
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const root = document.documentElement;
 
-  const extra = root.scrollWidth - root.clientWidth;
   if (extra > 1) {
     const clipped = (el) => {
       for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true;
@@ -145,18 +168,9 @@ function measure({ phone, first: firstWidth }) {
   };
 
   const pairs = {};
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const seen = new Set();
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    const el = n.parentElement;
-    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,:disabled,[aria-disabled=true]') || !shown(el) || window.textFit.forReaders(el)) continue;
-    seen.add(el);
-    if (el.closest('svg')) { skip('contrast of text in an svg', name(el)); continue; }
-    const range = document.createRange();
-    range.selectNodeContents(n);
-    const first = () => [...range.getClientRects()].find((r) => r.width > 2 && r.height > 2);
+  const judge = (el, first) => {
     const box = el.getBoundingClientRect();
-    if (!first() || box.width < 2 || box.height < 2) continue;
+    if (!first() || box.width < 2 || box.height < 2) return;
     // Centring a box wider than the window can leave its text outside.
     let r;
     for (const inline of ['center', 'start', 'end']) {
@@ -170,14 +184,30 @@ function measure({ phone, first: firstWidth }) {
     for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) faded.unshift(a);
     const layers = behind(el, r.left + r.width / 2, r.top + r.height / 2, faded);
     const ink = rgba(cs.webkitTextFillColor || cs.color);
-    if (!layers || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); continue; }
+    if (!layers || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); return; }
     const bg = flatten(layers, faded), fg = flatten([...layers, { el, color: ink }], faded), [hi, lo] = [light(fg), light(bg)].sort((a, b) => b - a);
     const ratio = (hi + 0.05) / (lo + 0.05), size = parseFloat(cs.fontSize);
     const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
-    if (ratio >= need) continue;
+    if (ratio >= need) return;
     const pair = pairs[`${hex(fg)} on ${hex(bg)}`] ??= { ratio, need, n: 0, sample: name(el) };
     pair.n++;
     pair.need = Math.max(pair.need, need);
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,:disabled,[aria-disabled=true]') || window.textFit.forReaders(el)) continue;
+    seen.add(el);
+    if (!shown(el)) { if (window.checkSeen.has(el)) skip('contrast of text that had hidden again', name(el)); continue; }
+    if (el.closest('svg')) { skip('contrast of text in an svg', name(el)); continue; }
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    judge(el, () => [...range.getClientRects()].find((r) => r.width > 2 && r.height > 2));
+  }
+  // What a field holds is not a text node.
+  for (const el of document.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea,select')) {
+    if ((isButton(el) || el.value) && !el.matches(':disabled,[aria-disabled=true]') && shown(el)) judge(el, () => el.getBoundingClientRect());
   }
   for (const [k, p] of Object.entries(pairs)) found.push(['contrast', `${k} is ${p.ratio.toFixed(2)}:1, needs ${p.need}:1, in ${p.n} place${p.n > 1 ? 's' : ''}, such as ${p.sample}`]);
 
@@ -192,7 +222,7 @@ function measure({ phone, first: firstWidth }) {
       const r = Math.max(...boxes.map((b) => b.right)), b = Math.max(...boxes.map((x) => x.bottom));
       return { el, l, t, r, b, x: (l + r) / 2, y: (t + b) / 2, small: r - l < 23.5 || b - t < 23.5 };
     }).filter(Boolean);
-    const inSentence = (el) => getComputedStyle(el).display === 'inline' && el.parentElement.innerText.trim().length > el.innerText.trim().length + 3
+    const inSentence = (el) => getComputedStyle(el).display === 'inline' && words(el.parentElement).length > words(el).length + 3
       && [...el.parentElement.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim().length > 2);
     for (const a of targets.filter((t) => t.small && !inSentence(t.el))) {
       const crowd = targets.find((b) => b !== a && !a.el.contains(b.el) && !b.el.contains(a.el) && (b.small
@@ -215,16 +245,19 @@ function measure({ phone, first: firstWidth }) {
   return { found, skipped };
 }
 
-// noindex or none as a whole directive, after a comma or a crawler's name; not max-image-preview:none.
-const KEPT_OUT = /(^|,)\s*([\w-]*bot\s*:\s*)?(noindex|none)\s*(,|$)/i;
+/* Whether one robots value, from a tag or a header, keeps a page out of the main search engines. It can open with the
+ * name of the one crawler it is for, and max-image-preview:none is not a none. */
+function keepsOut(value) {
+  const [, crawler, rest] = /^\s*(?!max-|unavailable)([\w-]+)\s*:(.*)$/is.exec(value) ?? [null, 'googlebot', value];
+  return /^(googlebot|bingbot)$/i.test(crawler) && rest.split(',').some((directive) => /^(noindex|none)$/i.test(directive.trim()));
+}
 
 /* Runs in the page. Only what Google's own documentation says matters. */
-function searchBasics(keptOut) {
-  const found = [], meta = (n) => document.querySelector(`meta[name="${n}" i]`)?.content.trim() ?? '';
+function searchBasics() {
+  const found = [], metas = (n) => [...document.querySelectorAll(`meta[name="${n}" i]`)].map((m) => m.content.trim()).filter(Boolean);
   const some = (what, list) => list.length && found.push(`${what}: ${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`);
-  if (keptOut.test(`${meta('robots')},${meta('googlebot')}`)) found.push('a robots tag keeps this page out of search results');
   if (!document.title.trim()) found.push('no title');
-  if (!meta('description')) found.push('no description');
+  if (!metas('description').length) found.push('no description');
   if (![...document.querySelectorAll('h1')].some((h) => h.textContent.trim())) found.push('no main heading (h1)');
   const links = [...document.links].map((a) => ({ a, text: (a.getAttribute('aria-label') || a.textContent || '').trim() || [...a.querySelectorAll('img')].map((i) => i.alt).join(' ').trim() }));
   some('links with no words', links.filter((l) => !l.text).map((l) => l.a.getAttribute('href')));
@@ -232,7 +265,7 @@ function searchBasics(keptOut) {
   some('links a search engine cannot follow', links.filter((l) => /^javascript:/i.test(l.a.getAttribute('href'))).map((l) => `"${l.text}"`));
   some('pictures with no alt attribute', [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => (i.getAttribute('src') || '').slice(0, 60)));
   for (const s of document.querySelectorAll('script[type="application/ld+json"]')) try { JSON.parse(s.textContent); } catch { found.push('structured data that is not valid JSON'); }
-  return found;
+  return { found, robots: ['robots', 'googlebot', 'bingbot'].flatMap(metas) };
 }
 
 /* Tab through the page. At each stop, the same patch of screen with and without focus must differ. */
@@ -247,25 +280,27 @@ async function walkFocus(page, width, height) {
     start.focus();
     start.remove();
   });
-  let stops = 0, ended = false;
+  let stops = 0, parts = 0, ended = false;
   while (stops < MAX_STOPS) {
     await page.keyboard.press(TAB);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const at = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) return null;
-      const again = !!el.dataset.walked;
+      const again = !!el.dataset.walked, same = el === window.checkStop;
       // Its labels count: a card that is one big label often shows the focus on its own edge.
       const boxes = [el, ...(el.labels ?? [])].map((e) => e.getBoundingClientRect());
       const x = Math.min(...boxes.map((r) => r.left)), y = Math.min(...boxes.map((r) => r.top));
       const w = Math.max(...boxes.map((r) => r.right)) - x, h = Math.max(...boxes.map((r) => r.bottom)) - y;
       el.dataset.walked = '1';
       const text = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('name') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      return { again, x, y, w, h, frame: el.tagName === 'IFRAME', name: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${text ? ` "${text}"` : ''}` };
+      return { again, same, x, y, w, h, frame: el.tagName === 'IFRAME', name: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${text ? ` "${text}"` : ''}` };
     });
     if (!at) { ended = true; break; }
+    if (at.same && ++parts < MAX_PARTS) continue;
     if (at.again) { skipped[`focus past ${at.name}, where Tab goes round in a loop`] = []; ended = true; break; }
     stops++;
+    parts = 0;
     if (at.frame) break;
     // Padded, so a ring drawn outside the element and a styled parent are in the patch.
     const x = Math.max(0, at.x - 12), y = Math.max(0, at.y - 12);
@@ -287,7 +322,7 @@ const answered = (response) => {
 };
 const open = async (page) => answered(await page.goto(url, { waitUntil: 'load', timeout: 30000 }));
 
-mkdirSync(opts.out, { recursive: true });
+try { mkdirSync(opts.out, { recursive: true }); } catch (e) { usage(`cannot use --out ${opts.out}: ${e.message}`); }
 // macOS 27 stops Playwright's Firefox reading ~/Library/Application Support, and Firefox then will not start.
 const home = opts.browser === 'firefox' && process.platform === 'darwin' ? mkdtempSync(join(tmpdir(), 'check-firefox-')) : '';
 process.on('exit', () => {
@@ -303,7 +338,8 @@ try {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(['error', e.message.split('\n')[0]]));
     await open(page);
-    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 30000 })
+      .catch(() => { throw new Error('a font was still loading after 30 seconds'); });
 
     const tag = `${opts.browser === 'chromium' ? '' : `${opts.browser}-`}${width}${opts.dark ? '-dark' : ''}`;
     const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
@@ -311,6 +347,7 @@ try {
     for (let y = 0; y < await tall() && shots < 30; y += height) {
       await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
       await page.waitForTimeout(400);   // lazy images and scroll-triggered reveals
+      await page.evaluate(noteText);
       await page.screenshot({ path: join(opts.out, `${tag}-${String(++shots).padStart(2, '0')}.png`), animations: 'disabled' });
     }
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -321,7 +358,7 @@ try {
     const found = phone && layout > width + 1 && !await page.$('meta[name=viewport]') ? [['overflow', 'no viewport meta tag, so a phone draws the desktop page, shrunk']] : [];
     await page.addScriptTag({ path: textFit });
     found.push(...(await page.evaluate(() => window.textFit())).map((f) => ['text', f.message]));
-    const m = await page.evaluate(measure, { phone, first: i === 0 });
+    const m = await page.evaluate(measure, { phone, extra: await page.evaluate(sideways), first: i === 0 });
     found.push(...m.found);
     const focus = i === 0 ? await walkFocus(page, width, height) : { found: [], skipped: {} };
     found.push(...focus.found, ...errors);
@@ -340,10 +377,12 @@ try {
       const page = await browser.newPage({ javaScriptEnabled, bypassCSP: true });
       const response = await open(page);
       const n = (await page.locator('body').innerText()).split(/\s+/).filter(Boolean).length;
-      return { n, found: await page.evaluate(searchBasics, KEPT_OUT), header: response?.headers()['x-robots-tag'] ?? '' };
+      const headers = (await response?.headersArray() ?? []).filter((h) => h.name.toLowerCase() === 'x-robots-tag').map((h) => h.value);
+      return { n, headers, ...await page.evaluate(searchBasics) };
     };
-    const { n, found, header } = await words(true), plain = await words(false);
-    if (KEPT_OUT.test(header)) found.push('an X-Robots-Tag header keeps this page out of search results');
+    const { n, found, robots, headers } = await words(true), plain = await words(false);
+    if (robots.some(keepsOut)) found.unshift('a robots tag keeps this page out of search results');
+    if (headers.some(keepsOut)) found.push('an X-Robots-Tag header keeps this page out of search results');
     if (plain.n < n / 2) found.push(`only ${plain.n} of the page's ${n} words are there without JavaScript, which some search engines do not run`);
     count += found.length;
     console.log(`\nsearch: ${found.length ? `${found.length} found` : 'nothing found'}`);
@@ -354,7 +393,7 @@ try {
     await open(page);
     for (let width = 320; width <= 1920; width += 40) {
       await page.setViewportSize({ width, height: 900 });
-      const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const over = () => page.evaluate(sideways);
       if (await over() <= 1) continue;
       answered(await page.reload());   // WebKit can keep a table's old width when a window shrinks
       const extra = await over();
