@@ -38,7 +38,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, existsSync, writeFileSync, rmSync, renameSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
-import { loadChromium, flag as argFlag, rejectUnknown } from './lib.mjs';
+import { loadChromium, flag as argFlag, rejectUnknown, within } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const VALUED = ['out', 'fps', 'size', 'workers', 'audio', 'stills', 'at'];
@@ -91,14 +91,6 @@ if (!stillsDir && !checkLoop && !checkText && spawnSync('ffmpeg', ['-version']).
 }
 
 const READY_MS = 30_000, SEEK_MS = 10_000;
-// Raced in Node, not in the page: a film that blocks its main thread never runs its own timer.
-// The abandoned evaluate rejects once the browser closes, so it gets a no-op handler.
-const within = (ms, what, pending) => {
-  let timer;
-  pending.catch(() => {});
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not settle in ${ms / 1000}s`)), ms); });
-  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
-};
 // The dB that brings the part of the track the film uses to -14 LUFS, short of a -1.5 dBTP peak.
 // Measured in stereo, as it is encoded: a mono file loses 3 dB a channel on the way.
 const audioGain = (file, seconds) => {

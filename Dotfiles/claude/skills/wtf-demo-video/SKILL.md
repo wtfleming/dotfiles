@@ -7,9 +7,10 @@ description: >-
   video, launch video, promo clip, product reel, animated walkthrough or "a
   video of this project": "make a video demoing this", "build a 15-second
   launch video", "/wtf-demo-video". NOT for screen-recording a live session,
-  editing existing footage, explaining how a mechanism works with no product to
-  show (wtf-explainer), an interactive explainer someone clicks through
-  (wtf-simulate), or a GIF of a UI bug.
+  editing existing footage, a story, a spoof or an animated film (wtf-film),
+  explaining how a mechanism works with no product to show (wtf-explainer), an
+  interactive explainer someone clicks through (wtf-simulate), or a GIF of a UI
+  bug.
 argument-hint: '[what to demo, length, format — e.g. "15s launch video, 16:9 and 9:16"]'
 ---
 
@@ -48,12 +49,15 @@ The skill's files, all under `~/.claude/skills/wtf-demo-video/`:
 |---|---|
 | `assets/index.html` | The empty starter: the page, the `seek(t)` contract and a preview loop. It has no look on purpose, since starter styling ends up in the film. |
 | `references/craft.md` | Numbers for story, text, motion, the camera, the cursor and transitions, the defaults that look generated, and how to write review notes. Read it before the beat sheet. |
+| `references/viewer.md` | Having the film watched by someone who has not seen the plan. |
 | `assets/kit.js` | `spring`, `track`, `layout`, `place`, plus `cursor()`, a pointer that enters, glides, clicks and leaves, and `terminal()`, which types commands and prints their output. Read its header comments before using them. |
 | `scripts/check-deps.sh` | Lists every missing dependency with its install command. |
 | `scripts/capture.mjs` | Screenshots states of the running app from a shot list, and cuts single elements out of the page. |
 | `scripts/render.mjs` | Renders stills, the video, a loop check or a reading-time check. |
 | `scripts/beat-track.mjs` | Synthesizes a backing track and its beat grid. |
 | `scripts/find-beats.mjs` | Finds the beat grid of a supplied track. |
+| `scripts/review.sh` | Turns the video into a contact sheet, a blurred grey one, a colour strip, or a motion strip of one stretch. |
+| `scripts/flash-check.mjs` | Screens the video for flashing that can cause a seizure. |
 
 ## 1. Set up the video directory, then check dependencies
 
@@ -138,7 +142,8 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
 ## 3. Write the beat sheet before any code
 
 Describe the video as moments, not adjectives: what is on screen at each
-timestamp and what changes between them. Use the user's beat sheet if they
+timestamp, what changes between them, and what carries over from each beat to
+the next. Use the user's beat sheet if they
 gave one. Otherwise draft one and get it approved, since it is the user's
 call. Read `references/craft.md` first. The shape that works for a 15-second
 launch:
@@ -249,9 +254,16 @@ node $R --out final-9x16.mp4 --size 1080x1920
 
 Check the encode with `ffprobe -v error -show_entries format=duration final.mp4`.
 Review the encoded file itself, not just the page:
-`ffmpeg -i final.mp4 -vf fps=1 stills/v%02d.png` for the whole film, or a burst
-of frames such as `ffmpeg -ss 3.5 -i final.mp4 -frames:v 6 -vf fps=12 stills/m%02d.png`
-for motion. List every stretch where the picture is frozen for 2 s or more:
+
+```sh
+V=~/.claude/skills/wtf-demo-video/scripts
+$V/review.sh sheet final.mp4          # review/sheet.png, sheet-grey.png and colours.png
+$V/review.sh strip final.mp4 3.5-4.5  # 12 pictures a second of one move
+node $V/flash-check.mjs final.mp4     # exit 1: flashing that can cause a seizure
+```
+
+A `FAIL` from the flash check is never a matter of taste: slow the flashing, dim it
+or make it smaller. `craft.md`, Reviewing, says how to read the pictures. List every stretch where the picture is frozen for 2 s or more:
 
 ```sh
 ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>freeze.log \
@@ -259,6 +271,9 @@ ffmpeg -hide_banner -i final.mp4 -vf freezedetect=n=0.003:d=2 -an -f null - 2>fr
 ```
 
 A hold on the last line is meant. One in the first three seconds is dead air.
+
+Then have the film watched once by a fresh viewer, as `references/viewer.md` says,
+and fix what they misread.
 
 ## 5. Optional extras, only when asked
 

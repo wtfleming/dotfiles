@@ -156,6 +156,23 @@ check "the baseline was unwound" "no" \
 check "and left no registration behind" "0" \
   "$(git -C "$REPO" worktree list --porcelain | grep -c 'verify-baseline' || true)"
 
+# The list is longer than a pipe holds, and the leftover is near its top. A reader that stops
+# at its match then kills the writer, and pipefail reports the match as a miss.
+echo "== a leftover is found in a long list of worktrees =="
+L="$WORK/tmp-long"; mkdir -p "$L"
+check "the first create works" "0" "$(run "$L" create --base "$BASE_SHA")"
+rm -rf "$L/verify-baseline/repo"
+long="$(printf '%0200d/%0200d/%0200d/%0200d' 0 0 0 0)"
+for k in $(seq 150); do
+  entry="$REPO/.git/worktrees/gone$k"; mkdir "$entry"
+  echo "$WORK/zzz/$long/$k/.git" > "$entry/gitdir"
+  echo ../.. > "$entry/commondir"
+  echo "$BASE_SHA" > "$entry/HEAD"
+done
+check "the list is longer than a pipe holds" "yes" \
+  "$([ "$(git -C "$REPO" worktree list --porcelain | wc -c)" -gt 100000 ] && echo yes || echo no)"
+check "create clears the leftover and works again" "0" "$(run "$L" create --base "$BASE_SHA")"
+
 echo
 if [ "$failures" -eq 0 ]; then
   echo "all checks passed"

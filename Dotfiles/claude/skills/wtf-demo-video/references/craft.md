@@ -18,6 +18,9 @@ reference, or a beat that breaks one on purpose, wins for that beat.
   workspace; bring the one control or result forward at 1.6–2× its real size,
   with its real labels; then carry it back into place. A camera drifting over
   a frozen screenshot is not the product acting.
+- **Something survives every boundary.** For each pair of beats, name what is in both and moves: the
+  cursor, the result, a card that becomes the next screen, the camera pushing into one. If nothing is,
+  it is a slide change, however good the rhythm. Bare cuts are for a burst of hits and the end card.
 - **The mark lands once**, at the end, centred, 15–30% of the frame width,
   carried or wiped in rather than faded. The call to action (a real button,
   the command to type) lands with it and holds 2–3 s to the last frame.
@@ -124,6 +127,11 @@ the reference, and add it to the beat sheet as banned for this film.
 - Describe each beat frame in one sentence as a stranger would. Anything you
   would have to explain is a problem.
 - Cover the words: do the pictures alone still tell it?
+- Find the subject in every picture of the blurred grey sheet
+  (`review.sh sheet`). Where you can't, it is told apart only by colour or detail.
+- Read the colour strip from left to right. It should change where the story does.
+- For each transition, ask whether a plain cut would be just as good. If it
+  would, cut.
 - Look at the frames either side of every cut (`--at` with the cut time
   ±0.2 s): a jump there is a problem.
 - Render a still (`--at`) at each highlight and click: it must sit on its
@@ -150,3 +158,8 @@ oversized-cursor skill in HyperFrames by HeyGen (Apache-2.0, see
 
 The beat-landing and one-direction rules are restated from Linnea by Emir C.
 (<https://github.com/emircesur/Linnea>, MIT, see `LICENSE-linnea`).
+
+The grey sheet, the colour strip and the plain-cut question are restated from
+Unparalleled Motion Design by Subhradeep Sarkar
+(<https://github.com/Phantom-Con-Artist/unparalleled-motion-design>, MIT, see
+`LICENSE-umd`).

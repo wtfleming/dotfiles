@@ -212,7 +212,7 @@ worktree_present() {
   # still exist.
   resolved="$(resolve_path "$wt")"
 
-  if [ ! -d "$wt" ] && git -C "$main" worktree list --porcelain | grep -qxF "worktree $resolved"; then
+  if [ ! -d "$wt" ] && grep -qxF "worktree $resolved" < <(git -C "$main" worktree list --porcelain); then
     git -C "$main" worktree remove --force "$resolved" 2>/dev/null || true
   fi
 

@@ -21,6 +21,15 @@ export function loadChromium() {
   }
 }
 
+/* Raced in Node, not in the page: a film that blocks its main thread never runs its own timer.
+   The abandoned promise rejects once the browser closes, so it gets a no-op handler. */
+export function within(ms, what, pending) {
+  let timer;
+  pending.catch(() => {});
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not settle in ${ms / 1000}s`)), ms); });
+  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
+}
+
 /* --name value from argv, or dflt when absent. Exits 2 if --name is given with no value. */
 export function flag(args, name, dflt) {
   const i = args.indexOf('--' + name);

@@ -386,6 +386,43 @@ the bibliography and its generators, about 60 functions (duplicates, one-liners,
 author's game engine, and a turning isometric view that `wtf-simulate` already has), and from the
 island the captions, pixel font, boat, whale and lighthouse.
 
+## Films
+
+`wtf-film` makes a film of any kind, in 3D by scripting Blender or drawn in 2D on a page. The 3D half came out of a 31-second anime
+homage whose script ran to 2,100 lines, and it keeps what that film and a realistic still life
+both needed: `kit.py`. It is one skill and not two because the story, the review, the sound and
+the checks are the same either way, and a film should not have to be 3D because the tool is. It is
+separate from `wtf-demo-video`, which shows a product from its screenshots.
+
+- The kit puts the built scene back before every frame, so shots cannot leak into each other.
+  The first film reset each object by hand.
+- **Action shots need a motion strip** before a full render. In the first film every still looked
+  right, and the strips showed a leap that held one pose and a run with the head cut off.
+- **The rehearsal measures what that film got wrong.** Run on it, a trial version took 35 seconds to find a
+  face hidden for two whole shots, a knife that kept leaving the frame and the held pose, all in stills that
+  had been looked at. Half of what it said was framed that way on purpose, so now a shot names what must be
+  seen, and only that is checked.
+- `sound()` sits in the shot, so `sounds.json` is made and not kept. Copied times went stale when a shot moved.
+- The drawn looks differ in how a mark is made, since three palettes are one look. `ink.js` prints one set of
+  shots in any of them. `wtf-demo-video`'s `render.mjs` films the page.
+- **A fresh viewer** (`wtf-demo-video/references/viewer.md`) sees the pictures and not the plan, and says what
+  happens. One, not a panel: the question is whether the story can be read, and one honest answer settles it.
+- `flash-check.mjs` and `review.sh` live in `wtf-demo-video`, and both video skills use them.
+  The first film failed the flash check.
+- The default sound bank is MuseScore General (MIT). Sonatina sounds better, but its licence
+  rules out advertising, so it takes a flag.
+
+The flash check, the sound effects, the three looks and the order for lighting a scene are
+adapted from [Unparalleled Motion Design](https://github.com/Phantom-Con-Artist/unparalleled-motion-design)
+(MIT). The rehearsal's idea of checking staging by rule is from
+[cinecode](https://github.com/zakariaf/cinecode), and measuring what hides the subject is from
+[blender-procedural-animation-skill](https://github.com/remi-kailli/blender-procedural-animation-skill), both
+MIT. The story rules and the way a look is described follow [anidoodle](https://github.com/alexgreensh/anidoodle)
+(Apache-2.0), whose 32 styles showed what 2D in code can be. All of that is restated and none of their
+code is here. Left out of the first one: its random direction picker, its palettes, its delivery gate, its Remotion
+recipes, and its beat finder, since `find-beats.mjs` does that. Nothing here makes voice-over or
+cuts filmed footage.
+
 ## Sketching a shape
 
 `wtf-show-me` draws the shape of a system, a change or a flow: pseudocode, a call tree, a

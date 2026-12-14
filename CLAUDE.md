@@ -31,7 +31,7 @@ home directory. Key consequences to keep in mind:
     and an `EXIT` trap names the step it stopped at — but neither tells you which of the
     later steps still need running.
   - **Swept whole** — `skills/`, `scripts/`, `reference/`, `agents/` and `commands/`
-    under `Dotfiles/claude/`, each copied as `cp -r .../X/. ~/.claude/X/`.
+    under `Dotfiles/claude/`, each copied as `cp -R .../X/. ~/.claude/X/`.
     New files *and* whole new subdirectories deploy with no change to the sync, so
     adding a skill, agent or command needs nothing here.
 - **Deleting or renaming a file here does not remove the deployed copy** — `cp` only
@@ -83,7 +83,7 @@ home directory. Key consequences to keep in mind:
 ## Conventions
 
 - Shell scripts target bash/zsh on macOS. Keep them `shellcheck`-clean — CI runs
-  the same set on every push:
+  the same set on every push, with the shellcheck version pinned in `lint.yml`:
   `shellcheck sync-dotfiles.sh install-dependencies-macos.sh bin/* Dotfiles/claude/scripts/*.sh Dotfiles/claude/skills/*/scripts/*.sh Dotfiles/claude/tests/*.sh Dotfiles/claude/evals/*/*.sh`
 - CI also parses the YAML frontmatter of every `SKILL.md`, agent and command. A header
   that does not parse registers wrong or not at all, and nothing else notices —
@@ -129,6 +129,11 @@ home directory. Key consequences to keep in mind:
   walk where nobody may walk and a map drawn from half the data, and its `check.mjs`, whose failure
   modes are a defect called clean, ordinary design reported until nobody reads it, and a page that
   never loaded reading as a pass. It needs `PLAYWRIGHT_DIR` too.
+  `film-smoke.sh` runs `wtf-film`'s scripts and the two `wtf-demo-video` scripts it shares, whose
+  failure modes are dangerous flashing passed as safe, a sound that lands off its frame, a
+  film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
+  A stand-in plays Blender in CI; where the real one is installed it also renders the starter and
+  rehearses four spoilt copies of it. It needs `PLAYWRIGHT_DIR` too, for the drawn films.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.
