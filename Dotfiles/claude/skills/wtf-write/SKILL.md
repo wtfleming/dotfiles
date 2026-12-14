@@ -105,9 +105,9 @@ flag it, leave it out and list it.
 - A heading names what its section holds, so a reader who skims only the headings gets the
   outline.
 - Link text names the target, never "here".
-- Add a picture only where there is something to see: a flow, a layout, a state. Draw it per
-  `~/.claude/skills/wtf-show-me/SKILL.md`. For a screen or a photo only the user can take,
-  name the shot and where it goes.
+- Add a picture only where there is something to see: a flow, a layout, a state, the parts of a
+  real object, the way to a place. Draw it per `~/.claude/skills/wtf-show-me/SKILL.md`. For a
+  screen or a photo only the user can take, name the shot and where it goes.
 - Restructuring an existing document: list its facts first. Each one ends up in the new
   version or in your notes as cut. Report every heading you renamed, because links to its
   `#anchor` break.

@@ -393,7 +393,7 @@ component tree, a shallow file tree, Mermaid, or any of those rendered as a `dif
 point is what changed. It is deliberately explicit-invoke — "show me how X works", "what
 shape is this change" — because a skill that fires on every "how does this work" adds a
 picture to answers that read fine as prose, and a diagram restating the paragraph above it
-costs the reader twice.
+costs the reader twice. It also draws a real object or a map, with `wtf-ui-design`'s scripts.
 
 Two rules carry most of its weight. It **picks a form by destination first**, which is the
 adaptation upstream did not need: a Mermaid fence renders in a GitHub body and stays raw
@@ -491,6 +491,8 @@ looking alike.
 `scripts/draw/` and `scripts/blender/` make pictures from code: a line drawing, a manual-style print, a
 cutaway, a screen print, a map and a realistic render. One model of a subject serves all but the map. The
 pictures are judged by eye. CI runs only the map, on data saved in the test, for its route, scale and holes.
+`wtf-show-me` uses the same scripts when a drawing or a map is asked for on its own, and `wtf-write` goes
+through it.
 
 Dashboards stay with `wtf-dashboard-design`, and the list of generated looks stays in
 `reference/ui-slop-patterns.md`.

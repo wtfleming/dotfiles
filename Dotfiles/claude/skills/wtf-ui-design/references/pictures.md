@@ -28,6 +28,13 @@ user were all in one style, give at least one of the three directions another.
 The others, and what each suits, are in [styles.md](styles.md): a realistic render, a service-manual print, a line
 drawing, a cutaway, a screen print and a real map.
 
+Two other skills make pictures for a page as well:
+
+- `~/.claude/skills/wtf-procgen/SKILL.md`: an invented landscape, map or creature, for games, the outdoors and playful
+  subjects. Use a still unless the movement is the point.
+- `~/.claude/skills/wtf-explainer/SKILL.md`: a short film of how something works, for a section further down. Place the
+  MP4 with `controls` and its finished drawing as the poster, so it does not start by itself.
+
 ## Flat drawings
 
 Aim for clean: few shapes, each one right. Looking at the render and patching it adds detail but seldom mends a

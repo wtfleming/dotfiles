@@ -85,7 +85,7 @@ to this, when the text around it supports the fact:
 
 | Skill | What it makes | Example |
 |---|---|---|
-| [`wtf-show-me`](Dotfiles/claude/skills/wtf-show-me/SKILL.md) | The smallest sketch that makes the point: a call tree, a file tree, a diff of either, Mermaid or one HTML page. | "show me how the sync works" |
+| [`wtf-show-me`](Dotfiles/claude/skills/wtf-show-me/SKILL.md) | The smallest sketch that makes the point: a call tree, a file tree, a diff of either, Mermaid or one HTML page. It can also draw a real object from its parts, or a map of a real place. | "show me how the sync works" |
 | [`wtf-explainer`](Dotfiles/claude/skills/wtf-explainer/SKILL.md) | A short animation of one mechanism, as a GIF, a video or stills. It plays where no JavaScript runs. | "a GIF of the retry queue for the README" |
 | [`wtf-simulate`](Dotfiles/claude/skills/wtf-simulate/SKILL.md) | An interactive page with a real simulation underneath, a guided tour and sliders that move real numbers. | "build an interactive explainer for TLS" |
 | [`wtf-demo-video`](Dotfiles/claude/skills/wtf-demo-video/SKILL.md) | A launch or demo video of a project, made from screenshots of its real interface. | "make a 15-second launch video" |
