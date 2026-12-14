@@ -81,7 +81,7 @@ const back = () => shape(block(-12, -8, 12, 8), C.sky, { corners: true, lift: 0 
 const MOON = [3.3, 2.5], WATER = [2.9, -2.35];
 
 function wait(i, n) {
-  const t = i / 24, bite = keys(i, [46, 0], [49, 1, strike], [54, 0.2], [58, 1, strike], [66, 0.5]);
+  const t = frame / FPS, bite = keys(i, [46, 0], [49, 1, strike], [54, 0.2], [58, 1, strike], [66, 0.5]);
   camera(0, 0, keys(i, [0, 1], [n, 1.06]), () => {
     back();
     moon(...MOON, 1);
@@ -97,7 +97,7 @@ function wait(i, n) {
 
 function pull(i) {
   // Brace, heave, slip forward, heave again, fall back.
-  const t = (72 + i) / 24, pose = keys(i, [0, [-5, 0.85, 0.75, 26, 6]], [10, [-18, 1.0, 0.55, 12, -8]], [20, [20, 0.55, 1.0, 62, 10], strike], [28, [2, 0.95, 0.7, 34, -4]], [38, [26, 0.72, 0.95, 44, 14], strike], [46, [34, 0.75, 0.85, 34, 18], settle]);
+  const t = frame / FPS, pose = keys(i, [0, [-5, 0.85, 0.75, 26, 6]], [10, [-18, 1.0, 0.55, 12, -8]], [20, [20, 0.55, 1.0, 62, 10], strike], [28, [2, 0.95, 0.7, 34, -4]], [38, [26, 0.72, 0.95, 44, 14], strike], [46, [34, 0.75, 0.85, 34, 18], settle]);
   const whole = keys(i, [10, 0], [28, 0.4], [34, 1]), up = keys(i, [10, 0], [20, 0.35], [28, 0.25], [38, 1, strike]), gone = keys(i, [42, 1], [52, 0]);   // after the catch: one thing to see at a time
   camera(keys(i, [26, -0.4], [38, 0]), keys(i, [26, -0.9], [38, 0]), keys(i, [0, 1.45], [26, 1.5], [38, 1]), () => {   // close, then back to take in both moons
     back();
@@ -120,7 +120,7 @@ function pull(i) {
 }
 
 function home(i, n) {
-  const t = (138 + i) / 24, x = keys(i, [0, -2.2], [n, 1.4, (v) => v]);
+  const t = frame / FPS, x = keys(i, [0, -2.2], [n, 1.4, (v) => v]);
   camera(0, 0.1, 1, () => {
     back();
     water(0, t);

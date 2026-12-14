@@ -37,7 +37,7 @@ mkdir -p "$cache"
 fetch() { # URL SHA256 NAME: the bank lands under its name only once its contents check out
     [ -f "$cache/$3" ] && return
     echo "downloading $3, once" >&2
-    curl -fsSL -o "$work/download" "$1" || die "could not download $1"
+    curl -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --retry 3 -o "$work/download" "$1" || die "could not download $1"
     if [[ $1 == *.zip ]]; then unzip -p "$work/download" "$3" >"$work/bank"; else mv "$work/download" "$work/bank"; fi
     [ "$(shasum -a 256 "$work/bank" | cut -d' ' -f1)" = "$2" ] || die "$3 is not the file this script was tested with"
     mv "$work/bank" "$cache/$3"
@@ -58,8 +58,8 @@ while read -r group programs; do
     [ "$group" = band ] && gain=$band
     swift -suppress-warnings "$here/render_midi.swift" "$work/$group.mid" "$work/$group.wav" "$seconds" "$cache/$bank" "$programs" </dev/null
     # Each group is brought to one level first, so --band means the same whatever the bank.
-    level=$(ffmpeg -nostdin -hide_banner -i "$work/$group.wav" -af volumedetect -f null - 2>&1 | sed -n 's/.*mean_volume: \(.*\) dB/\1/p')
-    awk -v l="${level:--91}" 'BEGIN { exit !(l > -80) }' || die "$group came out silent"
+    level=$(ffmpeg -nostdin -hide_banner -i "$work/$group.wav" -af volumedetect -f null - 2>&1 | sed -n 's/.*mean_volume: \(.*\) dB/\1/p') || true
+    awk -v l="${level:--91}" 'BEGIN { exit !(l > -80) }' || die "$group came out silent, or could not be read"
     inputs+=(-i "$work/$group.wav")
     chain+="[$count]volume=$(awk -v l="$level" -v g="$gain" 'BEGIN { print -24 - l + g }')dB[g$count];"
     names+="[g$count]"
@@ -67,7 +67,7 @@ while read -r group programs; do
 done <"$work/parts"
 
 master="${chain}${names}amix=inputs=$count:normalize=0,bass=g=3:f=90,acompressor=threshold=-16dB:ratio=2:attack=15:release=200"
-loud=$(ffmpeg -nostdin -hide_banner "${inputs[@]}" -filter_complex "$master,ebur128" -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1)
+loud=$(ffmpeg -nostdin -hide_banner "${inputs[@]}" -filter_complex "$master,ebur128" -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1) || true
 [ -n "$loud" ] || die "could not measure the mix"
 # 16-bit, because QuickTime and Music will not play the 32-bit float that comes out of the synth.
 ffmpeg -nostdin -loglevel error -y "${inputs[@]}" -filter_complex \

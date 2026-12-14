@@ -11,6 +11,7 @@ set -Eeuo pipefail
 SKILLS="$(cd "$(dirname "$0")/.." && pwd)/skills"
 FILM=$SKILLS/wtf-film DEMO=$SKILLS/wtf-demo-video/scripts
 : "${PLAYWRIGHT_DIR:?a folder with playwright installed}"
+PLAYWRIGHT_DIR=$(cd "$PLAYWRIGHT_DIR" && pwd)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
@@ -59,6 +60,12 @@ expect "flashing on every other frame of 120 a second fails" 1 "more than 3 flas
 expect "a missing film is not a pass" 2 "cannot read" node "$DEMO/flash-check.mjs" nothing.mp4
 head -c 3000 fast.mp4 > cut.mp4
 expect "a broken film is not a pass" 2 "cannot" node "$DEMO/flash-check.mjs" cut.mp4
+# With its index in front, a film cut short still opens. This one only flashes in the part that is gone.
+ffmpeg -loglevel error -y -f lavfi -i "color=black:s=320x180:r=30:d=6,format=gray,geq=lum='if(gt(T,4)*lt(mod(T*5,1),0.5),235,16)',noise=alls=20:allf=t" \
+  -pix_fmt yuv420p -movflags +faststart late.mp4
+expect "flashing late in a film fails" 1 "more than 3 flashes" node "$DEMO/flash-check.mjs" late.mp4
+head -c "$(($(wc -c < late.mp4) * 6 / 10))" late.mp4 > cut.mp4
+expect "a film that stops being readable is not a pass" 2 "to the end" node "$DEMO/flash-check.mjs" cut.mp4
 
 echo "review"
 mkdir "a film" && mv slow.mp4 "a film/"
@@ -84,6 +91,16 @@ read -r blow air < <(node -e '
   console.log(steps.find((s) => s > 1 && level(s) > top / 2), early[loud.indexOf(Math.max(...loud))]);')
 report "an impact lands on its time" "$(awk -v x="$blow" 'BEGIN { print (x >= 1.48 && x <= 1.52) }')" "wanted 1.5, got $blow"
 report "a whoosh is loudest on its time" "$(awk -v x="$air" 'BEGIN { print (x >= 0.45 && x <= 0.75) }')" "wanted 0.6, got $air"
+for kind in riser click step; do
+  echo "{ \"seconds\": 3, \"events\": [ { \"kind\": \"$kind\", \"at\": 1.5, \"pan\": -1 } ] }" > one.json
+  node "$FILM/scripts/sfx.mjs" one.json >/dev/null
+  read -r peak left right < <(node -e '
+    const b = require("fs").readFileSync("effects.wav").subarray(44), top = [0, 0]; let at = 0;
+    for (let i = 0; i < b.length / 4; i++) for (const s of [0, 1]) { const v = Math.abs(b.readInt16LE(i * 4 + s * 2)); if (v > top[s]) { top[s] = v; if (!s) at = i / 48000; } }
+    console.log(at, ...top);')
+  report "a $kind lands on its time, on its side" "$(awk -v x="$peak" -v l="$left" -v r="$right" 'BEGIN { print (x >= 1.4 && x <= 1.6 && l > 4 * r) }')" "peak at $peak, left $left, right $right"
+done
+node "$FILM/scripts/sfx.mjs" sounds.json >/dev/null
 cp effects.wav music.wav
 expect "effects over music" 0 "over the music" node "$FILM/scripts/sfx.mjs" sounds.json --music music.wav
 loud=$(ffmpeg -hide_banner -nostats -i mix.wav -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1)
@@ -125,6 +142,22 @@ printf 'from music import *\nnote("kazoo", 1.0, 0.5, "D4")\nsave()\n' > score/ba
 expect "an unknown voice is refused" 1 "no voice called" python3 score/bad.py score
 printf 'from music import *\nnote("oboe", 1.0, 0.5, "D4")\nsave()\n' > score/bad.py
 expect "a voice Sonatina lacks is refused" 1 "Sonatina has no oboe" python3 score/bad.py score --sonatina
+if [ "$(uname)" = Darwin ]; then
+  # The stand-in synth writes a tone, or with FAKE=silent nothing to hear. The bank is already in the cache.
+  mkdir -p bin cache/wtf-film && touch cache/wtf-film/MuseScore_General.sf2
+  cat > bin/swift <<'SH'
+#!/usr/bin/env bash
+ffmpeg -nostdin -loglevel error -y -f lavfi -i "sine=440:d=$5:r=48000,volume=$([ "${FAKE:-}" = silent ] && echo 0 || echo 1)" -ac 2 "$4"
+SH
+  chmod +x bin/swift
+  score() { (cd score && PATH="$WORK/bin:$PATH" XDG_CACHE_HOME="$WORK/cache" "$FILM/scripts/score.sh" 6); }
+  expect "score.sh mixes the groups" 0 "music.wav: 6s" score
+  loud=$(ffmpeg -hide_banner -nostats -i score/music.wav -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1)
+  report "the music is near -14 LUFS" "$(awk -v l="${loud:-0}" 'BEGIN { print (l > -16 && l < -12) }')" "$loud"
+  FAKE=silent expect "a silent group is refused" 2 "came out silent" score
+else
+  echo "  NOT RUN: score.sh needs macOS"
+fi
 
 echo "render"
 # The stand-in: 6 frames, each a grey of its own number. FAKE breaks it one way at a time.
@@ -145,6 +178,7 @@ k=0 before=0
 for f in ${frames//,/ }; do k=$((k + 1)); done
 for f in $([ -n "$frames" ] && echo "${frames//,/ }" || seq "${part%/*}" "${part#*/}" 5); do
   [ "${FAKE:-}" = crash ] && [ "$f" = 4 ] && { echo "Traceback: frame 4" >&2; exit 1; }
+  [ "${FAKE:-}" = slow ] && sleep 1
   [ "${FAKE:-}" = short ] && [ "$f" = 4 ] && continue
   grey=$((f * 40)); [ "${FAKE:-}" = leak ] && grey=$((grey + before)); before=30
   ffmpeg -nostdin -loglevel error -y -f lavfi -i "color=0x$(printf '%02x%02x%02x' "$grey" "$grey" "$grey"):s=64x36" -frames:v 1 "$out/$(printf %05d "$f").png"
@@ -161,6 +195,19 @@ touch frames/out/00099.png
 expect "a frame of an older cut is cleared, and the older film kept" 0 "now out-v1.mp4" "$R" out.mp4 --audio music.wav
 length=$(ffprobe -v error -select_streams v -show_entries stream=duration -of csv=p=0 out.mp4)
 report "longer music does not lengthen the film" "$(awk -v x="$length" 'BEGIN { print (x > 0.55 && x < 0.65) }')" "$length"
+heard() { ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 out.mp4; }
+report "the film has its sound" "$([ "$(heard)" = aac ] && echo 1 || echo 0)" "no audio stream"
+ffmpeg -loglevel error -y -i music.wav -t 0.2 brief.wav
+expect "a film with a brief track" 0 "6 frames" "$R" out.mp4 --audio brief.wav
+length=$(ffprobe -v error -select_streams v -show_entries stream=duration -of csv=p=0 out.mp4)
+report "shorter music does not cut the film" "$(awk -v x="$length" 'BEGIN { print (x > 0.55 && x < 0.65) }')" "$length"
+FAKE=slow "$R" stopped.mp4 >/dev/null 2>&1 & stopped=$!
+for _ in {1..100}; do [ -z "$(find frames/stopped -name log2 2>/dev/null)" ] || break; sleep 0.1; done
+workers=$(pgrep -P "$stopped" | tr '\n' ' ')
+kill "$stopped" && { wait "$stopped" || true; }
+sleep 0.3
+# shellcheck disable=SC2086 # one argument each
+report "a render that is stopped stops its Blenders" "$([ -n "$workers" ] && ! kill -0 $workers 2>/dev/null && echo 1 || echo 0)" "of '$workers' some live on"
 was=$(cksum < out.mp4)
 FAKE=crash expect "a crash stops the film and shows why" 2 "Traceback" "$R" out.mp4
 FAKE=short expect "a missing frame stops the film" 2 "expected 6 frames, got 5" "$R" out.mp4
@@ -179,15 +226,29 @@ for look in paper newsprint scratch; do
   sed "s/?? 'paper'/?? '$look'/" index.html > "$look.html"
   expect "the starter rehearses in $look" 0 "no faults" node "$N" "$look.html" --size 480x270
 done
-report "three looks are three pictures" "$(
-  for look in paper newsprint scratch; do node "$DEMO/render.mjs" "$look.html" --size 480x270 --stills "$look" --at 1 >/dev/null; done
-  [ "$(cat paper/*.png | cksum)" != "$(cat newsprint/*.png | cksum)" ] && [ "$(cat newsprint/*.png | cksum)" != "$(cat scratch/*.png | cksum)" ] && echo 1 || echo 0)" "two looks came out the same"
+for look in paper newsprint scratch; do
+  expect "a still in $look" 0 "wrote 1 still" node "$DEMO/render.mjs" "$look.html" --size 480x270 --stills "$look" --at 1
+done
+sums=$(cksum {paper,newsprint,scratch}/*.png | awk '{ print $1 }' | sort -u | wc -l | tr -d ' ')
+report "three looks are three pictures" "$([ "$sums" = 3 ] && echo 1 || echo 0)" "$sums different pictures"
 at=$(node -p 'JSON.parse(require("fs").readFileSync("sounds.json")).events.find((e) => e.kind === "impact").at')
 report "a sound is timed by its frame" "$([ "$at" = 4.583 ] && echo 1 || echo 0)" "frame 110 at 24 a second is 4.583, got $at"
 # page NAME SCRIPT: a film of one shot.
 page() { printf '<body style="margin:0"><script src="ink.js"></script><script>%s</script>' "$2" > "$1.html"; }
 page out "film('paper', [['one', 24, (i) => { shape(oval(9, 0, 1), '#f00'); watch('face', oval(9, 0, 1)); }]]);"
 expect "a face outside the frame fails" 1 "face is outside the frame on 24 of 24" node "$N" out.html --size 480x270
+page blind "film('newsprint', [['one', 24, () => { glow(0, 0, 2, 'orange'); place(0, 0, { size: [2, 1] }, () => shape(oval(0, 0, 1), '#f00')); }]]);"
+expect "a film that watches nothing is not a pass" 2 "framing was not checked" node "$N" blind.html --size 480x270
+report "a film with no sounds clears the old list" "$([ "$(node -p 'JSON.parse(require("fs").readFileSync("sounds.json")).events.length')" = 0 ] && echo 1 || echo 0)" "$(cat sounds.json)"
+page wide "film('paper', [['one', 24, () => { place(0, 0, { size: [9, 1] }, () => watch('wide', oval(0, 0, 1))); }]]);"
+expect "a thing stretched past the sides is outside the frame" 1 "wide is outside the frame" node "$N" wide.html --size 480x270
+echo '<p>hello' > plain.html
+expect "a page that is not a film could not run" 2 "not a drawn film" node "$N" plain.html
+PLAYWRIGHT_BROWSERS_PATH=$WORK/none expect "a missing browser is not a fault in the film" 2 "no browser" node "$N" out.html
+letters() { page "$1" "film('paper', [['one', 24, () => { $2 }]]);"; node "$DEMO/render.mjs" "$1.html" --size 480x270 --stills "$1" --at 0.5 >/dev/null; cksum < "$1/at-0.50.png"; }
+straight=$(letters straight "words('Up', 0, 0, 2, { align: 'center' });") leaning=$(letters leaning "words('Up', 0, 0, 2, { align: 'center', turn: 30 });")
+report "words turn with what they are on" "$([ "$leaning" != "$straight" ] && [ "$(letters turned "place(0, 0, { turn: 30 }, () => words('Up', 0, 0, 2, { align: 'center' }));")" = "$leaning" ] && echo 1 || echo 0)" "not the picture of words turned by themselves"
+report "words in a mirrored place still read forwards" "$([ "$(letters mirrored "place(0, 0, { size: [-1, 1] }, () => words('Up', 0, 0, 2, { align: 'center' }));")" = "$straight" ] && echo 1 || echo 0)" "not the picture of plain words"
 page leak "let n = 0; film('paper', [['one', 24, () => shape(oval(n++ / 20, 0, 1), '#f00')]]);"
 expect "a frame that depends on the last one fails" 1 "depends on the frames painted before it" node "$N" leak.html --size 480x270
 page throws "film('paper', [['one', 24, (i) => { if (i === 9) missing(); }]]);"
@@ -196,6 +257,9 @@ page odd "film('crayon', []);"
 expect "an unknown look is refused" 1 "no look called crayon" node "$N" odd.html --size 480x270
 cd ..
 
+report "the kit and the starter are valid Python" "$(python3 -c 'import sys
+for p in sys.argv[1:]: compile(open(p).read(), p, "exec")' "$FILM"/assets/*.py && echo 1 || echo 0)" "see above"
+skipped=
 if command -v blender >/dev/null; then
   mkdir real && cd real && cp "$FILM"/assets/*.py .
   for shape in 1920x1080 1080x1920; do
@@ -214,6 +278,27 @@ if command -v blender >/dev/null; then
   spoil "a caption over the face is named" "robot is hidden .* by 'CLICK'" 's/^click = words("CLICK", -7.2, 0.4, 2.6/click = words("CLICK", -5, 0, 4/; s/^    jump(i)$/    jump(i); show(click)/'
   spoil "a camera that misses the face fails" "robot is outside the frame" 's/(3.6, 0, keys(i, (9, 2.4), (18, 4.5), (28, 2.6)))/(3.6, 0, -1)/'
   spoil "a leap that holds one pose fails" "robot holds one pose" 's/(19, (-6, -55, -165, 1.0)), (25, (14, -20, -120, 1.1)), (28, (10, 0, -20, 0.7), settle)/(28, (10, 24, -150, 1.2))/'
+  # An opaque panel made with an alpha hides things too, and a sun has no size to put back.
+  cat > panel.py <<'PY'
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+import bpy
+start()
+bpy.context.scene.collection.objects.link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))
+face = box((1, 1, 1), flat("#ff0000"))
+card = panel(-8, -4.5, 8, 4.5, flat("#000000", alpha=0.9))
+look((0, -9, 0), (0, 0, 0))
+def covered(i, n):
+    show(card)
+    watch(face=face)
+def turning(i, n):
+    face.rotation_euler.z = i / 9
+    acts(figure=face)
+run([("covered", 24, covered), ("slides", 24, turning)])
+PY
+  expect "an opaque panel hides a face" 1 "covered: face is hidden on 24 of 24" blender -b --factory-startup --python-exit-code 1 -P panel.py -- --rehearse
+  expect "a figure of one stiff part holds its pose" 1 "slides: figure holds one pose" blender -b --factory-startup --python-exit-code 1 -P panel.py -- --rehearse
   expect "the starter's frames stand alone" 0 "holds" "$R" starter.mp4 --scale 25 --check
   expect "the starter passes the flash check" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" starter.mp4
   cat > camera.py <<'PY'
@@ -231,8 +316,8 @@ PY
     blender -b --factory-startup --python-exit-code 1 -P camera.py -- --scale 5
   cd ..
 else
-  echo "  NOT RUN: no blender here, so kit.py and film.py were not tested"
+  skipped=', but kit.py and film.py were only compiled: no blender here'
 fi
 
 [ "$failures" = 0 ] || { echo "$failures failed" >&2; exit 1; }
-echo "all passed"
+echo "all passed$skipped"

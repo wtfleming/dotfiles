@@ -7,7 +7,8 @@
 #                                      sounds.json. Exit 1: a fault. Exit 2: nothing to check
 #
 # Run it in the folder that has film.py. An existing OUT is kept under a number, never written over.
-# Frames go to frames/<OUT's name>/, emptied first, so no frame of an older cut can slip in (--check has its own).
+# Frames and logs go to a new folder in frames/<OUT's name>/, which is emptied first, so no frame of an older cut
+# can slip in (--check has its own).
 # BLENDER names another Blender.
 set -Eeuo pipefail
 
@@ -30,7 +31,8 @@ done
 BLENDER=${BLENDER:-blender}
 for tool in "$BLENDER" ffmpeg ffprobe; do command -v "$tool" >/dev/null || die "missing: $tool"; done
 
-film() { "$BLENDER" -b --factory-startup --python-exit-code 1 -P film.py -- --size "$size" --scale "$scale" "$@" </dev/null; }
+blend=("$BLENDER" -b --factory-startup --python-exit-code 1 -P film.py -- --size "$size" --scale "$scale")
+film() { "${blend[@]}" "$@" </dev/null; }
 
 table=$(film --list 2>&1) || { echo "$table" >&2; die "film.py failed before the first frame"; }
 read -r total fps < <(awk '$1 == "TOTAL" { print $2, $4 }' <<<"$table") || die "film.py printed no shot table: does it end with kit.run(...)?"
@@ -58,7 +60,7 @@ if [ "$check" = 1 ]; then
         film --out "$frames/alone" --frames "$f" >"$frames/log" 2>&1 || { tail -20 "$frames/log" >&2; exit 1; }
         png=$(printf '%05d.png' "$f")
         # PSNR and not a byte match: the GPU may round one pixel differently.
-        psnr=$(ffmpeg -nostdin -hide_banner -i "$frames/after/$png" -i "$frames/alone/$png" -lavfi psnr -f null - 2>&1 | sed -n 's/.*average:\([0-9.inf]*\).*/\1/p')
+        psnr=$(ffmpeg -nostdin -hide_banner -i "$frames/after/$png" -i "$frames/alone/$png" -lavfi psnr -f null - 2>&1 | sed -n 's/.*average:\([0-9.inf]*\).*/\1/p') || true
         if [ "$psnr" = inf ] || awk -v p="${psnr:-0}" 'BEGIN { exit !(p >= 50) }'; then echo "frame $f holds"; else
             echo "FAIL frame $f depends on the frame before it (psnr ${psnr:-unreadable}): see $frames/after and $frames/alone"
             bad=1
@@ -68,12 +70,19 @@ if [ "$check" = 1 ]; then
 fi
 
 start=$SECONDS pids=()
+# A render that is stopped takes its Blenders with it. One that outlives even that writes to a folder nobody reads.
+trap '[ "${#pids[@]}" = 0 ] || kill "${pids[@]}" 2>/dev/null || true' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+frames=$frames/$$
+mkdir "$frames"
 for ((k = 0; k < jobs; k++)); do
-    film --out "$frames" --part "$k/$jobs" >"$frames/log$k" 2>&1 &
+    exec "${blend[@]}" --out "$frames" --part "$k/$jobs" </dev/null >"$frames/log$k" 2>&1 &   # exec: so $! is Blender
     pids+=($!)
 done
 failed=0
 for k in "${!pids[@]}"; do wait "${pids[$k]}" || { failed=1; tail -20 "$frames/log$k" >&2; }; done
+pids=()
 [ "$failed" = 0 ] || die "a render failed; the last good $out is untouched"
 got=$(find "$frames" -name '*.png' | wc -l | tr -d ' ')
 [ "$got" = "$total" ] || die "expected $total frames, got $got"

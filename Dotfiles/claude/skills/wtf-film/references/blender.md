@@ -23,7 +23,7 @@ Checked on 5.3.1. Most scripts found online are for 4.x and fail on these:
   animals at a distance and people in silhouette, not realistic human faces.
 - `Cloud` with `toon()` is drawn smoke. With `mist()` it is a wisp of steam; a close, heavy cloud in
   the lit look needs a volume material, which is slow.
-- **The rehearsal looks at solid things.** Anything see-through is ignored, glow is not seen, and a caption
+- **The rehearsal looks at solid things.** Anything see-through is ignored (a `flat()` with an alpha counts once it is at 0.9), glow is not seen, and a caption
   counts as the whole box round its words. It looks at every second frame.
 - A `Cloud` hidden by `.set([])` is the only thing whose shape is cleared for you.
 - Outlines are a shell around the mesh. They break on open or paper-thin shapes, and their width is in

@@ -87,7 +87,8 @@ const toPixels = ([x, y]) => { const p = M.transformPoint({ x, y }); return [p.x
    A hand hangs on an arm by calling place inside place. */
 function place(x, y, { turn = 0, size = 1 }, draw) {
   const was = M;
-  M = M.translate(x, y).rotate(turn).scale(size, Array.isArray(size) ? undefined : size);
+  const [sx, sy = sx] = [size].flat();
+  M = M.translate(x, y).rotate(turn).scale(sx, sy);
   draw();
   M = was;
 }
@@ -122,7 +123,7 @@ function glow(x, y, r, colour, amount = 0.6) {
     return;
   }
   const [px, py] = toPixels([x, y]), size = Math.hypot(M.a, M.b) * r * DRAFT, light = d.createRadialGradient(px * DRAFT, py * DRAFT, 0, px * DRAFT, py * DRAFT, size);
-  light.addColorStop(0, colour); light.addColorStop(1, colour + '00');
+  light.addColorStop(0, colour); light.addColorStop(1, `rgb(from ${colour} r g b / 0)`);
   d.save(); d.globalAlpha = amount; d.fillStyle = light;
   d.fillRect(px * DRAFT - size, py * DRAFT - size, size * 2, size * 2);
   d.restore();
@@ -231,7 +232,8 @@ function setLettering() {
   for (const w of lettering) {
     M = w.m;
     const [x, y] = toPixels([w.x, w.y]), s = H / 1080;
-    g.save(); g.translate(x, y); g.rotate((-w.turn * Math.PI) / 180);
+    const flip = M.a * M.d > M.b * M.c ? -1 : 1;   // in a mirrored place() the words still read forwards
+    g.save(); g.translate(x, y); g.rotate(Math.atan2(flip * M.b, flip * M.a) - (w.turn * Math.PI) / 180);
     g.font = `${w.weight} ${w.size * Math.hypot(M.a, M.b)}px ${w.font}`; g.textAlign = w.align; g.fillStyle = w.colour;
     if (LOOK.name === 'paper') { g.shadowColor = 'rgba(10,12,24,0.5)'; g.shadowBlur = 7 * s; g.shadowOffsetY = 4 * s; }
     g.fillText(w.body, 0, 0);
@@ -261,7 +263,7 @@ const LOOKS = {
    hold: how many frames each set of marks lasts. The figures can move on every frame or on the same ones. */
 function film(look, shots, { fps = 24, hold = 3 } = {}) {
   const named = typeof look === 'string' ? { name: look } : look;
-  if (!LOOKS[named.name]) throw new Error(`no look called ${named.name}; there are ${Object.keys(LOOKS).join(', ')}`);
+  if (!Object.hasOwn(LOOKS, named.name)) throw new Error(`no look called ${named.name}; there are ${Object.keys(LOOKS).join(', ')}`);
   LOOK = { ...LOOKS[named.name], ...named };
   if (LOOK.name === 'paper') fibre = grain(512, 512, 5, 5200, 0.16);
   if (LOOK.name === 'newsprint') {
@@ -279,7 +281,7 @@ function film(look, shots, { fps = 24, hold = 3 } = {}) {
     while (i >= shots[k][1]) i -= shots[k++][1];
     asked.sounds.length = asked.watched.length = lettering.length = 0;
     M = new DOMMatrix([U, 0, 0, -U, W / 2, H / 2]);
-    for (const c of [g, d]) { c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = LOOK.ground; c.fillRect(0, 0, W, H); }
+    for (const c of [g, d]) { c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = LOOK.ground; c.fillRect(0, 0, W, H); }
     const whole = M;
     shots[k][2](i, shots[k][1]);
     M = whole;

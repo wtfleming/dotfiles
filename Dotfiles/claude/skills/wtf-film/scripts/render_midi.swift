@@ -41,11 +41,17 @@ try player.start()
 let file = try AVAudioFile(forWriting: URL(fileURLWithPath: args[2]), settings: format.settings)
 let buffer = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: 4096)!
 let total = AVAudioFramePosition(seconds * 48000)
+var refused = 0
 while engine.manualRenderingSampleTime < total {
     let count = AVAudioFrameCount(min(4096, total - engine.manualRenderingSampleTime))
     switch try engine.renderOffline(count, to: buffer) {
-    case .success: try file.write(from: buffer)
-    case .cannotDoInCurrentContext: continue   // Apple's word for "try again"
+    case .success:
+        try file.write(from: buffer)
+        refused = 0
+    case .cannotDoInCurrentContext:   // Apple's word for "try again"
+        refused += 1
+        if refused > 1000 { fatalError("the synth will not render") }
+        usleep(5000)
     default: fatalError("rendering stopped early")
     }
 }

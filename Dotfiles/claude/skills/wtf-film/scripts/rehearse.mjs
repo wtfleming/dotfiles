@@ -3,8 +3,8 @@
  *   node rehearse.mjs [index.html] [--size 1920x1080]
  *
  * Prints the shot table, writes sounds.json from the film's sound() calls, and checks two things: that what
- * watch() names stays inside the frame, and that a frame painted by itself is the one painted after others.
- * Exit 1: a fault, or the page threw. Exit 2: it could not run. For a Blender film use render.sh --rehearse.
+ * watch() names stays inside the frame, and that the middle frame of each shot, painted by itself, is the one painted
+ * after others. Exit 1: a fault, or the page threw. Exit 2: it could not run, or no shot calls watch(). For a Blender film use render.sh --rehearse.
  *
  * It cannot see one shape drawn over another: look at the strips for that.
  * Run it in the film's folder, where playwright is installed.
@@ -18,11 +18,12 @@ const args = process.argv.slice(2);
 rejectUnknown(args, ['size']);
 const [width, height] = flag(args, 'size', '1920x1080').split('x').map(Number);
 const film = path.resolve(args.find((a, k) => !a.startsWith('--') && args[k - 1] !== '--size') ?? 'index.html');
-if (!existsSync(film)) { console.error(`no such page: ${film}`); process.exit(2); }
-if (!(width > 0 && height > 0)) { console.error('--size takes WIDTHxHEIGHT'); process.exit(2); }
 
-const browser = await loadChromium().launch();
-let faults = 0;
+const stop = (text) => { console.error(text); process.exit(2); };
+if (!existsSync(film)) stop(`no such page: ${film}`);
+if (!(width > 0 && height > 0)) stop('--size takes WIDTHxHEIGHT');
+const browser = await loadChromium().launch().catch((e) => stop(`no browser: ${e.message}`));
+let faults = 0, watched = 0;
 const fail = (text) => { console.log(`FAIL ${text}`); faults++; };
 try {
   const open = async () => {
@@ -34,7 +35,7 @@ try {
   };
   const page = await open();
   const table = await page.evaluate(() => window.ASKED && { fps: FPS, frames: FRAMES, shots: SHOTS });
-  if (!table) throw new Error('not a drawn film: the page does not end with film(look, shots)');
+  if (!table) { await browser.close(); stop('not a drawn film: the page does not end with film(look, shots)'); }
   const { fps, frames, shots } = table, sounds = [], shotOf = [];
   for (const [name, n] of shots) {
     const start = shotOf.length;
@@ -48,9 +49,12 @@ try {
     // Half a frame in, so rounding cannot land on the one before.
     const said = await page.evaluate((t) => { seek(t); return ASKED; }, (f + 0.5) / fps).catch((e) => { throw new Error(`frame ${f}: ${e.message.split('\n')[0]}`); });
     for (const s of said.sounds) sounds.push({ at: Math.round((f / fps) * 1000) / 1000, ...s });
-    for (const w of said.watched) if (w.cut > 0.25) {
-      const key = `${shotOf[f].start} ${w.name}`;
-      cut.set(key, [...(cut.get(key) ?? []), { f, share: w.cut, who: w.name }]);
+    watched += said.watched.length;
+    const worst = {};   // a name may be watched twice on one frame
+    for (const w of said.watched) worst[w.name] = Math.max(worst[w.name] ?? 0, w.cut);
+    for (const [who, share] of Object.entries(worst)) if (share > 0.25) {
+      const key = `${shotOf[f].start} ${who}`;
+      cut.set(key, [...(cut.get(key) ?? []), { f, share, who }]);
     }
   }
   for (const rows of cut.values()) {
@@ -65,15 +69,15 @@ try {
     if (!(await shoot(page, f)).equals(await shoot(alone, f))) fail(`${shotOf[f].name}: frame ${f} depends on the frames painted before it`);
     await alone.close();
   }
-  if (sounds.length) {
-    writeFileSync('sounds.json', JSON.stringify({ seconds: frames / fps, events: sounds }, null, 1));
-    console.log(`REHEARSED sounds.json: ${sounds.length} sounds`);
-  }
-  console.log(faults ? `REHEARSED faults: ${faults}` : 'REHEARSED no faults');
+  // Written even when empty, or the sounds of an older cut would be mixed into this one.
+  writeFileSync('sounds.json', JSON.stringify({ seconds: frames / fps, events: sounds }, null, 1));
+  console.log(`REHEARSED sounds.json: ${sounds.length} sounds`);
+  if (faults) console.log(`REHEARSED faults: ${faults}`);
+  else console.log(watched ? 'REHEARSED no faults' : 'REHEARSED framing was not checked: no shot calls watch()');
 } catch (e) {
   console.error(e.message);
   faults++;
 } finally {
   await browser.close();
 }
-process.exitCode = faults ? 1 : 0;
+process.exitCode = faults ? 1 : watched ? 0 : 2;

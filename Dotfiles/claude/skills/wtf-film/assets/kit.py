@@ -423,12 +423,17 @@ def panel(x0, y0, x1, y1, mat, layer=1):
     return ob
 
 
+def _lens():
+    """The camera's inverse matrix, and what turns x / depth into the units words() uses."""
+    return cam.matrix_world.inverted(), max(WIDE, UNIT) * cam.data.lens / cam.data.sensor_width
+
+
 def on_screen(point):
     """Where a point in the scene lands, in the units words() uses, so a caption can follow a thing."""
     bpy.context.view_layer.update()
-    c = cam.matrix_world.inverted() @ Vector(point)
-    k = max(WIDE, UNIT) * cam.data.lens / cam.data.sensor_width / -c.z
-    return c.x * k, c.y * k
+    into, k = _lens()
+    c = into @ Vector(point)
+    return c.x * k / -c.z, c.y * k / -c.z
 
 
 # ---------------------------------------------------------------- acting and camera
@@ -542,6 +547,14 @@ def _points(ob, most=40):
     return [spots[k].co for k in range(0, len(spots), max(1, len(spots) // most))]
 
 
+def _see_through(ob):
+    mat = ob.active_material
+    if not mat or mat.surface_render_method != "BLENDED":
+        return False
+    fade = mat.node_tree.nodes.get("Mix")   # flat() with an alpha; at 1 it hides what is behind it
+    return not fade or fade.inputs[0].default_value < 0.899   # Blender keeps 0.9 as 0.8999...
+
+
 def _blocker(depsgraph, eye, at, own):
     """The object between the camera and a point, or None. See-through materials do not count."""
     way = at - eye
@@ -555,8 +568,7 @@ def _blocker(depsgraph, eye, at, own):
         ob = ob.original
         if ob in own:
             return None
-        mat = ob.active_material
-        if not ob.hide_render and not (mat and mat.surface_render_method == "BLENDED"):
+        if not ob.hide_render and not _see_through(ob):
             return ob
         left -= (where - start).length + 0.01
         start = where + way * 0.01
@@ -568,12 +580,11 @@ def _see(thing, depsgraph):
     own = [o for o in _parts(thing) if not o.hide_render]
     captions = []
     for ob in _over.objects:
-        mat = ob.active_material
-        if ob.type in {"MESH", "FONT"} and not ob.hide_render and not (mat and mat.surface_render_method == "BLENDED"):
+        if ob.type in {"MESH", "FONT"} and not ob.hide_render and not _see_through(ob):
             corners = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
             captions.append((min(c.x for c in corners), max(c.x for c in corners), min(c.y for c in corners), max(c.y for c in corners), ob))
     eye, total, seen, hidden, by = cam.matrix_world.translation, 0, 0, 0, {}
-    into, k = cam.matrix_world.inverted(), max(WIDE, UNIT) * cam.data.lens / cam.data.sensor_width
+    into, k = _lens()
     for ob in own:
         for local in _points(ob):
             at = ob.matrix_world @ local
@@ -596,10 +607,10 @@ def _see(thing, depsgraph):
 
 
 def _pose(root):
-    """Where each part is, with the figure's own travel and turning taken out."""
+    """Where the corners of each part are, with the figure's own travel and turning taken out."""
     where, way, _ = root.matrix_world.decompose()
     back = way.inverted()
-    return [back @ (o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8) - where) for o in _parts(root)]
+    return [back @ (o.matrix_world @ Vector(c) - where) for o in _parts(root) for c in o.bound_box]
 
 
 def _rehearse(shots, starts):
@@ -623,7 +634,7 @@ def _rehearse(shots, starts):
                 events.append({"kind": kind, "at": round(frame / fps, 3), **event})
             for who, root in _acting.items():
                 pose = _pose(root)
-                size = max(((a - b).length for a in pose for b in pose), default=0)
+                size = 2 * max((p.length for p in pose), default=0)
                 before = last.get(who)
                 same = before and before[0] == i - 1 and max((a - b).length for a, b in zip(pose, before[1])) < 0.004 * size
                 since = before[2] if same else i
@@ -653,11 +664,10 @@ def _rehearse(shots, starts):
                 print("FAIL %s: %s holds one pose for %d of %d frames, from frame %d (%.2fs)"
                       % (name, who, length + 1, n, start + since, (start + since) / fps))
                 faults += 1
-    if events:
-        total = starts[-1] + shots[-1][1]
-        with open("sounds.json", "w") as f:
-            json.dump({"seconds": round(total / fps, 3), "events": events}, f, indent=1)
-        print("REHEARSED sounds.json: %d sounds" % len(events))
+    # Written even when empty, or the sounds of an older cut would be mixed into this one.
+    with open("sounds.json", "w") as f:
+        json.dump({"seconds": round(sum(n for _, n, _ in shots) / fps, 3), "events": events}, f, indent=1)
+    print("REHEARSED sounds.json: %d sounds" % len(events))
     if not checked:
         print("REHEARSED nothing was checked: no shot calls watch() or acts()")
         sys.exit(2)
@@ -687,7 +697,7 @@ class _Built:
         self.objects = [(o, _keep(o.location), tuple(o.rotation_euler), _keep(o.scale), o.hide_render,
                          [s.material for s in o.material_slots], o.data.body if o.type == "FONT" else None)
                         for o in everything]
-        self.lamps = [(d, d.energy, _keep(d.color), d.size) for d in bpy.data.lights]
+        self.lamps = [(d, d.energy, _keep(d.color), getattr(d, "size", None)) for d in bpy.data.lights]   # only an area light has a size
         dof = cam.data.dof
         self.camera = (cam.data.lens, dof.use_dof, dof.aperture_fstop, dof.focus_distance)
         self.values = [(s, _keep(s.default_value)) for s in _sockets()]
@@ -701,7 +711,9 @@ class _Built:
             if body is not None and o.data.body != body:
                 o.data.body = body
         for d, energy, colour, size in self.lamps:
-            d.energy, d.color, d.size = energy, colour, size
+            d.energy, d.color = energy, colour
+            if size is not None:
+                d.size = size
         for socket, value in self.values:
             socket.default_value = value
         for cloud in Cloud.made:
