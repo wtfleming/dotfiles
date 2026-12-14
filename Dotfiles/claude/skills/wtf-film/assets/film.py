@@ -5,7 +5,8 @@ from math import pi, sin
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit
-from kit import Cloud, ball, box, flat, joint, keys, loft, look, panel, settle, show, sky, strike, toon, tube, turn, words
+from kit import (Cloud, acts, ball, box, flat, joint, keys, loft, look, panel, settle, show, sky, sound, strike, toon, tube,
+                 turn, watch, words)
 
 kit.start(look="toon", fps=24)
 
@@ -87,6 +88,9 @@ def s_title(i, n):
 def s_walk(i, n):
     walk(-9 + 10.5 * i / n, i)
     look((-1.5, -15, 1.4), (-1.2, 0, 2.6), lens=32)
+    watch(robot=head)
+    if i % 12 == 0:   # the legs pass, and a foot comes down
+        sound("step", robot, db=-14)
 
 
 def s_jump(i, n):
@@ -95,6 +99,10 @@ def s_jump(i, n):
         t = (i - 9) / 20
         dust.set([((1.5 + (k - 3) * 0.75 * settle(t), -0.3, 0.2 + 0.5 * t), (0.75 - 0.08 * abs(k - 3)) * (1 - t * t)) for k in range(7)] if t < 0.75 else [])
     look((3.4, -13, 0.9), (3.6, 0, keys(i, (9, 2.4), (18, 4.5), (28, 2.6))), lens=26, roll=-4)
+    watch(robot=head, switch=switch)
+    acts(robot=robot)
+    if i == 13:
+        sound("whoosh", db=-10, length=0.6, pan=-0.4, panTo=0.3)
 
 
 def s_hit(i, n):
@@ -104,6 +112,9 @@ def s_hit(i, n):
     kit.hide(*hills)
     kit.impact(INK, "#e0403f")
     look((8.5, -8, 1.2), (6, 0, 2.4), lens=24, roll=8, shake=0.1)
+    if i == 0:
+        sound("impact", db=-3, weight=0.8)
+        sound("click", switch, db=-8)
 
 
 def s_end(i, n):

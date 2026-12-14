@@ -2,6 +2,7 @@
 
   blender -b --factory-startup --python-exit-code 1 -P film.py -- [--list] [--frames 0-40,96] [--part 0/3]
                                                                   [--scale 50] [--size 1920x1080] [--out frames]
+  ... -- --rehearse     draws nothing: checks what watch() and acts() name, and writes sounds.json from sound()
 
 A shot is (name, frames, function). The function gets (i, n): the frame within the shot, and the shot's length.
 Before each frame the scene goes back to how film.py built it, so a frame depends only on its number and any
@@ -12,6 +13,7 @@ x to the right, y away from the viewer, z up. Colours are "#rrggbb". The toon lo
 look runs everything, words too, through a film-like curve that softens them.
 """
 import argparse
+import json
 import math
 import os
 import random
@@ -29,6 +31,7 @@ _p.add_argument("--part", default="0/1")
 _p.add_argument("--scale", type=int, default=100)
 _p.add_argument("--size", default="1920x1080")
 _p.add_argument("--list", action="store_true")
+_p.add_argument("--rehearse", action="store_true")
 args = _p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
 W, H = (int(v) for v in args.size.split("x"))
@@ -489,6 +492,179 @@ def look(eye, at, lens=35, roll=0.0, shake=0.0, fstop=None, focus=None):
         cam.data.dof.focus_distance = (Vector(focus if focus is not None else at) - eye).length
 
 
+# ---------------------------------------------------------------- rehearsal
+_watched, _acting, _heard = {}, {}, []   # what the shot asked for on this frame
+
+
+def watch(**things):
+    """In a shot: what the viewer must be able to see. watch(face=head, switch=switch). --rehearse fails where the
+    frame cuts it, or where anything hides it: the set, a caption, or the figure's own arm. Watch the part that
+    matters, such as a face, not a whole figure, and leave it out of a shot that hides it on purpose."""
+    _watched.update(things)
+
+
+def acts(**roots):
+    """In an action shot: a figure that must keep changing pose. acts(robot=robot). --rehearse fails on a held pose."""
+    _acting.update(roots)
+
+
+def sound(kind, thing=None, **event):
+    """On the frame a sound lands: if i == 28: sound("impact", switch, db=-3, weight=0.8). Its time is this frame's,
+    and it is panned to where the thing (or a point) is on screen. The rest is as sfx.mjs takes it."""
+    _heard.append((kind, thing, event))
+
+
+def _called(ob):
+    """What film.py calls an object, or the nearest thing it hangs on that has a name there."""
+    names = {}
+    for name, value in vars(sys.modules["__main__"]).items():
+        for item in value if isinstance(value, (list, tuple)) else (value,):
+            item = item.ob if isinstance(item, Cloud) else item
+            if isinstance(item, bpy.types.Object):
+                names.setdefault(item.name, name)
+    up = ob
+    while up is not None:
+        if up.name in names:
+            return names[up.name]
+        up = up.parent
+    return ob.name
+
+
+def _parts(thing):
+    thing = thing.ob if isinstance(thing, Cloud) else thing
+    return [o for o in (thing, *thing.children_recursive) if o.type != "EMPTY"]
+
+
+def _points(ob, most=40):
+    if ob.type != "MESH":
+        return [Vector(c) for c in ob.bound_box]
+    spots = ob.data.vertices
+    return [spots[k].co for k in range(0, len(spots), max(1, len(spots) // most))]
+
+
+def _blocker(depsgraph, eye, at, own):
+    """The object between the camera and a point, or None. See-through materials do not count."""
+    way = at - eye
+    left = way.length - 0.01
+    way.normalize()
+    start = eye.copy()
+    for _ in range(50):
+        hit, where, _n, _i, ob, _m = scene.ray_cast(depsgraph, start, way, distance=max(left, 0))
+        if not hit:
+            return None
+        ob = ob.original
+        if ob in own:
+            return None
+        mat = ob.active_material
+        if not ob.hide_render and not (mat and mat.surface_render_method == "BLENDED"):
+            return ob
+        left -= (where - start).length + 0.01
+        start = where + way * 0.01
+    return None
+
+
+def _see(thing, depsgraph):
+    """How much of a thing is outside the frame, how much of the rest is hidden, and by what."""
+    own = [o for o in _parts(thing) if not o.hide_render]
+    captions = []
+    for ob in _over.objects:
+        mat = ob.active_material
+        if ob.type in {"MESH", "FONT"} and not ob.hide_render and not (mat and mat.surface_render_method == "BLENDED"):
+            corners = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+            captions.append((min(c.x for c in corners), max(c.x for c in corners), min(c.y for c in corners), max(c.y for c in corners), ob))
+    eye, total, seen, hidden, by = cam.matrix_world.translation, 0, 0, 0, {}
+    into, k = cam.matrix_world.inverted(), max(WIDE, UNIT) * cam.data.lens / cam.data.sensor_width
+    for ob in own:
+        for local in _points(ob):
+            at = ob.matrix_world @ local
+            c = into @ at
+            total += 1
+            if c.z >= 0:
+                continue
+            x, y = c.x * k / -c.z, c.y * k / -c.z
+            if abs(x) > WIDE / 2 or abs(y) > UNIT / 2:
+                continue
+            seen += 1
+            over = next((o for x0, x1, y0, y1, o in captions if x0 <= x <= x1 and y0 <= y <= y1), None)
+            over = over or _blocker(depsgraph, eye, at, own)
+            if over:
+                hidden += 1
+                by[over] = by.get(over, 0) + 1
+    if not total:
+        return 1, 0, None
+    return 1 - seen / total, hidden / seen if seen else 0, max(by, key=by.get) if by else None
+
+
+def _pose(root):
+    """Where each part is, with the figure's own travel and turning taken out."""
+    where, way, _ = root.matrix_world.decompose()
+    back = way.inverted()
+    return [back @ (o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8) - where) for o in _parts(root)]
+
+
+def _rehearse(shots, starts):
+    fps = scene.render.fps
+    built, events, checked, faults = _Built(), [], 0, 0
+    global frame
+    for (name, n, act), start in zip(shots, starts):
+        bad, held, last = {}, {}, {}
+        for i in range(n):
+            built.restore()
+            frame = start + i
+            for asked in (_watched, _acting, _heard):
+                asked.clear()
+            act(i, n)
+            bpy.context.view_layer.update()
+            _over.view_layers[0].update()
+            for kind, thing, event in _heard:
+                if thing is not None and "pan" not in event:
+                    at = thing.matrix_world.translation if isinstance(thing, bpy.types.Object) else thing
+                    event = {"pan": round(max(-1, min(1, on_screen(at)[0] / WIDE * 1.6)), 2), **event}
+                events.append({"kind": kind, "at": round(frame / fps, 3), **event})
+            for who, root in _acting.items():
+                pose = _pose(root)
+                size = max(((a - b).length for a in pose for b in pose), default=0)
+                before = last.get(who)
+                same = before and before[0] == i - 1 and max((a - b).length for a, b in zip(pose, before[1])) < 0.004 * size
+                since = before[2] if same else i
+                last[who] = (i, pose, since)
+                if i - since > held.get(who, (0, 0))[1]:
+                    held[who] = (since, i - since)
+                checked += 1
+            if i % 2 and n > 1 or not _watched:
+                continue
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            for who, thing in _watched.items():
+                cut, hidden, by = _see(thing, depsgraph)
+                checked += 1
+                for what, share, limit in (("outside the frame", cut, 0.25), ("hidden", hidden, 0.4)):
+                    if share > limit:
+                        bad.setdefault((who, what), []).append((i, share, by))
+        # A quarter of a second in all, not in a row: a knife that leaves the frame at every step counts.
+        for (who, what), rows in bad.items():
+            if 2 * len(rows) >= min(fps / 4, n / 2):
+                i, share, by = max(rows, key=lambda r: r[1])
+                by = " by %s" % (repr(by.data.body) if by.type == "FONT" else _called(by)) if what == "hidden" else ""
+                print("FAIL %s: %s is %s on %d of %d frames, worst at frame %d (%.2fs), %d%%%s"
+                      % (name, who, what, min(2 * len(rows), n), n, start + i, (start + i) / fps, share * 100, by))
+                faults += 1
+        for who, (since, length) in held.items():
+            if length >= fps / 3:
+                print("FAIL %s: %s holds one pose for %d of %d frames, from frame %d (%.2fs)"
+                      % (name, who, length + 1, n, start + since, (start + since) / fps))
+                faults += 1
+    if events:
+        total = starts[-1] + shots[-1][1]
+        with open("sounds.json", "w") as f:
+            json.dump({"seconds": round(total / fps, 3), "events": events}, f, indent=1)
+        print("REHEARSED sounds.json: %d sounds" % len(events))
+    if not checked:
+        print("REHEARSED nothing was checked: no shot calls watch() or acts()")
+        sys.exit(2)
+    print("REHEARSED faults: %d" % faults if faults else "REHEARSED everything watched stays in sight, and every action keeps moving")
+    sys.exit(1 if faults else 0)
+
+
 # ---------------------------------------------------------------- running
 def _sockets():
     trees = [m.node_tree for m in bpy.data.materials if m.node_tree] + [w.node_tree for w in bpy.data.worlds if w.node_tree]
@@ -562,6 +738,8 @@ def run(shots):
             print("SHOT %-12s %5d-%-5d %6.2fs %5.2fs" % (name, s, s + n - 1, s / fps, n / fps))
         print("TOTAL %d frames %d fps %.3fs" % (total, fps, total / fps))
         return
+    if args.rehearse:
+        _rehearse(shots, starts)
     built, folder = _Built(), os.path.abspath(args.out)
     os.makedirs(folder, exist_ok=True)
     for f in _wanted(total):

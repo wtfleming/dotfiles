@@ -3,6 +3,8 @@
 #
 #   render.sh OUT.mp4 [--audio mix.wav] [--scale 50] [--size 1920x1080] [--jobs 3]
 #   render.sh OUT.mp4 --check          one frame alone and after others: they must match
+#   render.sh OUT.mp4 --rehearse       draws nothing: checks what the film's watch() and acts() name, and writes
+#                                      sounds.json. Exit 1: a fault. Exit 2: nothing to check
 #
 # Run it in the folder that has film.py. An existing OUT is kept under a number, never written over.
 # Frames go to frames/<OUT's name>/, emptied first, so no frame of an older cut can slip in (--check has its own).
@@ -10,16 +12,17 @@
 set -Eeuo pipefail
 
 die() { echo "$*" >&2; exit 2; }
-out='' audio='' scale=100 size=1920x1080 jobs=3 check=0
+out='' audio='' scale=100 size=1920x1080 jobs=3 check=0 rehearse=0
 while [ $# -gt 0 ]; do
     case $1 in
         --audio|--scale|--size|--jobs) [ $# -ge 2 ] || die "$1 needs a value"; printf -v "${1#--}" '%s' "$2"; shift 2 ;;
         --check) check=1; shift ;;
+        --rehearse) rehearse=1; shift ;;
         -*) die "unknown flag $1" ;;
         *) [ -z "$out" ] || die "one output file, not also $1"; out=$1; shift ;;
     esac
 done
-[ -n "$out" ] || die "usage: render.sh OUT.mp4 [--audio mix.wav] [--scale 50] [--size WxH] [--jobs 3] [--check]"
+[ -n "$out" ] || die "usage: render.sh OUT.mp4 [--audio mix.wav] [--scale 50] [--size WxH] [--jobs 3] [--check | --rehearse]"
 [[ $out == *.mp4 ]] || die "the output must end in .mp4: $out"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || die "--jobs needs a number: $jobs"
 [ -f film.py ] || die "no film.py here"
@@ -32,6 +35,15 @@ film() { "$BLENDER" -b --factory-startup --python-exit-code 1 -P film.py -- --si
 table=$(film --list 2>&1) || { echo "$table" >&2; die "film.py failed before the first frame"; }
 read -r total fps < <(awk '$1 == "TOTAL" { print $2, $4 }' <<<"$table") || die "film.py printed no shot table: does it end with kit.run(...)?"
 grep -E '^(SHOT|TOTAL) ' <<<"$table"
+
+if [ "$rehearse" = 1 ]; then
+    rc=0
+    said=$(film --rehearse 2>&1) || rc=$?
+    # A crash exits 1 as well, so only the last line says that the rehearsal finished.
+    grep -q '^REHEARSED ' <<<"$said" || { tail -20 <<<"$said" >&2; die "the rehearsal stopped"; }
+    grep -E '^(FAIL|REHEARSED) ' <<<"$said"
+    exit "$rc"
+fi
 
 name=$(basename "$out" .mp4)
 frames=frames/$name

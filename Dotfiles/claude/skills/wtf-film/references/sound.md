@@ -26,11 +26,13 @@ Ask what the film is for before choosing. Don't hint at a style by copying its t
 
 ## Effects
 
-- `at` in `sounds.json` is the moment that matters: the contact frame, the loudest point of a whoosh.
+- Call `sound()` on the frame that matters: the contact, the loudest point of a whoosh, the end of a riser.
+  `sfx.mjs` starts each sound early enough to land there. A `drone` starts on its frame.
 - Two or three layers make one real sound: an `impact` for the weight and a `click` for the contact.
 - Fewer is better. Mark the blow, the step and the door; not every move.
 - Keep steps and whooshes 8 to 12 dB under the main blow.
-- A small sound panned to where the thing is on screen does more than a loud one.
+- A small sound panned to where the thing is on screen does more than a loud one. Give `sound()` the thing,
+  or a point, and it does that.
 
 ## What you can check, and what you cannot
 

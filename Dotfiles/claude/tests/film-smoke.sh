@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Exercise wtf-film's scripts, and the flash check and review pictures it shares with wtf-demo-video.
 #
-# Their failure modes are dangerous flashing passed as safe, a sound that lands off its frame, and a
-# film joined from missing or stale frames.
+# Their failure modes are dangerous flashing passed as safe, a sound that lands off its frame, a
+# film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
 #
-# A stand-in plays Blender. With a real one on PATH the starter film is rendered as well.
+# A stand-in plays Blender. With a real one on PATH the starter film is rendered as well. The drawn
+# films need Playwright: PLAYWRIGHT_DIR is a folder that has it installed.
 set -Eeuo pipefail
 
 SKILLS="$(cd "$(dirname "$0")/.." && pwd)/skills"
 FILM=$SKILLS/wtf-film DEMO=$SKILLS/wtf-demo-video/scripts
+: "${PLAYWRIGHT_DIR:?a folder with playwright installed}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
@@ -131,6 +133,10 @@ cat > blender <<'SH'
 set -eu
 out=frames frames='' part=0/1
 while [ $# -gt 0 ]; do case $1 in
+  --rehearse) case ${FAKE:-} in
+      crash) echo "Traceback: frame 4" >&2; exit 1 ;;
+      hidden) echo "FAIL wide: face is hidden"; echo "REHEARSED faults: 1"; exit 1 ;;
+      *) echo "REHEARSED no faults"; exit ;; esac ;;
   --list) printf 'SHOT wide shot 0-5 0.00s 0.60s\nTOTAL 6 frames 10 fps 0.600s\n'; exit ;;
   --out) out=$2; shift ;; --frames) frames=$2; shift ;; --part) part=$2; shift ;;
 esac; shift; done
@@ -161,13 +167,53 @@ FAKE=short expect "a missing frame stops the film" 2 "expected 6 frames, got 5" 
 report "a failed render leaves the last film alone" "$([ "$was" = "$(cksum < out.mp4)" ] && echo 1 || echo 0)" "out.mp4 changed"
 expect "steady frames pass --check" 0 "holds" "$R" out.mp4 --check
 FAKE=leak expect "a frame that depends on the last one fails --check" 1 "FAIL frame 2" "$R" out.mp4 --check
+expect "a clean rehearsal passes" 0 "no faults" "$R" out.mp4 --rehearse
+FAKE=hidden expect "a fault fails the rehearsal" 1 "face is hidden" "$R" out.mp4 --rehearse
+FAKE=crash expect "a rehearsal that crashed is not a fault list" 2 "Traceback" "$R" out.mp4 --rehearse
 unset BLENDER
+
+echo "drawn"
+mkdir drawn && cd drawn && cp "$FILM"/assets/drawn/* . && ln -s "$PLAYWRIGHT_DIR/node_modules" node_modules
+N=$FILM/scripts/rehearse.mjs
+for look in paper newsprint scratch; do
+  sed "s/?? 'paper'/?? '$look'/" index.html > "$look.html"
+  expect "the starter rehearses in $look" 0 "no faults" node "$N" "$look.html" --size 480x270
+done
+report "three looks are three pictures" "$(
+  for look in paper newsprint scratch; do node "$DEMO/render.mjs" "$look.html" --size 480x270 --stills "$look" --at 1 >/dev/null; done
+  [ "$(cat paper/*.png | cksum)" != "$(cat newsprint/*.png | cksum)" ] && [ "$(cat newsprint/*.png | cksum)" != "$(cat scratch/*.png | cksum)" ] && echo 1 || echo 0)" "two looks came out the same"
+at=$(node -p 'JSON.parse(require("fs").readFileSync("sounds.json")).events.find((e) => e.kind === "impact").at')
+report "a sound is timed by its frame" "$([ "$at" = 4.583 ] && echo 1 || echo 0)" "frame 110 at 24 a second is 4.583, got $at"
+# page NAME SCRIPT: a film of one shot.
+page() { printf '<body style="margin:0"><script src="ink.js"></script><script>%s</script>' "$2" > "$1.html"; }
+page out "film('paper', [['one', 24, (i) => { shape(oval(9, 0, 1), '#f00'); watch('face', oval(9, 0, 1)); }]]);"
+expect "a face outside the frame fails" 1 "face is outside the frame on 24 of 24" node "$N" out.html --size 480x270
+page leak "let n = 0; film('paper', [['one', 24, () => shape(oval(n++ / 20, 0, 1), '#f00')]]);"
+expect "a frame that depends on the last one fails" 1 "depends on the frames painted before it" node "$N" leak.html --size 480x270
+page throws "film('paper', [['one', 24, (i) => { if (i === 9) missing(); }]]);"
+expect "a shot that throws fails and names the frame" 1 "frame 9" node "$N" throws.html --size 480x270
+page odd "film('crayon', []);"
+expect "an unknown look is refused" 1 "no look called crayon" node "$N" odd.html --size 480x270
+cd ..
 
 if command -v blender >/dev/null; then
   mkdir real && cd real && cp "$FILM"/assets/*.py .
   for shape in 1920x1080 1080x1920; do
     expect "the starter renders in Blender at $shape" 0 "144 frames" "$R" starter.mp4 --scale 12 --size "$shape"
   done
+  expect "the starter rehearses without a fault" 0 "everything watched stays in sight" "$R" starter.mp4 --rehearse
+  expect "its sounds come from its shots" 0 "7 sounds" node "$FILM/scripts/sfx.mjs" sounds.json
+  # spoil LABEL TEXT SED: the starter with one thing wrong must fail its rehearsal and say TEXT.
+  spoil() {
+    mkdir -p spoilt && cp kit.py spoilt/ && sed "$3" film.py > spoilt/film.py
+    ! cmp -s film.py spoilt/film.py || { report "$1" 0 "the starter changed, and this sed no longer spoils it"; return; }
+    (cd spoilt && "$R" x.mp4 --rehearse) > spoilt.txt 2>&1 && rc=0 || rc=$?
+    report "$1" "$([ "$rc" = 1 ] && grep -q "$2" spoilt.txt && echo 1 || echo 0)" "exit $rc: $(cat spoilt.txt)"
+  }
+  spoil "a pole in front of the face is named" "robot is hidden .* by pole" 's/^switch = loft/pole = box((1.2, 0.4, 14), DARK, loc=(3.4, -5, 5)); switch = loft/'
+  spoil "a caption over the face is named" "robot is hidden .* by 'CLICK'" 's/^click = words("CLICK", -7.2, 0.4, 2.6/click = words("CLICK", -5, 0, 4/; s/^    jump(i)$/    jump(i); show(click)/'
+  spoil "a camera that misses the face fails" "robot is outside the frame" 's/(3.6, 0, keys(i, (9, 2.4), (18, 4.5), (28, 2.6)))/(3.6, 0, -1)/'
+  spoil "a leap that holds one pose fails" "robot holds one pose" 's/(19, (-6, -55, -165, 1.0)), (25, (14, -20, -120, 1.1)), (28, (10, 0, -20, 0.7), settle)/(28, (10, 24, -150, 1.2))/'
   expect "the starter's frames stand alone" 0 "holds" "$R" starter.mp4 --scale 25 --check
   expect "the starter passes the flash check" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" starter.mp4
   cat > camera.py <<'PY'

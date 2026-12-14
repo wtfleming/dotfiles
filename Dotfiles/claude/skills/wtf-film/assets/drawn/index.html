@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>film</title>
+<style>html, body { margin: 0; overflow: hidden; background: #000; } canvas { display: block; }</style>
+</head>
+<body>
+<script src="ink.js"></script>
+<script>
+/* A working film to replace: a man fishing at night hooks the moon's reflection, and the moon leaves the sky.
+   The shot table is at the bottom. ?look=newsprint or ?look=scratch prints the same film another way. */
+const look = new URLSearchParams(location.search).get('look') ?? 'paper';
+
+// ---------------------------------------------------------------- palette: every colour in the film is here
+const C = {
+  paper: { sky: '#27506b', sea: ['#1d4055', '#17344a', '#10273a'], moon: '#f7dc93', shine: '#e9c878', hull: '#c1502f', rim: '#e8a765', coat: '#e0a93a', skin: '#e9b48c', cap: '#8c2f2a', dark: '#14202c', rod: '#d9a066', line: '#f3ecdd', light: '#ffe9ae' },
+  newsprint: { sky: fade('#4a4a4a', [0, 5], '#b4b4b4', [0, -1]), sea: ['#7d7d7d', '#5d5d5d', '#3a3a3a'], moon: '#ff7a1a', shine: '#ff8c33', hull: '#1c1c1c', rim: '#e8e8e8', coat: '#d8d8d8', skin: '#ffffff', cap: '#222222', dark: '#101010', rod: '#ffffff', line: '#ffffff', light: '#ffb070' },
+  scratch: { sky: fade('#000000', [0, 4.5], '#12161a', [0, -1]), sea: ['#12191d', '#0c1215', '#07090b'], moon: '#fff2c0', shine: '#ffe9a0', hull: '#3a1c12', rim: '#d88a58', coat: '#8f8a7c', skin: '#e0b898', cap: '#7c2c26', dark: '#0a0a0a', rod: '#d8a070', line: '#f4efe2', light: '#ffe2a0' },
+}[look];
+const EDGE = look === 'scratch' ? 0.045 : 0;
+
+// ---------------------------------------------------------------- set
+const HORIZON = -0.6;
+/* A band of sea, waves rolling past. The near bands move more. */
+function water(k, t) {
+  const top = HORIZON - 0.15 - k * 1.05, roll = (x) => top + (0.1 + 0.07 * k) * Math.sin(x * (1.5 - 0.25 * k) + t * (0.9 + 0.3 * k) + k * 2);
+  const crest = Array.from({ length: 41 }, (_, j) => -10 + j * 0.5).map((x) => [x, roll(x)]);
+  shape([[-10, -9], ...crest, [10, -9]], C.sea[k], { torn: true, corners: true, edge: EDGE * 0.7, edgeColour: '#8fa3ab' });
+}
+function moon(x, y, r, lit = 1) {
+  if (lit <= 0) return;
+  glow(x, y, r * 3.2, C.light, 0.5 * lit);
+  shape(oval(x, y, r * lit), C.moon);
+}
+/* The moon on the water: strips that slide about, or come together as it is pulled. whole is 0 to 1. */
+function reflection(x, y, t, whole = 0) {
+  for (let k = 0; k < 6; k++) {
+    const s = (k - 2.5) / 3, round = Math.sqrt(Math.max(0, 1 - s * s)) * 0.95;
+    const w = mix(0.95 - 0.1 * k + 0.22 * Math.sin(t * 2 + k * 1.9), round, whole), dx = mix(0.22 * Math.sin(t * 1.5 + k * 2.3), 0, whole);
+    shape(oval(x + dx, y - s * mix(1.25, 0.85, whole), w, mix(0.085, 0.2, whole), 18), C.shine, { lift: 0.3 });
+  }
+}
+
+// ---------------------------------------------------------------- the man and his boat
+/* pose: lean (degrees back), hands [x, y], rod (degrees), head (degrees). Returns where the tip of the rod is. */
+function boat(x, y, rock, [lean, hx, hy, rod, nod], { cargo = 0, lit = 0 } = {}) {
+  let tip;
+  place(x, y, { turn: rock }, () => {
+    if (lit) glow(1.15, 0.9, 4.2, C.light, 0.75 * lit);
+    place(-0.75, 0.35, { turn: lean }, () => {
+      shape([[-0.42, -0.3], [0.45, -0.3], [0.5, 0.5], [0.26, 1.25], [-0.22, 1.25], [-0.5, 0.5]], C.coat, { edge: EDGE });
+      place(0.05, 1.3, { turn: nod }, () => {
+        shape(oval(0.04, 0.32, 0.31, 0.34), C.skin, { lift: 0.6, edge: EDGE * 0.5 });
+        shape([[0.32, 0.36], [0.5, 0.27], [0.33, 0.2]], C.skin, { lift: 0.2 });                                // nose
+        shape(oval(0.2, 0.36, 0.035, 0.05, 10), C.dark, { lift: 0 });
+        shape([[-0.36, 0.45], [-0.3, 0.78], [0.06, 0.88], [0.34, 0.7], [0.62, 0.5], [0.3, 0.47]], C.cap, { lift: 0.6, edge: EDGE * 0.5 });
+        watch('his face', oval(0.04, 0.32, 0.33));
+      });
+      const shoulder = [0.1, 0.95], hand = [hx, hy], bend = elbow(shoulder, hand, 0.62, 0.6, -1);
+      if (rod != null) {
+        const a = (rod * Math.PI) / 180, end = [hx + 3.1 * Math.cos(a), hy + 3.1 * Math.sin(a)];
+        shape(limb([[hx - 0.5 * Math.cos(a), hy - 0.5 * Math.sin(a)], hand, end], 0.1, 0.045), C.rod, { lift: 0.6 });
+        tip = M.transformPoint({ x: end[0], y: end[1] });
+      }
+      shape(limb([shoulder, bend, hand], 0.36, 0.22), C.coat, { edge: EDGE });
+      shape(oval(hx, hy, 0.14), C.skin, { lift: 0.4 });
+    });
+    if (cargo) shape(oval(1.15, 0.75, 0.85 * cargo), C.moon);
+    shape([[-2.1, 0.75], [-1.75, 0.5], [0, 0.32], [1.75, 0.5], [2.25, 0.95], [1.75, -0.45], [0.6, -0.72], [-1, -0.7], [-1.75, -0.35]], C.hull, { edge: EDGE });
+    shape(limb([[-2.05, 0.68], [-1, 0.4], [0.4, 0.34], [1.6, 0.48], [2.2, 0.86]], 0.13), C.rim, { lift: 0.4 });
+  });
+  if (!tip) return null;
+  const back = M.inverse().transformPoint(tip);
+  return [back.x, back.y];
+}
+const string = (from, to, sag) => shape(limb([from, [mix(from[0], to[0], 0.5), mix(from[1], to[1], 0.5) - sag], to], 0.03), C.line, { lift: 0.2 });
+const back = () => shape(block(-12, -8, 12, 8), C.sky, { corners: true, lift: 0 });
+
+// ---------------------------------------------------------------- shots
+const MOON = [3.3, 2.5], WATER = [2.9, -2.35];
+
+function wait(i, n) {
+  const t = i / 24, bite = keys(i, [46, 0], [49, 1, strike], [54, 0.2], [58, 1, strike], [66, 0.5]);
+  camera(0, 0, keys(i, [0, 1], [n, 1.06]), () => {
+    back();
+    moon(...MOON, 1);
+    water(0, t);
+    water(1, t);
+    reflection(...WATER, t);
+    const tip = boat(-3, -1.55 + 0.06 * Math.sin(t * 2), 2 * Math.sin(t * 1.6), [keys(i, [46, 4], [54, -5]), 0.85, 0.75, 42 - 16 * bite, keys(i, [40, -14], [52, 6])]);
+    string(tip, [WATER[0] - 0.2, WATER[1] + 0.5], 0.5 * (1 - bite));
+    water(2, t);
+  });
+  if (i === 49) sound('click', WATER, { db: -12 });
+}
+
+function pull(i) {
+  // Brace, heave, slip forward, heave again, fall back.
+  const t = (72 + i) / 24, pose = keys(i, [0, [-5, 0.85, 0.75, 26, 6]], [10, [-18, 1.0, 0.55, 12, -8]], [20, [20, 0.55, 1.0, 62, 10], strike], [28, [2, 0.95, 0.7, 34, -4]], [38, [26, 0.72, 0.95, 44, 14], strike], [46, [34, 0.75, 0.85, 34, 18], settle]);
+  const whole = keys(i, [10, 0], [28, 0.4], [34, 1]), up = keys(i, [10, 0], [20, 0.35], [28, 0.25], [38, 1, strike]), gone = keys(i, [42, 1], [52, 0]);   // after the catch: one thing to see at a time
+  camera(keys(i, [26, -0.4], [38, 0]), keys(i, [26, -0.9], [38, 0]), keys(i, [0, 1.45], [26, 1.5], [38, 1]), () => {   // close, then back to take in both moons
+    back();
+    moon(...MOON, 1, gone);
+    water(0, t);
+    water(1, t);
+    const y = keys(i, [10, WATER[1]], [28, WATER[1] + 0.25], [38, 0.3, strike], [46, 0.9, settle], [53, 0.5]), x = keys(i, [28, WATER[0]], [38, 1.4], [53, -0.6, settle]);
+    if (i < 34) reflection(x, y, t, whole); else moon(x, y, 0.95);
+    const tip = boat(-3 + 0.5 * up, -1.5, keys(i, [10, -2], [20, 5], [28, 1], [38, 9, strike], [52, 3]), pose);
+    string(tip, i < 34 ? [x - 0.2, y + 0.6] : [x - 0.35, y + 0.82], 0);
+    water(2, t);
+    if (i >= 35) for (let k = 0; k < 9; k++) {   // water thrown up as it comes out
+      const a = 0.5 + k * 0.27, s = (i - 35) / 24, far = 2.6 + 3.6 * hash(k, 7);
+      const at = [1.9 + far * Math.cos(a) * (s + 0.08), -1.5 + far * Math.sin(a) * (s + 0.08) - 6 * s * s];
+      if (s < 0.8) shape(oval(...at, 0.13 * (1 - s * 0.9), 0.17 * (1 - s * 0.9), 10), C.shine, { lift: 0.5 });
+    }
+  });
+  if (i === 20) sound('whoosh', [0, 0], { db: -14, length: 0.5 });
+  if (i === 38) { sound('impact', [1.4, 0], { db: -4, weight: 0.5 }); sound('whoosh', WATER, { db: -9, length: 0.7 }); }
+}
+
+function home(i, n) {
+  const t = (138 + i) / 24, x = keys(i, [0, -2.2], [n, 1.4, (v) => v]);
+  camera(0, 0.1, 1, () => {
+    back();
+    water(0, t);
+    water(1, t);
+    reflection(x + 1.1, -2.6, t);
+    const stroke = Math.sin(t * 3.2);
+    boat(x, -1.5 + 0.06 * Math.sin(t * 2), 2.5 * Math.sin(t * 1.6), [-4 - 10 * stroke, 0.72 + 0.2 * stroke, 0.6, null, keys(i, [20, 0], [32, -16])], { cargo: 1, lit: 1 });
+    water(2, t);
+  });
+  if (i >= 34) words('A good night.', -7, 3.1, 0.85);
+  if (i % 47 === 12) sound('whoosh', [x, -2], { db: -20, length: 0.8, weight: 0.8 });
+}
+
+film(look, [['wait', 72, wait], ['pull', 66, pull], ['home', 78, home]]);
+</script>
+</body>
+</html>

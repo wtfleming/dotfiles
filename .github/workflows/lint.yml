@@ -158,12 +158,12 @@ jobs:
 
       # flash-check.mjs is the only check on flashing that can cause a seizure, so its failure
       # mode is a dangerous film passed as safe. wtf-film's own are a sound that lands off its
-      # frame, and a film joined from missing or stale frames.
+      # frame, a film joined from missing or stale frames, and a rehearsal that misses a fault.
       - name: install ffmpeg for the film smoke test
         run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
 
       - name: film smoke test
-        run: Dotfiles/claude/tests/film-smoke.sh
+        run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/film-smoke.sh
 
       # A skill, agent or command whose YAML header does not parse registers wrong or
       # not at all, and nothing else here would notice -- shellcheck skips markdown and

@@ -130,9 +130,10 @@ home directory. Key consequences to keep in mind:
   modes are a defect called clean, ordinary design reported until nobody reads it, and a page that
   never loaded reading as a pass. It needs `PLAYWRIGHT_DIR` too.
   `film-smoke.sh` runs `wtf-film`'s scripts and the two `wtf-demo-video` scripts it shares, whose
-  failure modes are dangerous flashing passed as safe, a sound that lands off its frame, and a
-  film joined from missing or stale frames. A stand-in plays Blender in CI; where the real one is
-  installed it also renders the starter.
+  failure modes are dangerous flashing passed as safe, a sound that lands off its frame, a
+  film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
+  A stand-in plays Blender in CI; where the real one is installed it also renders the starter and
+  rehearses four spoilt copies of it. It needs `PLAYWRIGHT_DIR` too, for the drawn films.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.
