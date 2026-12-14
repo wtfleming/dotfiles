@@ -11,15 +11,17 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # Pinned to a commit for the reason lint.yml gives.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      # resolve-scope.sh is almost entirely branching -- the shape dispatch, the three-step fall-through, the correspondence states. It
-      # is the single authority on what every review reads, so a wrong answer is a
-      # confident report about the wrong code, and shellcheck cannot reach any of it.
+      # resolve-scope.sh is almost entirely branching -- the shape dispatch, the three-step
+      # fall-through, the correspondence states. It is the single authority on what every
+      # review reads, so a wrong answer is a confident report about the wrong code, and
+      # shellcheck cannot reach any of it.
       - name: resolve-scope smoke test
         run: Dotfiles/claude/tests/resolve-scope-smoke.sh
 

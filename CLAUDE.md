@@ -92,8 +92,9 @@ home directory. Key consequences to keep in mind:
   and has a description, and that no instruction file holds a character a reviewer cannot
   see.
 - The smoke tests in `Dotfiles/claude/tests/` are the only checks that *execute* anything.
-  **No push or PR runs them**, because they are too slow: after changing a script, run its test
-  locally. `gh workflow run smoke.yml --ref <branch>` runs them all. Each one is there because its script fails in a way no static check reaches.
+  **No push or PR runs them**, because they are too slow: after changing a script, run its
+  test locally. `gh workflow run smoke.yml --ref <branch>` runs them all. Each one is
+  there because its script fails in a way no static check reaches.
   `resolve-scope.sh` is almost entirely branching and is the single authority on what every
   review reads, so a wrong answer there is a confident report about the wrong code.
   `baseline-worktree.sh` builds and destroys git worktrees, so its failure modes are a
