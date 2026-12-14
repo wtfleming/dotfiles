@@ -1,7 +1,7 @@
 # Drawing pictures with these scripts
 
-Copy the skill's `scripts/draw/` and `scripts/blender/` into a scratch directory, run `npm ci` in `draw/`, and run the
-commands from the scratch directory itself. `node <script>` alone shows its usage. [styles.md](styles.md) says which picture suits
+Copy `scripts/draw/` and `scripts/blender/` from `~/.claude/skills/wtf-ui-design/` into a scratch directory, run `npm ci`
+in `draw/`, and run the commands from the scratch directory itself. `node <script>` alone shows its usage. [styles.md](styles.md) says which picture suits
 what.
 
 | Picture | Command |
@@ -10,6 +10,13 @@ what.
 | Screen print | `node draw/print.mjs tap.mjs tap.png`, then save as AVIF |
 | Map | `node draw/map.mjs place.json place.svg`: settings are listed in `map.mjs` |
 | Realistic | `node draw/export.mjs tap.mjs tap.obj`, then a Blender scene like `blender/valve.py` |
+
+Show an SVG with `<img>`, not pasted into the page: a map's styles would change the page's own text. For a page that has
+to be one file, make the `src` a data URI:
+
+```sh
+echo "data:image/svg+xml;base64,$(base64 < place.svg | tr -d '\n')"
+```
 
 ## A new subject
 
