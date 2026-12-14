@@ -69,10 +69,11 @@ brew install imagemagick
 # the wtf-demo-video skill renders with node.
 brew install node gh
 
-# Encodes rendered frames to video for the wtf-demo-video skill
+# Encodes rendered frames to video for the wtf-demo-video and wtf-film skills
 brew install ffmpeg
 
-# Pictures for the wtf-ui-design skill: svgo shrinks SVGs, blender renders from scripts
+# Pictures for the wtf-ui-design skill: svgo shrinks SVGs, blender renders from scripts.
+# The wtf-film skill makes whole films with blender.
 brew install svgo
 if [ ! -d /Applications/Blender.app ]; then
     brew install --cask blender

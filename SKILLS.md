@@ -89,6 +89,7 @@ to this, when the text around it supports the fact:
 | [`wtf-explainer`](Dotfiles/claude/skills/wtf-explainer/SKILL.md) | A short animation of one mechanism, as a GIF, a video or stills. It plays where no JavaScript runs. | "a GIF of the retry queue for the README" |
 | [`wtf-simulate`](Dotfiles/claude/skills/wtf-simulate/SKILL.md) | An interactive page with a real simulation underneath, a guided tour and sliders that move real numbers. | "build an interactive explainer for TLS" |
 | [`wtf-demo-video`](Dotfiles/claude/skills/wtf-demo-video/SKILL.md) | A launch or demo video of a project, made from screenshots of its real interface. | "make a 15-second launch video" |
+| [`wtf-film`](Dotfiles/claude/skills/wtf-film/SKILL.md) | A short film in any style, modelled, lit and animated by scripting Blender, with a score and sound effects made from code. It shows you three looks to pick from first. | "a 30-second film in the style of a 90s mecha anime" |
 | [`wtf-procgen`](Dotfiles/claude/skills/wtf-procgen/SKILL.md) | A world, a landscape or a creature drawn by code from a seed, with no image files: a live page, a GIF, a video, stills, or code for your game. | "generate a pixel-art island I can reroll" |
 
 ### What they look like
@@ -116,6 +117,11 @@ carries one web request through a town and each building adds its milliseconds:
 given four seeds:
 
 ![Four different pixel-art islands seen from above, with moving sea, villages, rivers and forests](docs/images/wtf-procgen.webp)
+
+`wtf-film` makes films in Blender from a script. These are frames of the six-second film it
+ships with:
+
+![Four frames of a cartoon: a small green robot walks across a desert, leaps, and lands on a big red button](docs/images/wtf-film.webp)
 
 ## Learning
 

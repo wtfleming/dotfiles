@@ -386,6 +386,29 @@ the bibliography and its generators, about 60 functions (duplicates, one-liners,
 author's game engine, and a turning isometric view that `wtf-simulate` already has), and from the
 island the captions, pixel font, boat, whale and lighthouse.
 
+## Films
+
+`wtf-film` makes a film of any kind by scripting Blender. It came out of a 31-second anime
+homage whose script ran to 2,100 lines, and it keeps what that film and a realistic still life
+both needed: `kit.py`. It is separate from `wtf-demo-video` because nothing about the two is
+shared but the idea that a frame depends only on its number. One paints a web page from
+screenshots, the other builds and lights a world.
+
+- The kit puts the built scene back before every frame, so shots cannot leak into each other.
+  The first film reset each object by hand.
+- **Action shots need a motion strip** before a full render. In the first film every still looked
+  right, and the strips showed a leap that held one pose and a run with the head cut off.
+- `flash-check.mjs` and `review.sh` live in `wtf-demo-video`, and both video skills use them.
+  The first film failed the flash check.
+- The default sound bank is MuseScore General (MIT). Sonatina sounds better, but its licence
+  rules out advertising, so it takes a flag.
+
+The flash check, the sound effects, the three looks and the order for lighting a scene are
+adapted from [Unparalleled Motion Design](https://github.com/Phantom-Con-Artist/unparalleled-motion-design)
+(MIT). Left out: its random direction picker, its palettes, its delivery gate, its Remotion
+recipes, and its beat finder, since `find-beats.mjs` does that. Nothing here makes voice-over or
+cuts filmed footage.
+
 ## Sketching a shape
 
 `wtf-show-me` draws the shape of a system, a change or a flow: pseudocode, a call tree, a
