@@ -9,7 +9,7 @@
 #
 # Writes NAME/NAME.mp4, and everything the app and shot-scraper printed to NAME/record.log.
 # The storyboard runs inside NAME/, so its own screenshots from two sides stay apart.
-# Exits 1 with no video if the recording failed, 2 if it was not started.
+# Exits 1 with no video if the recording failed, 2 if it was not started, which leaves an earlier video alone.
 set -Eeuo pipefail
 
 SHOT_SCRAPER=shot-scraper@1.12
@@ -22,7 +22,6 @@ shift 3
 [ -f "$storyboard" ] || die "no such storyboard: $storyboard"
 [[ $name =~ ^[A-Za-z0-9_-]+$ ]] || die "NAME is letters, digits, - and _: $name"
 for tool in uvx ffmpeg lsof; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
-rm -f "${name:?}/$name.webm" "${name:?}/$name.mp4"
 mkdir -p "$name"
 port=
 
@@ -32,8 +31,9 @@ if [[ $target =~ ^https?:// ]]; then
     URL=$target awk '/^url:/ { print "url: \"" ENVIRON["URL"] "\""; next } { print }' "$storyboard" > "$name/storyboard.yml"
 else
     [ -d "$target" ] || die "not a checkout or a URL: $target"
-    # Without $TREE outside a comment, both sides would film the same code.
-    grep -qE '^[^#]*[$][{]?TREE' "$storyboard" || die "$storyboard never uses \$TREE, so it would film the same code on both sides"
+    # server: and the indented lines under it, without comments. If $TREE is not there, both sides film the same code.
+    server=$(awk '/^[^ \t#-]/ { on = /^server:/ } on { sub(/(^|[ \t])#.*/, ""); print }' "$storyboard")
+    [[ $server =~ \$\{?TREE ]] || die "the server: in $storyboard never uses \$TREE, so it would film the same code on both sides"
     # The port in a top-level url: such as http://localhost:3000/orders
     port=$(sed -nE 's#^url:[[:space:]]*["'\'']?https?://[^/:]+:([0-9]+).*#\1#p' "$storyboard")
     [ -n "$port" ] || die "$storyboard needs a top-level url: with a port, such as http://localhost:3000/"
@@ -45,6 +45,7 @@ else
     cp "$storyboard" "$name/storyboard.yml"
 fi
 
+rm -f "$name/$name.webm" "$name/$name.mp4"
 rc=0
 (cd "$name" && uvx "$SHOT_SCRAPER" video storyboard.yml -o "$name.webm" --mp4 --fail "$@") > "$name/record.log" 2>&1 || rc=$?
 

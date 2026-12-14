@@ -58,6 +58,7 @@ YML
 {
 sed 's/"\$TREE"/new/' story.yml > fixed-tree.yml
 { echo '# uses $TREE'; cat fixed-tree.yml; } > commented.yml
+{ echo 'sh: ls "$TREE"'; cat fixed-tree.yml; } > seed-only.yml
 }
 { cat story.yml; echo '# FAIL'; } > failing.yml
 grep -v '^server' story.yml > noserver.yml
@@ -80,12 +81,13 @@ check "the old code" 0 old story.yml before old
 check "the new code, after a server that outlives its wrapper" 0 new story.yml after new
 check "a failed run removes the earlier video and its own" 1 none failing.yml after new
 check "a storyboard that names one checkout" 2 none fixed-tree.yml side old
+check "a storyboard that only seeds from the checkout" 2 none seed-only.yml side old
 check "a storyboard that only mentions TREE in a comment" 2 none commented.yml side old
 
 python3 -m http.server "$PORT" --directory old >/dev/null 2>&1 &
 HELD=$!
 for _ in $(seq 50); do curl -fs "http://localhost:$PORT/" >/dev/null && break; sleep 0.1; done
-check "a port that is already in use" 2 none story.yml after new
+check "a port that is already in use" 2 old story.yml before new
 check "an app that is already running" 0 old noserver.yml running "http://localhost:$PORT/"
 check "a URL for a storyboard with a server" 2 none story.yml side "http://localhost:$PORT/"
 if kill -0 "$HELD" 2>/dev/null; then
