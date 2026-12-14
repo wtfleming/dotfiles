@@ -8,7 +8,7 @@ description: >-
   /wtf-create-pr, then hand it to wtf-babysit-pr. Stops for the user once, at
   intake, and otherwise only on a decision that is theirs. Use only when the user
   invokes it by name: "/wtf-ship-it", "wtf-ship-it this ticket". Expensive by design —
-  several review rounds, a verification pass and a babysit. Worth it for risky work, such
+  a review by several agents, a verification pass and a babysit. Worth it for risky work, such
   as concurrency, cleanup after a kill, or support for several tool versions; a plain
   prompt is enough for an ordinary issue. NOT for a change the user is driving by hand,
   or for any one of those steps on its own.
@@ -40,7 +40,8 @@ threads. Where a step's own file says to stop, these are the only stops it repla
 | `reference/review-fix-round.md` | leave committing to the user; do not act on the cold review in the same turn | §3 commits each round and loops on it |
 | `skills/wtf-code-verify` | not an unrequested step; **Asks first** for tier 2–3 spend; the closing question; asking before posting | requested; spend within the agreed tier needs no ask; the section is posted in §5 |
 
-All paths are under `~/.claude/`. Everything else in those files still holds — above all
+All paths are under `~/.claude/`. §3 also narrows which review agents run, and
+when a fix gets its cold review. Everything else in those files still holds — above all
 verify's **Asks first** for a file broken in place in the user's checkout and for a ref
 someone else authored, the scrub in `reference/github-publishing.md`, and never merging.
 If a step needs one of those, it is a **Needs you** (§3), not a reason to stop the run.
@@ -118,10 +119,11 @@ request is read and before step 3, since the ledger that holds `spec.md` is keye
 
 ## 1. Plan
 
-Write `plan.md`: the files, the approach, the tests. Unless the change is a few lines in one
-place, run `/wtf-design-review` with the plan's path as the scope — its file allows a plan
-the user names, and invoking this skill names it. Take a suggestion when it is smaller and
-still meets every acceptance criterion; record the ones declined and why.
+Write `plan.md`: the files, the approach, the tests. Run `/wtf-design-review` with the plan's
+path as the scope only when the plan adds a module, a schema or a public interface, or
+changes how several parts of the system work together. Its file allows a plan the user
+names, and invoking this skill names it. Take a suggestion when it is smaller and still
+meets every acceptance criterion; record the ones declined and why.
 
 ## 2. Build
 
@@ -144,9 +146,26 @@ came only from memory, or retry a failed install under a similar name.
 
 ## 3. Review, fix, repeat
 
-**Round 1** is a full `/wtf-code-review` over the branch: follow
-`~/.claude/commands/wtf-code-review.md` steps 1–5 with no scope. Its dispatch rules hold
-unchanged — the agents get the artifact directory and nothing else, not the spec.
+**Round 1** is `/wtf-code-review` over the branch: follow
+`~/.claude/commands/wtf-code-review.md` steps 1–5 with no scope. The agents get the artifact
+directory and nothing else, not the spec. One rule changes, to hold the cost down: of the
+lenses the manifest would dispatch, run only those this change gives work to, usually two
+or three beside the reviewer.
+
+| Lens | Run it when the change touches |
+| ---- | ------------------------------ |
+| `security` | untrusted input, auth, secrets, or what reaches a shell, a query or a file path |
+| `resilience` | processes, concurrency, retries, timeouts, or calls that can fail |
+| `performance` | a query, a loop over data that grows, or a path that runs often |
+| `compatibility` | a schema, stored data, a public interface, or support for several versions |
+| `ui` | markup, styles or anything on screen |
+| `tests` | behaviour that the branch's tests do not obviously cover |
+| `observability` | a background job, or a failure nobody would see |
+| `maintainability` | a new module or abstraction |
+| `dependencies` | always, where the manifest dispatches it |
+
+Run a lens when in doubt about it. Record the ones left out in the ledger, and print them in
+the report as `not dispatched (left out by wtf-ship-it)`, never as clean.
 
 **Triage** every finding under Critical, Warning and Suggestion, checking each against the
 code before it is believed. Pre-existing and **Judged not worth acting on** are left alone.
@@ -161,24 +180,27 @@ The implementer is grading review of its own code and will lean toward Decline, 
 why every decline goes into the PR (§5) where the user can overrule it.
 
 **Fix** by following `~/.claude/reference/review-fix-round.md` steps 1–4: snapshot, edit
-only what the Fix findings describe, re-run tests and lint, cold-review the fix diff. Then
-commit the round.
+only what the Fix findings describe, re-run tests and lint, cold-review the fix diff. Skip
+the cold review when the round changed no logic: it only added tests, or edited comments or
+docs. Removing or weakening a test counts as logic, and so does configuration. Then commit
+the round.
 
 **Loop** on the cold review's Critical and Warning findings only — triaged the same way —
 until one of these, recorded in the ledger:
 
-- the cold review has no Critical or Warning;
+- the cold review has no Critical or Warning, or the round needed none;
 - the round budget is spent — what is left becomes **Needs you**;
 - a Critical lands in lines the last fix wrote, in a file that already had one, or a defect
   already fixed comes back. Patching again chases one open-ended guard; record the approach
   as **Needs you: rethink**, and stop looping.
 
-**Then one `--lite` review of the whole branch**, because each cold review read only its
-fixes. Skip it when it would re-read what was just read: no fix round ran, or the fix
+**Then one `--lite` review of the whole branch, only if the fixes were large**: they changed
+the approach, or rewrote a substantial part of the branch's non-test code. Each cold review
+read only its own fixes, so this is what catches two that conflict. Skip it when the fix
 diffs together cover every line the branch changes. A Critical or Warning from it gets one
-more round if the budget allows, and is **Needs you** otherwise. Nothing re-reads the
-branch after that round — its cold review is the last look — so say in §5's comment that
-those fixes were read as a diff only.
+more round if the budget allows, and is **Needs you** otherwise. Where fixes landed and
+nothing re-read the whole branch after them, say in §5's comment that they were read as a
+diff only, or not at all where the cold review was skipped.
 
 **Clear up after the agents.** A reviewer or lens that reproduces a finding builds scratch
 repositories under the session scratchpad, and its own cleanup is often refused. After each
@@ -196,9 +218,9 @@ An **undecided** row is **Needs you**: this run has replaced verify's closing qu
 the ledger is the only place the choice it names survives to reach the user.
 
 A **Falsified** row is fixed the way §3 fixes a finding — snapshot, edit, tests and lint,
-cold review of the fix diff with its findings triaged as §3 triages them, commit — then that
-row and its control are re-run. Stop at the verify budget; a row still red, or a Critical or
-Warning from those cold reviews still open, is **Needs you**. After
+cold review of the fix diff where §3 calls for one, its findings triaged the same way,
+commit — then that row and its control are re-run. Stop at the verify budget; a row still
+red, or a Critical or Warning from those cold reviews still open, is **Needs you**. After
 the last fix, re-run every row once: a fix for one criterion can break another that already
 passed, and the report must describe the branch as it ends. **Not verified**
 rows are gaps, not failures: they go in the report as verify writes them.
@@ -214,9 +236,8 @@ Open it as a draft if `--draft` was given or anything is **Needs you**; ready ot
    one, as context. This is the first push.
 2. Publish the verification section as verify's `references/evidence.md` describes.
 3. Post one PR comment headed **Shipped by wtf-ship-it**: the rounds run and how each loop
-   ended; every **Decline** with its reason; every **Needs you**; failures the base already
-   had; verify's gaps and **Keep as
-   tests**. A comment rather than the body, because the body belongs to `/wtf-create-pr` —
+   ended; the lenses left out; every **Decline** with its reason; every **Needs you**;
+   failures the base already had; verify's gaps and **Keep as tests**. A comment rather than the body, because the body belongs to `/wtf-create-pr` —
    see `~/.claude/reference/github-publishing.md`, and scrub per that file. Write it for a
    person per `~/.claude/skills/wtf-humanize-text/SKILL.md`. Leave the spec
    and plan out unless the user asks: they live in `.git` and may hold what the ticket did.
