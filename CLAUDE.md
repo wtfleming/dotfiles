@@ -51,13 +51,13 @@ home directory. Key consequences to keep in mind:
     name, so installing something new rarely earns a list entry — but removing or
     renaming a listed tool must prune the list in the same change, or Claude is
     told to reach for a binary that isn't there.
-- `Dotfiles/claude/tests/` holds checks that run in CI against the repo copy of a script.
+- `Dotfiles/claude/tests/` holds checks that run against the repo copy of a script.
   It is deliberately **not** deployed — nothing in `~/.claude` runs them, and a test suite
   in the home directory is cruft. It is therefore also not one of the swept directories
   above; adding a file there needs no sync change *because* nothing syncs it.
 - `Dotfiles/claude/evals/` holds benchmarks run by hand, because each run spends model
   tokens. It is not deployed and CI does not run it against a model; CI shellchecks its
-  scripts and drives the runner with a stand-in. Its
+  scripts, and a smoke test drives the runner with a stand-in. Its
   fixtures are deliberately vulnerable code, so a finding there is the fixture working.
 - `old-scripts/` is archived and deliberately **not** deployed.
 
@@ -91,8 +91,10 @@ home directory. Key consequences to keep in mind:
   what parsing cannot: that each file registers under the `wtf-` name its path promises
   and has a description, and that no instruction file holds a character a reviewer cannot
   see.
-- CI runs the smoke tests in `Dotfiles/claude/tests/`, the only steps that *execute*
-  anything. Each one is there because its script fails in a way no static check reaches.
+- The smoke tests in `Dotfiles/claude/tests/` are the only checks that *execute* anything.
+  **No push or PR runs them**, because they are too slow: after changing a script, run its
+  test locally. `gh workflow run smoke.yml --ref <branch>` runs them all. Each one is
+  there because its script fails in a way no static check reaches.
   `resolve-scope.sh` is almost entirely branching and is the single authority on what every
   review reads, so a wrong answer there is a confident report about the wrong code.
   `baseline-worktree.sh` builds and destroys git worktrees, so its failure modes are a
@@ -114,7 +116,8 @@ home directory. Key consequences to keep in mind:
   passing and a probe that never ran reading as a pass.
   `check-text-smoke.sh` drives `wtf-demo-video`'s `render.mjs`, whose failure modes are a
   line too short to read left off `--check-text`'s list, an ordinary way of building a
-  title put on it, and frames from several browsers put out of order. It needs Playwright, named by `PLAYWRIGHT_DIR`.
+  title put on it, and frames from several browsers put out of order. It also runs `capture.mjs`,
+  whose failure mode is a cursor sent to the wrong place. It needs Playwright, named by `PLAYWRIGHT_DIR`.
   `explainer-smoke.sh` drives `wtf-explainer`'s `check.mjs` and its film page, whose failure
   modes are a defect called clean, a film that opens on an empty frame and a frame that
   depends on the one painted before it. It needs `PLAYWRIGHT_DIR` too.
@@ -134,13 +137,15 @@ home directory. Key consequences to keep in mind:
   film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
   A stand-in plays Blender in CI; where the real one is installed it also renders the starter and
   rehearses four spoilt copies of it. It needs `PLAYWRIGHT_DIR` too, for the drawn films.
+  `record-smoke.sh` runs `wtf-record`'s `record.sh` with a stand-in `uvx`, whose failure modes are
+  the old code filmed as the fix and a failed recording that looks like a finished one.
   `publish-check.sh` is the last thing between a captured credential and a public PR, so
   its failure modes are a scan that could not run reading as a clean one and a denylist
   line that matches everything or nothing.
   `evals/review-traps/run.sh` produces a number someone will decide on, so its failure
   modes are a case that cannot be built and a score read from the wrong section of a report.
   A new test file here needs a step added to
-  `.github/workflows/lint.yml` — the shellcheck glob picks it up, but nothing runs it
+  `.github/workflows/smoke.yml` — the shellcheck glob picks it up, but nothing runs it
   otherwise.
 - Prefer POSIX-compatible test syntax (`[ "$x" = "$y" ]`, not `==`) in `sh` scripts.
 - **New agents, commands and skills under `Dotfiles/claude/` take a `wtf-` prefix**,

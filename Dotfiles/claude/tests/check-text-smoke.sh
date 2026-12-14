@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Exercise wtf-demo-video's render.mjs against small films in a real browser: --check-text, and
-# the order of a rendered film's frames.
+# the order of a rendered film's frames. Also capture.mjs: states taken in the middle of a flow.
 #
 # Its failure modes are a line too short to read passing as clean, an ordinary way of building a
-# title listed until nobody reads the output, and frames from several browsers put out of order.
+# title listed until nobody reads the output, frames from several browsers put out of order, and a
+# cursor aimed where the click was not.
 #
 # PLAYWRIGHT_DIR names a directory with playwright and its Chromium installed.
 
@@ -101,6 +102,52 @@ JS
 ) || true
 if [ "$got" = "$(seq -s ' ' 0 41 | sed 's/ $//')" ]; then echo "  ok    frames from four browsers in order"; else
   printf '  FAIL  frames from four browsers in order: exit %s, got "%s"\n%s\n' "$rc" "$got" "$out" >&2
+  failures=$((failures + 1))
+fi
+
+# The first click moves the button 1000px down the page, so the second has to scroll to it.
+cat > "$WORK/app.html" <<'HTML'
+<!doctype html><body style="margin:0;height:3000px"><button style="position:absolute;left:100px;top:50px;width:80px;height:20px" onclick="this.style.top='1050px';document.body.style.background='#f00'">go</button>
+HTML
+cat > "$WORK/shots.json" <<JSON
+{ "needs": "nothing", "base": "file://$WORK/", "shots": [{ "name": "end", "path": "app.html",
+  "steps": [{ "shot": "start" }, { "click": "button" }, { "shot": "clicked" }, { "click": "button" }] }] }
+JSON
+rc=0
+out=$(node "$SKILL/scripts/capture.mjs" "$WORK/shots.json" --out "$WORK/shots" --size 400x300 --dpr 1 2>&1) || rc=$?
+clicks=$(printf '%s\n' "$out" | grep '^click')
+if [ "$rc" = 0 ] && [ "$(printf '%s\n' "$clicks" | head -1)" = "click button  at 140,60" ] &&
+  printf '%s\n' "$clicks" | tail -1 | grep 'scrolled to reach it' >/dev/null &&
+  [ -s "$WORK/shots/end.png" ] && [ -s "$WORK/shots/start.png" ] && [ -s "$WORK/shots/clicked.png" ] && ! cmp -s "$WORK/shots/start.png" "$WORK/shots/clicked.png"; then
+  echo "  ok    states and clicks from one flow"
+else
+  printf '  FAIL  states and clicks from one flow: exit %s\n%s\n' "$rc" "$out" >&2
+  failures=$((failures + 1))
+fi
+# Most of this button is off the side, so the click is not at its middle. It writes down where it was.
+cat > "$WORK/app.html" <<'HTML'
+<!doctype html><body style="height:200px"><button style="position:fixed;left:0;top:50px;width:1000px;height:20px" onclick="document.body.dataset.at=event.clientX+','+event.clientY">go</button>
+HTML
+sed 's/{ "shot": "clicked" }, { "click": "button" }/{ "waitFor": "[data-at=\\"200,60\\"]" }/' "$WORK/shots.json" > "$WORK/wide.json"
+out=$(node "$SKILL/scripts/capture.mjs" "$WORK/wide.json" --out "$WORK/wide" --size 400x300 --dpr 1 2>&1) || true
+case $out in
+  *"click button  at 200,60"*end.png*) echo "  ok    a click on something partly off the screen" ;;
+  *) printf '  FAIL  a click on something partly off the screen\n%s\n' "$out" >&2; failures=$((failures + 1)) ;;
+esac
+# The click on the outer frame lands in the inner one, which has a border and padding of its own.
+cat > "$WORK/app.html" <<'HTML'
+<!doctype html><body style="margin:0;height:300px"><iframe style="position:absolute;left:20px;top:30px;width:360px;height:260px;border:0" srcdoc="<body style='margin:0'><iframe style='position:absolute;left:120px;top:60px;width:100px;height:100px;border:5px solid;padding:10px' srcdoc='hello'></iframe>"></iframe>
+HTML
+sed 's/"steps": .*/"steps": [{ "wait": 300 }, { "click": "iframe" }] }] }/' "$WORK/shots.json" > "$WORK/frame.json"
+out=$(node "$SKILL/scripts/capture.mjs" "$WORK/frame.json" --out "$WORK/frame" --size 400x300 --dpr 1 2>&1) || true
+case $out in
+  *"click iframe  at 200,160"*) echo "  ok    a click inside a frame" ;;
+  *) printf '  FAIL  a click inside a frame\n%s\n' "$out" >&2; failures=$((failures + 1)) ;;
+esac
+rc=0
+node "$SKILL/scripts/capture.mjs" <(sed 's/"clicked"/"end"/' "$WORK/shots.json") --out "$WORK/shots" >/dev/null 2>&1 || rc=$?
+if [ "$rc" = 2 ]; then echo "  ok    a step that would overwrite another shot"; else
+  echo "  FAIL  a step that would overwrite another shot: exit $rc" >&2
   failures=$((failures + 1))
 fi
 

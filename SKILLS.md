@@ -58,6 +58,7 @@ These report and do not change your code.
 | [`wtf-code-verify`](Dotfiles/claude/skills/wtf-code-verify/SKILL.md) | Proves that code works by running it, including the inputs it must refuse. Expensive: it can start services and build a second copy of the repo. | "does this actually work?" |
 | [`wtf-prod-impact`](Dotfiles/claude/commands/wtf-prod-impact.md) *(command)* | Reads live telemetry to say whether a change would hurt production once deployed. It only reads production. | `/wtf-prod-impact` |
 | [`wtf-investigate`](Dotfiles/claude/skills/wtf-investigate/SKILL.md) | Finds and proves the root cause of a bug, an alert or a regression, and ends with a failing test. It does not fix the bug. | "why is this test flaky?" |
+| [`wtf-record`](Dotfiles/claude/skills/wtf-record/SKILL.md) | Films a bug in a web app and then its fix, with the same scripted steps, as a matching before and after. The script can be replayed later. It does not replace a test. | "record the bug and the fix" |
 
 ## Writing
 

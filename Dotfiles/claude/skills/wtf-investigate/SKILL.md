@@ -63,6 +63,10 @@ real data shapes, only in one environment. For intermittent failures, find what
 it depends on — ordering, timing, shared state, concurrency — and loop the
 reproduction until it fails reliably, say how often, and keep the loop.
 
+For a bug that only shows in a browser and over several steps,
+`~/.claude/skills/wtf-record/SKILL.md` turns the steps into a script that replays them and
+films the result. Offer it; don't run it unasked.
+
 Save the first failing run's whole output before you change or re-run anything: an
 intermittent failure may not come back, and the capture is then the only evidence.
 

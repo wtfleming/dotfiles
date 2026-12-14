@@ -361,6 +361,21 @@ patent-sheet styling, opens on the finished drawing, adds a portrait layout and 
 highlight ring clear of the text beside it. `check.mjs` is adapted. Left out: its exporters, web
 component, caption translations and linked sheets.
 
+## Recording a bug and its fix
+
+`wtf-record` films a scripted browser session with
+[shot-scraper](https://shot-scraper.datasette.io/en/stable/video.html), run through `uvx`. One storyboard
+films the old code and the fixed code, so the two videos differ only where the code does. It is separate
+from `wtf-demo-video`, whose films are drawn frame by frame and are meant to look good.
+
+`record.sh` exists because of two things seen while trying the tool. With the port already taken,
+`shot-scraper` filmed the old code as the "after" and exited 0. And when the server was started through a
+wrapper, the wrapper was stopped and the server was not, which sets up the first mistake for the next run.
+So the script refuses a port in use, refuses a second recording on the same port, and refuses a storyboard
+whose server never uses `$TREE` or whose `url:` is on another machine. It runs each recording in a process
+group of its own, stops that group at the end or when interrupted, and deletes the short video a failed run
+leaves. A program it did not start is left alone, with a warning.
+
 ## Procedural worlds
 
 `wtf-procgen` builds pixel-art maps, side-on landscapes, creatures and weather from code and a
@@ -527,7 +542,7 @@ looking alike.
 
 `scripts/draw/` and `scripts/blender/` make pictures from code: a line drawing, a manual-style print, a
 cutaway, a screen print, a map and a realistic render. One model of a subject serves all but the map. The
-pictures are judged by eye. CI runs only the map, on data saved in the test, for its route, scale and holes.
+pictures are judged by eye. A test covers only the map, on data saved in the test, for its route, scale and holes.
 `wtf-show-me` uses the same scripts when a drawing or a map is asked for on its own, and `wtf-write` goes
 through it.
 

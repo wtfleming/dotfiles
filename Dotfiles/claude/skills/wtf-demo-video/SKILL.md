@@ -6,8 +6,8 @@ description: >-
   from the project's real UI screenshots. Use when the user asks for a demo
   video, launch video, promo clip, product reel, animated walkthrough or "a
   video of this project": "make a video demoing this", "build a 15-second
-  launch video", "/wtf-demo-video". NOT for screen-recording a live session,
-  editing existing footage, a story, a spoof or an animated film (wtf-film),
+  launch video", "/wtf-demo-video". NOT for recording a real session, such as a
+  bug or its fix (wtf-record), editing existing footage, a story, a spoof or an animated film (wtf-film),
   explaining how a mechanism works with no product to show (wtf-explainer), an
   interactive explainer someone clicks through (wtf-simulate), or a GIF of a UI
   bug.
@@ -77,6 +77,12 @@ fi
 If a film is already there, revise it when that is what was asked for, and pick
 another name when it is not.
 
+**When the product's UI has changed since the film was made**, don't rebuild the film. Copy `assets/`
+to `assets-old/`, run `capture.mjs shots.json` again with the same `--size` and `--dpr`, and compare each
+pair of pictures. Fix any step whose selector is gone. Where something moved, update the cursor, highlight
+and crop positions in `index.html` from what the capture prints. Then go on from the stills in step 4,
+since the old timing may no longer fit the new text.
+
 The last line lists every missing tool with its install command. If `node` or
 `ffmpeg` is missing, tell the user exactly what is missing and the
 `brew install` line for it, then stop. Don't install system packages yourself,
@@ -114,6 +120,11 @@ frame from a video they like (`refs/frame.png`), a video, or a style to name.
   - To bring one control or card forward and carry it back into place
     (`craft.md`, Story), give its shot `"cutout": 40`. That writes the element on
     transparency, the page without it, and where it sits.
+  - When one flow passes through several states (typed, loading, result), take them in one run with
+    `{ "shot": "typed" }` steps, so the states match each other. Each click prints where it landed, in
+    CSS px of the viewport: aim `cursor()` there, scaled the way the screenshot is.
+  - Keep `shots.json` beside the film, and write what it needs at the top as `"needs"`: the app's
+    version, the seed data, the login. It is how the film gets made again.
   - Use `type` rather than `fill` for search boxes, since they usually react to
     keyup.
   - Don't create accounts or write data in the user's database just to reach a
@@ -313,8 +324,12 @@ Hand over:
 
 - `final.mp4`, plus any other formats
 - a poster frame: `ffmpeg -ss 1 -i final.mp4 -frames:v 1 poster.png`
+- `final.txt`, the film in words, for people who cannot watch it and for places where a video has no
+  alt text: one line per beat, with its time, what is on screen and any words shown, such as
+  `0:04  The search box opens and "spring physics" is typed into it.` Write it from the finished
+  film's contact sheet and not from the beat sheet, which says what was planned.
 - the path to the video directory, so the user can re-render after a one-line
-  edit
+  edit, or capture again when the UI changes
 
 Send the MP4 with `SendUserFile` when it is available. Report what the critique
 loop fixed, and anything you knowingly left rough. If the film has sound, say that

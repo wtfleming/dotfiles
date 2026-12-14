@@ -361,4 +361,7 @@ output without a browser, and it is a real result as long as the report says the
 client-side behaviour went unexercised.
 
 Screenshot both sides at the same viewport and the same path, and save both. A single
-screenshot of the fixed state is a picture, not evidence.
+screenshot of the fixed state is a picture, not evidence. Where the symptom is in the movement — a
+flicker, a double submit, lost focus — two stills miss it: record both sides with
+`~/.claude/skills/wtf-record/SKILL.md`. The row's result still comes from an assertion, not from
+the video.
