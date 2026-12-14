@@ -43,6 +43,7 @@ cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 _link(cam)
 scene.camera = cam
 cam.data.clip_start, cam.data.clip_end = 0.1, 6000
+cam.location, cam.rotation_euler, cam.data.lens = (0, -10, 0), (pi / 2, 0, 0), 35
 
 # Words live in a scene of their own, laid over the picture, so glow, depth of field and impact() never touch them.
 _over = bpy.data.scenes.new("words")
@@ -511,6 +512,8 @@ class _Built:
                          [s.material for s in o.material_slots], o.data.body if o.type == "FONT" else None)
                         for o in everything]
         self.lamps = [(d, d.energy, _keep(d.color), d.size) for d in bpy.data.lights]
+        dof = cam.data.dof
+        self.camera = (cam.data.lens, dof.use_dof, dof.aperture_fstop, dof.focus_distance)
         self.values = [(s, _keep(s.default_value)) for s in _sockets()]
 
     def restore(self):
@@ -528,7 +531,8 @@ class _Built:
         for cloud in Cloud.made:
             cloud.set([])
         scene.view_layers[0].material_override = None
-        look((0, -10, 0), (0, 0, 0))
+        dof = cam.data.dof
+        cam.data.lens, dof.use_dof, dof.aperture_fstop, dof.focus_distance = self.camera
 
 
 def _wanted(total):

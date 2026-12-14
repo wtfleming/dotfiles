@@ -43,6 +43,9 @@ let buffer = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapa
 let total = AVAudioFramePosition(seconds * 48000)
 while engine.manualRenderingSampleTime < total {
     let count = AVAudioFrameCount(min(4096, total - engine.manualRenderingSampleTime))
-    guard try engine.renderOffline(count, to: buffer) == .success else { fatalError("rendering stopped early") }
-    try file.write(from: buffer)
+    switch try engine.renderOffline(count, to: buffer) {
+    case .success: try file.write(from: buffer)
+    case .cannotDoInCurrentContext: continue   // Apple's word for "try again"
+    default: fatalError("rendering stopped early")
+    }
 }

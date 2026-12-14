@@ -26,7 +26,7 @@ const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-s
 if (probe.error) die('ffprobe not found: brew install ffmpeg');
 const [num, den] = probe.stdout.trim().split('/').map(Number);
 if (probe.status !== 0 || !(num / den > 0)) die(`cannot read a video in ${film}: ${probe.stderr.trim()}`);
-const fps = Math.min(60, num / den);
+const fps = num / den;
 
 const linear = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
 
@@ -60,7 +60,7 @@ function look(px) {
     const counts = kind.cells.map((cell, i) => {
       if (cell.turned(kind.value(linear[px[i * 3]], linear[px[i * 3 + 1]], linear[px[i * 3 + 2]]))) cell.at.push(n);
       while (cell.at.length && cell.at[0] <= n - fps) cell.at.shift();
-      return cell.at.length / 2;
+      return Math.floor(cell.at.length / 2);
     });
     // The rate that a quarter of the frame reaches, for the summary line.
     const shared = [...counts].sort((a, b) => b - a)[Math.ceil(CELLS * FAIL_AREA) - 1];

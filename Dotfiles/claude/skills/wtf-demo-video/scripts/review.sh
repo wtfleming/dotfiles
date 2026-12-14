@@ -35,6 +35,6 @@ else
     awk -v a="$from" -v b="$to" -v s="$seconds" 'BEGIN { exit !(a < b && a < s) }' || die "$range is not inside the film, which lasts ${seconds}s"
     n=$(awk -v a="$from" -v b="$to" -v s="$seconds" 'BEGIN { if (b > s) b = s; n = int((b - a) * 12 + 0.5); print (n < 1 ? 1 : n) }')
     [ "$n" -le 60 ] || die "$n pictures are too many to read: ask for 5 seconds or less"
-    ffmpeg -loglevel error -y -ss "$from" -i "$film" -an -vf "fps=12,scale=480:-2,tile=$(grid "$n" 6):padding=6:color=0x808080" -frames:v 1 "$dir/strip-$range.png"
+    ffmpeg -loglevel error -y -ss "$from" -i "$film" -an -vf "fps=12,scale=480:-2,tile=$(grid "$n" 6):nb_frames=$n:padding=6:color=0x808080" -frames:v 1 "$dir/strip-$range.png"
     echo "$dir/strip-$range.png: $n pictures, 12 a second"
 fi

@@ -51,7 +51,7 @@ if [ "$check" = 1 ]; then
             echo "FAIL frame $f depends on the frame before it (psnr ${psnr:-unreadable}): see $frames/after and $frames/alone"
             bad=1
         fi
-    done < <(awk '$1 == "SHOT" { split($3, a, "-"); print int((a[1] + a[2]) / 2) }' <<<"$table")
+    done < <(awk '$1 == "SHOT" { split($(NF - 2), a, "-"); print int((a[1] + a[2]) / 2) }' <<<"$table")
     exit "$bad"
 fi
 

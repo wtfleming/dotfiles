@@ -44,6 +44,16 @@ expect "five red flashes a second fail" 1 "more than 3 red flashes" node "$DEMO/
 expect "two a second pass" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" slow.mp4
 expect "a small area is noted and passes" 0 "note" node "$DEMO/flash-check.mjs" small.mp4
 expect "a faint flicker passes" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" faint.mp4
+# changes FILE COUNT: that many changes between black and white inside a second, then nothing.
+changes() {
+  ffmpeg -loglevel error -y -f lavfi -i "color=black:s=320x180:r=30:d=3,format=gray,geq=lum='if(mod(clip(floor((T-0.5)/0.1)+1,0,$2),2),235,16)'" -pix_fmt yuv420p "$1"
+}
+changes seven.mp4 7
+changes eight.mp4 8
+expect "three flashes and half of another pass" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" seven.mp4
+expect "four flashes fail" 1 "more than 3 flashes" node "$DEMO/flash-check.mjs" eight.mp4
+ffmpeg -loglevel error -y -f lavfi -i "color=black:s=320x180:r=120:d=2,format=gray,geq=lum='if(mod(N,2),235,16)'" -pix_fmt yuv420p quick.mp4
+expect "flashing on every other frame of 120 a second fails" 1 "more than 3 flashes" node "$DEMO/flash-check.mjs" quick.mp4
 expect "a missing film is not a pass" 2 "cannot read" node "$DEMO/flash-check.mjs" nothing.mp4
 head -c 3000 fast.mp4 > cut.mp4
 expect "a broken film is not a pass" 2 "cannot" node "$DEMO/flash-check.mjs" cut.mp4
@@ -54,6 +64,9 @@ expect "a sheet" 0 "sheet.png" "$DEMO/review.sh" sheet "a film/slow.mp4" 9
 size=$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "a film/review/sheet.png")
 report "the sheet has nine pictures in rows of five" "$([ "$size" = 2424,546 ] && echo 1 || echo 0)" "$size"
 expect "a strip" 0 "12 pictures" "$DEMO/review.sh" strip "a film/slow.mp4" 1-2
+expect "a strip of an uneven number" 0 "13 pictures" "$DEMO/review.sh" strip "a film/slow.mp4" 1-2.1
+corner=$(ffmpeg -loglevel error -i "a film/review/strip-1-2.1.png" -vf "crop=400:200:2500:600,scale=1:1,format=gray" -f rawvideo - | od -An -tu1 | tr -d ' ')
+report "no picture from after the stretch" "$([ "$corner" -gt 100 ] && [ "$corner" -lt 150 ] && echo 1 || echo 0)" "the last cell is $corner, not the grey ground"
 expect "a strip past the end is refused" 2 "not inside the film" "$DEMO/review.sh" strip "a film/slow.mp4" 8-9
 
 echo "sfx"
@@ -118,7 +131,7 @@ cat > blender <<'SH'
 set -eu
 out=frames frames='' part=0/1
 while [ $# -gt 0 ]; do case $1 in
-  --list) printf 'SHOT one 0-5 0.00s 0.60s\nTOTAL 6 frames 10 fps 0.600s\n'; exit ;;
+  --list) printf 'SHOT wide shot 0-5 0.00s 0.60s\nTOTAL 6 frames 10 fps 0.600s\n'; exit ;;
   --out) out=$2; shift ;; --frames) frames=$2; shift ;; --part) part=$2; shift ;;
 esac; shift; done
 mkdir -p "$out"
@@ -137,7 +150,7 @@ export BLENDER=$WORK/blender
 R=$FILM/scripts/render.sh
 expect "a film of every frame" 0 "6 frames" "$R" out.mp4
 shades=$(ffmpeg -loglevel error -i out.mp4 -vf scale=1:1,format=gray -f rawvideo - | od -An -tu1)
-report "the frames are in order" "$(tr -s ' ' '\n' <<<"$shades" | awk 'NF { if ($1 + 0 <= last + 0 && n++) bad = 1; last = $1; c++ } END { print (c == 6 && !bad) }')" "$shades"
+report "the frames are in order" "$(tr -s ' ' '\n' <<<"$shades" | awk 'NF { if (c++ && $1 + 0 <= last + 0) bad = 1; last = $1 } END { print (c == 6 && !bad) }')" "$shades"
 touch frames/out/00099.png
 expect "a frame of an older cut is cleared, and the older film kept" 0 "now out-v1.mp4" "$R" out.mp4 --audio music.wav
 length=$(ffprobe -v error -select_streams v -show_entries stream=duration -of csv=p=0 out.mp4)
@@ -157,6 +170,19 @@ if command -v blender >/dev/null; then
   done
   expect "the starter's frames stand alone" 0 "holds" "$R" starter.mp4 --scale 25 --check
   expect "the starter passes the flash check" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" starter.mp4
+  cat > camera.py <<'PY'
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit
+kit.start()
+kit.sky((0, "#ffffff"))
+kit.look((8, -8, 3), (0, 0, 1), lens=85)
+def moves(i, n): kit.look((0, -5, 0), (0, 0, 0), lens=20, fstop=1)
+def stays(i, n): print("CAMERA", round(kit.cam.data.lens), round(kit.cam.location.x), kit.cam.data.dof.use_dof)
+kit.run([("moves", 1, moves), ("stays", 1, stays)])
+PY
+  expect "a shot that leaves the camera alone gets the built one" 0 "CAMERA 85 8 False" \
+    blender -b --factory-startup --python-exit-code 1 -P camera.py -- --scale 5
   cd ..
 else
   echo "  NOT RUN: no blender here, so kit.py and film.py were not tested"
