@@ -4,15 +4,27 @@
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
 const weekday = (date) => DAYS[new Date(date).getUTCDay()];
+const padded = (time) => time.padStart(5, '0'); // '9:00' is read as '09:00', since times are compared as text
 const closureOn = (date, closures = []) => closures.find((c) => c.from <= date && date <= (c.to ?? c.from));
 
 /** The calendar date and clock time at `now` in `zone`. */
 export function localTime(now, zone) {
+  if (!zone) throw new Error("zone is missing: without it the times would be the visitor's"); // Intl's default
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   }).formatToParts(now);
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+/** One day's periods in order, with those that touch or overlap made into one. */
+function inOrder(periods = []) {
+  const merged = [];
+  for (const [from, to] of periods.map((p) => p.map(padded)).sort(([a], [b]) => a.localeCompare(b))) {
+    const last = merged.at(-1);
+    if (last && from <= last[1]) { if (to > last[1]) last[1] = to; } else merged.push([from, to]);
+  }
+  return merged;
 }
 
 /**
@@ -26,7 +38,7 @@ export function openState(now, { zone, week, closures }) {
   let closure;
   for (let daysAway = 0; daysAway <= 366; daysAway++) {
     const date = addDays(today, daysAway), shut = closureOn(date, closures);
-    const [next] = (week[weekday(date)] ?? []).filter(([, to]) => daysAway > 0 || time < to).sort(([a], [b]) => a.localeCompare(b));
+    const [next] = inOrder(week[weekday(date)]).filter(([, to]) => daysAway > 0 || time < to);
     if (!next) continue;
     if (shut) { closure ??= shut; continue; }
     const [from, to] = next;
@@ -39,27 +51,27 @@ export function openState(now, { zone, week, closures }) {
 /** The next session to start: the session with its date and daysAway, or null. sessions: [{ day: 'mon', start: '18:00', ... }] */
 export function nextSession(now, { zone, sessions, closures }) {
   const { date: today, time } = localTime(now, zone);
-  const inOrder = [...sessions].sort((a, b) => a.start.localeCompare(b.start));
+  const byStart = sessions.map((s) => ({ ...s, start: padded(s.start) })).sort((a, b) => a.start.localeCompare(b.start));
   for (let daysAway = 0; daysAway <= 366; daysAway++) {
     const date = addDays(today, daysAway);
     if (closureOn(date, closures)) continue;
-    const session = inOrder.find((s) => s.day === weekday(date) && (daysAway > 0 || s.start > time));
+    const session = byStart.find((s) => s.day === weekday(date) && (daysAway > 0 || s.start > time));
     if (session) return { ...session, date, daysAway };
   }
   return null;
 }
 
-/** The instant a local date and time happens in `zone`. */
+/** The instant a local date and time happens in `zone`. Where a clock change skips or repeats it, this counts on from
+ * before the change, as calendars do: a repeated time is the first of the two. */
 export function instant(date, time, zone) {
-  const wanted = Date.parse(`${date}T${time}Z`);
-  const corrected = (at) => {
+  const wanted = Date.parse(`${date}T${padded(time)}Z`);
+  const clockAt = (at) => {
     const seen = localTime(at, zone);
-    return at + wanted - Date.parse(`${seen.date}T${seen.time}Z`);
+    return Date.parse(`${seen.date}T${seen.time}Z`);
   };
-  // Twice, because the first guess can land on the other side of a clock change.
-  const first = corrected(wanted), second = corrected(first);
-  // Where the clocks skip that time neither is right, and the later one counts on from before the change, as calendars do.
-  return new Date(corrected(second) === second ? second : Math.max(first, second));
+  // What the clock was ahead of UTC by a day before, and a day after: they differ only round a change.
+  const [before, after] = [wanted - 864e5, wanted + 864e5].map((at) => wanted - (clockAt(at) - at));
+  return new Date(clockAt(before) !== wanted && clockAt(after) === wanted ? after : before);
 }
 
 /** A calendar file for one event. Give it to a link as 'data:text/calendar;charset=utf-8,' + encodeURIComponent(file). */

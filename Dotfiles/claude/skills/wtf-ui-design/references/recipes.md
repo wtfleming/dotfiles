@@ -17,7 +17,7 @@ const HOURS = { zone: 'America/New_York', week: { thu: [['08:00', '18:00']], fri
 openState(new Date('2026-12-10T15:00Z'), HOURS); // { open: false, opens: { date: '2026-12-17', time: '08:00', daysAway: 7 }, closure: {…} }
 ```
 
-- **Two periods in a day** (lunch and dinner) are two entries for that day. Hours that run past midnight are not handled.
+- **Two periods in a day** (lunch and dinner) are two entries for that day. Two that touch count as one. Hours that run past midnight are not handled.
 - **Closures are one list**, where the owner can find it. Read it from the page or a data file, and use the same list for
   both functions and for the structured data.
 - **Everything on the page reads one result.** Compute it once, then write every sign, button and colour from it, so no two
