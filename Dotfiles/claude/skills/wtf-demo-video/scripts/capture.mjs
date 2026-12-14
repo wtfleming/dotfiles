@@ -17,7 +17,10 @@
  *
  * Steps run in order: click (selector), fill ([selector, text]), type ([selector,
  * text] as real keystrokes, for inputs that react to keyup), press (key), hover
- * (selector), waitFor (selector), wait (ms). "selector" crops the shot to one
+ * (selector), waitFor (selector), wait (ms), shot (name). A shot step saves the viewport
+ * as <name>.png and the flow carries on, so every state comes from one run and the states
+ * match. Each click prints the middle of what it clicked, in CSS px of the viewport, for the
+ * film's cursor to aim at. "selector" crops the shot to one
  * element; "fullPage": true captures the whole scroll height, for a camera pan;
  * otherwise the viewport is captured. "cutout": 40 with a selector writes the element
  * alone on transparency as <name>.png, with a 40px margin for its shadow, and the same
@@ -43,7 +46,10 @@ if (!list || list.startsWith('--')) {
 }
 const { base = '', shots } = JSON.parse(readFileSync(list, 'utf8'));
 // Each name is an output file, so a missing or repeated one would overwrite another shot.
-const names = shots.flatMap((s) => (s.cutout != null && s.name ? [s.name, `${s.name}-empty`] : [s.name]));
+const names = shots.flatMap((s) => [
+  ...(s.steps || []).filter((step) => 'shot' in step).map((step) => step.shot),
+  ...(s.cutout != null && s.name ? [s.name, `${s.name}-empty`] : [s.name]),
+]);
 const bad = names.findIndex((n, i) => !n || names.indexOf(n) !== i);
 if (bad >= 0) {
   console.error(names[bad] ? `shot name "${names[bad]}" is used twice` : 'every shot needs a "name"');
@@ -81,6 +87,16 @@ async function cutOut(page, { selector, cutout: margin }, file, emptyFile) {
   return clip;
 }
 
+/* Prints where the click lands. A page that had to scroll to it no longer matches an earlier shot. */
+async function click(page, selector) {
+  const el = page.locator(selector).first();
+  const before = await el.boundingBox();
+  await el.scrollIntoViewIfNeeded();
+  const b = await el.boundingBox();
+  await el.click();
+  if (b) console.log(`click ${selector}  at ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}${before?.x === b.x && before?.y === b.y ? '' : '  (scrolled to reach it)'}`);
+}
+
 const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: { width, height }, deviceScaleFactor: dpr,
@@ -94,14 +110,18 @@ for (const shot of shots) {
     await page.goto(new URL(shot.path || '/', base || undefined).href, { waitUntil: 'load' });
     for (const [i, step] of (shot.steps || []).entries()) {
       try {
-        if (step.click) await page.click(step.click);
+        if (step.click) await click(page, step.click);
         else if (step.fill) await page.fill(step.fill[0], step.fill[1]);
         else if (step.type) await page.locator(step.type[0]).pressSequentially(step.type[1], { delay: 60 });
         else if (step.press) await page.keyboard.press(step.press);
         else if (step.hover) await page.hover(step.hover);
         else if (step.waitFor) await page.waitForSelector(step.waitFor);
         else if (step.wait) await page.waitForTimeout(step.wait);
-        else throw new Error('unknown step');
+        else if (step.shot) {
+          const file = path.join(outDir, `${step.shot}.png`);
+          await page.screenshot({ path: file, animations: 'disabled' });
+          console.log(`ok    ${file}`);
+        } else throw new Error('unknown step');
       } catch (e) {
         // Playwright's first line rarely names the selector, so name the step.
         throw new Error(`step ${i + 1} ${JSON.stringify(step)}: ${e.message.split('\n')[0]}`);
