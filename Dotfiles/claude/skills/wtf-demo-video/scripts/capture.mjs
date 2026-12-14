@@ -47,12 +47,14 @@ if (!list || list.startsWith('--')) {
 const { base = '', shots } = JSON.parse(readFileSync(list, 'utf8'));
 // Each name is an output file, so a missing or repeated one would overwrite another shot.
 const names = shots.flatMap((s) => [
-  ...(s.steps || []).filter((step) => 'shot' in step).map((step) => step.shot),
+  ...(Array.isArray(s.steps) ? s.steps : []).filter((step) => step?.shot !== undefined).map((step) => step.shot),
   ...(s.cutout != null && s.name ? [s.name, `${s.name}-empty`] : [s.name]),
 ]);
-const bad = names.findIndex((n, i) => !n || names.indexOf(n) !== i);
+// macOS ignores case in file names.
+const files = names.map((n) => n && path.normalize(String(n)).toLowerCase());
+const bad = files.findIndex((n, i) => !n || files.indexOf(n) !== i);
 if (bad >= 0) {
-  console.error(names[bad] ? `shot name "${names[bad]}" is used twice` : 'every shot needs a "name"');
+  console.error(names[bad] ? `shot names "${names[files.indexOf(files[bad])]}" and "${names[bad]}" would write the same file` : 'every shot needs a "name"');
   process.exit(2);
 }
 const badCut = shots.find((s) => s.cutout != null && !(Number.isFinite(s.cutout) && s.cutout >= 0 && s.selector && !s.fullPage));
@@ -92,9 +94,10 @@ async function inViewport(frame, x, y) {
   if (frame.parentFrame()) {
     const el = await frame.frameElement();
     const b = await el.boundingBox();
-    const inset = await el.evaluate((e) => { const s = getComputedStyle(e); return [e.clientLeft + parseFloat(s.paddingLeft), e.clientTop + parseFloat(s.paddingTop)]; });
-    x += b.x + inset[0];
-    y += b.y + inset[1];
+    const f = await el.evaluate((e) => { const s = getComputedStyle(e); return { x: e.clientLeft + parseFloat(s.paddingLeft), y: e.clientTop + parseFloat(s.paddingTop), w: e.offsetWidth, h: e.offsetHeight }; });
+    // The box is measured after any CSS scale, and the rest before it.
+    x = b.x + (f.x + x) * b.width / f.w;
+    y = b.y + (f.y + y) * b.height / f.h;
   }
   return `${Math.round(x)},${Math.round(y)}`;
 }
@@ -128,6 +131,7 @@ for (const shot of shots) {
     await page.goto(new URL(shot.path || '/', base || undefined).href, { waitUntil: 'load' });
     for (const [i, step] of (shot.steps || []).entries()) {
       try {
+        if (step.shot && Object.keys(step).length > 1) throw new Error('"shot" needs a step of its own');
         if (step.click) await click(page, step.click);
         else if (step.fill) await page.fill(step.fill[0], step.fill[1]);
         else if (step.type) await page.locator(step.type[0]).pressSequentially(step.type[1], { delay: 60 });
