@@ -189,9 +189,9 @@ run_bounded() {
   local timeout_bin=""
 
   if command -v timeout >/dev/null 2>&1; then
-    timeout_bin=timeout
+    timeout_bin="timeout"
   elif command -v gtimeout >/dev/null 2>&1; then
-    timeout_bin=gtimeout
+    timeout_bin="gtimeout"
   fi
 
   if [ -n "$timeout_bin" ]; then

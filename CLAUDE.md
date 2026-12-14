@@ -31,7 +31,7 @@ home directory. Key consequences to keep in mind:
     and an `EXIT` trap names the step it stopped at — but neither tells you which of the
     later steps still need running.
   - **Swept whole** — `skills/`, `scripts/`, `reference/`, `agents/` and `commands/`
-    under `Dotfiles/claude/`, each copied as `cp -r .../X/. ~/.claude/X/`.
+    under `Dotfiles/claude/`, each copied as `cp -R .../X/. ~/.claude/X/`.
     New files *and* whole new subdirectories deploy with no change to the sync, so
     adding a skill, agent or command needs nothing here.
 - **Deleting or renaming a file here does not remove the deployed copy** — `cp` only
@@ -83,7 +83,7 @@ home directory. Key consequences to keep in mind:
 ## Conventions
 
 - Shell scripts target bash/zsh on macOS. Keep them `shellcheck`-clean — CI runs
-  the same set on every push:
+  the same set on every push, with the shellcheck version pinned in `lint.yml`:
   `shellcheck sync-dotfiles.sh install-dependencies-macos.sh bin/* Dotfiles/claude/scripts/*.sh Dotfiles/claude/skills/*/scripts/*.sh Dotfiles/claude/tests/*.sh Dotfiles/claude/evals/*/*.sh`
 - CI also parses the YAML frontmatter of every `SKILL.md`, agent and command. A header
   that does not parse registers wrong or not at all, and nothing else notices —
