@@ -118,7 +118,7 @@ out=$(node "$SKILL/scripts/capture.mjs" "$WORK/shots.json" --out "$WORK/shots" -
 clicks=$(printf '%s\n' "$out" | grep '^click')
 if [ "$rc" = 0 ] && [ "$(printf '%s\n' "$clicks" | head -1)" = "click button  at 140,60" ] &&
   printf '%s\n' "$clicks" | tail -1 | grep 'scrolled to reach it' >/dev/null &&
-  [ -s "$WORK/shots/end.png" ] && ! cmp -s "$WORK/shots/start.png" "$WORK/shots/clicked.png"; then
+  [ -s "$WORK/shots/end.png" ] && [ -s "$WORK/shots/start.png" ] && [ -s "$WORK/shots/clicked.png" ] && ! cmp -s "$WORK/shots/start.png" "$WORK/shots/clicked.png"; then
   echo "  ok    states and clicks from one flow"
 else
   printf '  FAIL  states and clicks from one flow: exit %s\n%s\n' "$rc" "$out" >&2
