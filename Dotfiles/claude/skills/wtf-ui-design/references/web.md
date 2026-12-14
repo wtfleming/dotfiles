@@ -118,8 +118,8 @@ again with `--browser webkit` (Safari's engine) and `--browser firefox`, after `
 playwright install webkit firefox`. Their screenshots are saved beside the others: compare them.
 
 `--widths 1440,390` is enough for a sketch, and `--widths 700,320` is worth a run on a finished page. Add `--dark` for
-a second run when the page has a dark theme. Exit 1 means findings, and exit 2 means nothing was checked. Use a
-server for anything that loads modules or data.
+a second run when the page has a dark theme. Exit 1 means findings, and exit 2 means the check stopped early: only
+what it printed was checked. Use a server for anything that loads modules or data.
 
 It sees the page as it first loads, and it cannot see clipped artwork or drawings that collide. Open menus,
 dialogs, errors, hover and the other states are yours to look at. A label over a progress bar can be reported as

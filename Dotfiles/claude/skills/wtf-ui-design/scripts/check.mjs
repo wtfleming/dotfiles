@@ -22,7 +22,7 @@
  * gradient, or inside an svg or a shadow root, for example. It does not see hover, open menus, other states, placeholders or canvas text.
  *
  * Requires playwright in the working directory: npm i -D playwright && npx playwright install chromium
- * Exits 0 when nothing was found, 1 with findings, 2 when the page could not be checked, 64 when
+ * Exits 0 when nothing was found, 1 with findings, 2 when it could not be checked to the end, 64 when
  * called wrongly.
  */
 import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -61,7 +61,8 @@ const isUrl = /^(https?|file):/.test(target);
 if (!isUrl && !statSync(target, { throwIfNoEntry: false })?.isFile()) usage(`not a file: ${target}`);
 const url = isUrl ? target : pathToFileURL(resolve(target)).href;
 
-const cannot = (why) => { console.error(`${why}\nnothing was checked`); process.exit(2); };
+let reported = false;
+const cannot = (why) => { console.error(`${why}\n${reported ? 'only what is listed above was checked' : 'nothing was checked'}`); process.exit(2); };
 let engine;
 try {
   // From the working directory: this script's own directory has no node_modules.
@@ -115,7 +116,7 @@ function measure({ phone, extra, first: firstWidth }) {
 
   for (const img of document.images) {
     const src = img.getAttribute('src') || '(no src)';
-    if (!shown(img) || img.naturalWidth) continue;
+    if (!shown(img) || (img.complete && img.naturalWidth)) continue;   // a picture half sent already has a width
     if (img.complete) found.push(['image', `did not load: ${src}`]);
     else skip('an image that was still loading', src);
   }
@@ -245,11 +246,15 @@ function measure({ phone, extra, first: firstWidth }) {
   return { found, skipped };
 }
 
-/* Whether one robots value, from a tag or a header, keeps a page out of the main search engines. It can open with the
- * name of the one crawler it is for, and max-image-preview:none is not a none. */
+/* Whether one robots value, from a tag or a header, keeps a page out of the main search engines. A crawler's name with a
+ * colon makes what follows, up to the next name, for that crawler alone. max-image-preview:none is not a none. */
 function keepsOut(value) {
-  const [, crawler, rest] = /^\s*(?!max-|unavailable)([\w-]+)\s*:(.*)$/is.exec(value) ?? [null, 'googlebot', value];
-  return /^(googlebot|bingbot)$/i.test(crawler) && rest.split(',').some((directive) => /^(noindex|none)$/i.test(directive.trim()));
+  let crawler = 'googlebot';
+  return value.split(',').some((part) => {
+    const [, named, rest] = /^\s*(?!max-|unavailable)([a-z][\w-]*)\s*:(.*)$/is.exec(part) ?? [null, crawler, part];
+    crawler = named;
+    return /^(googlebot|bingbot)$/i.test(crawler) && /^(noindex|none)$/i.test(rest.trim());
+  });
 }
 
 /* Runs in the page. Only what Google's own documentation says matters. */
@@ -364,6 +369,7 @@ try {
     found.push(...focus.found, ...errors);
 
     count += found.length;
+    reported = true;
     console.log(`\n${tag}px: ${found.length ? `${found.length} found` : 'nothing found'}${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
     for (const [kind, message] of found) console.log(`  ${kind.padEnd(9)} ${message}`);
     for (const [why, what] of Object.entries({ ...m.skipped, ...focus.skipped })) {
@@ -381,7 +387,8 @@ try {
       return { n, headers, ...await page.evaluate(searchBasics) };
     };
     const { n, found, robots, headers } = await words(true), plain = await words(false);
-    if (robots.some(keepsOut)) found.unshift('a robots tag keeps this page out of search results');
+    // Both, as a crawler can stop at a tag that a script would have removed.
+    if ([...plain.robots, ...robots].some(keepsOut)) found.unshift('a robots tag keeps this page out of search results');
     if (headers.some(keepsOut)) found.push('an X-Robots-Tag header keeps this page out of search results');
     if (plain.n < n / 2) found.push(`only ${plain.n} of the page's ${n} words are there without JavaScript, which some search engines do not run`);
     count += found.length;
