@@ -51,12 +51,12 @@ export function openState(now, { zone, week, closures }) {
 /** The next session to start: the session with its date and daysAway, or null. sessions: [{ day: 'mon', start: '18:00', ... }] */
 export function nextSession(now, { zone, sessions, closures }) {
   const { date: today } = localTime(now, zone);
-  const byStart = sessions.map((s) => ({ ...s, start: padded(s.start) })).sort((a, b) => a.start.localeCompare(b.start));
   for (let daysAway = 0; daysAway <= 366; daysAway++) {
     const date = addDays(today, daysAway);
     if (closureOn(date, closures)) continue;
-    const session = byStart.find((s) => s.day === weekday(date) && instant(date, s.start, zone) > now);
-    if (session) return { ...session, date, daysAway };
+    const startOf = (s) => instant(date, s.start, zone);
+    const [next] = sessions.filter((s) => s.day === weekday(date) && startOf(s) > now).sort((a, b) => startOf(a) - startOf(b));
+    if (next) return { ...next, start: padded(next.start), date, daysAway };
   }
   return null;
 }
