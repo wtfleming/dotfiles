@@ -124,6 +124,26 @@ else
   printf '  FAIL  states and clicks from one flow: exit %s\n%s\n' "$rc" "$out" >&2
   failures=$((failures + 1))
 fi
+# Most of this button is off the side, so the click is not at its middle. It writes down where it was.
+cat > "$WORK/app.html" <<'HTML'
+<!doctype html><body style="height:200px"><button style="position:fixed;left:0;top:50px;width:1000px;height:20px" onclick="document.body.dataset.at=event.clientX+','+event.clientY">go</button>
+HTML
+sed 's/{ "shot": "clicked" }, { "click": "button" }/{ "waitFor": "[data-at=\\"200,60\\"]" }/' "$WORK/shots.json" > "$WORK/wide.json"
+out=$(node "$SKILL/scripts/capture.mjs" "$WORK/wide.json" --out "$WORK/wide" --size 400x300 --dpr 1 2>&1) || true
+case $out in
+  *"click button  at 200,60"*end.png*) echo "  ok    a click on something partly off the screen" ;;
+  *) printf '  FAIL  a click on something partly off the screen\n%s\n' "$out" >&2; failures=$((failures + 1)) ;;
+esac
+# The click on the outer frame lands in the inner one, which has a border and padding of its own.
+cat > "$WORK/app.html" <<'HTML'
+<!doctype html><body style="margin:0;height:300px"><iframe style="position:absolute;left:20px;top:30px;width:360px;height:260px;border:0" srcdoc="<body style='margin:0'><iframe style='position:absolute;left:120px;top:60px;width:100px;height:100px;border:5px solid;padding:10px' srcdoc='hello'></iframe>"></iframe>
+HTML
+sed 's/"steps": .*/"steps": [{ "wait": 300 }, { "click": "iframe" }] }] }/' "$WORK/shots.json" > "$WORK/frame.json"
+out=$(node "$SKILL/scripts/capture.mjs" "$WORK/frame.json" --out "$WORK/frame" --size 400x300 --dpr 1 2>&1) || true
+case $out in
+  *"click iframe  at 200,160"*) echo "  ok    a click inside a frame" ;;
+  *) printf '  FAIL  a click inside a frame\n%s\n' "$out" >&2; failures=$((failures + 1)) ;;
+esac
 rc=0
 node "$SKILL/scripts/capture.mjs" <(sed 's/"clicked"/"end"/' "$WORK/shots.json") --out "$WORK/shots" >/dev/null 2>&1 || rc=$?
 if [ "$rc" = 2 ]; then echo "  ok    a step that would overwrite another shot"; else

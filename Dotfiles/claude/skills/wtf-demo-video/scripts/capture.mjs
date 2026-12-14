@@ -19,7 +19,7 @@
  * text] as real keystrokes, for inputs that react to keyup), press (key), hover
  * (selector), waitFor (selector), wait (ms), shot (name). A shot step saves the viewport
  * as <name>.png and the flow carries on, so every state comes from one run and the states
- * match. Each click prints the middle of what it clicked, in CSS px of the viewport, for the
+ * match. Each click prints where the pointer was, in CSS px of the viewport, for the
  * film's cursor to aim at. "selector" crops the shot to one
  * element; "fullPage": true captures the whole scroll height, for a camera pan;
  * otherwise the viewport is captured. "cutout": 40 with a selector writes the element
@@ -87,14 +87,29 @@ async function cutOut(page, { selector, cutout: margin }, file, emptyFile) {
   return clip;
 }
 
+/* A frame reports positions from its own corner, inside the border and padding of its element. */
+async function inViewport(frame, x, y) {
+  if (frame.parentFrame()) {
+    const el = await frame.frameElement();
+    const b = await el.boundingBox();
+    const inset = await el.evaluate((e) => { const s = getComputedStyle(e); return [e.clientLeft + parseFloat(s.paddingLeft), e.clientTop + parseFloat(s.paddingTop)]; });
+    x += b.x + inset[0];
+    y += b.y + inset[1];
+  }
+  return `${Math.round(x)},${Math.round(y)}`;
+}
+
+let pointer;
 /* Prints where the click lands. A page that had to scroll to it no longer matches an earlier shot. */
 async function click(page, selector) {
   const el = page.locator(selector).first();
   const before = await el.boundingBox();
   await el.scrollIntoViewIfNeeded();
   const b = await el.boundingBox();
+  pointer = null;
   await el.click();
-  if (b) console.log(`click ${selector}  at ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}${before?.x === b.x && before?.y === b.y ? '' : '  (scrolled to reach it)'}`);
+  const at = await pointer;
+  if (at) console.log(`click ${selector}  at ${at}${before?.x === b?.x && before?.y === b?.y ? '' : '  (scrolled to reach it)'}`);
 }
 
 const browser = await chromium.launch();
@@ -102,6 +117,9 @@ const context = await browser.newContext({
   viewport: { width, height }, deviceScaleFactor: dpr,
   colorScheme: args.includes('--dark') ? 'dark' : 'light',
 });
+// Asked of the page: Playwright does not always click the middle of an element.
+await context.exposeBinding('__capturePointer', ({ frame }, x, y) => { pointer = inViewport(frame, x, y).catch(() => null); });
+await context.addInitScript(() => addEventListener('mousedown', (e) => window.__capturePointer(e.clientX, e.clientY), true));
 context.setDefaultTimeout(10000); // a mistyped selector fails in 10s, not 30
 let failed = 0;
 for (const shot of shots) {
