@@ -92,7 +92,7 @@
   }
 
   function keepPace(now) {
-    if (now - seen > 1000) { from = now + 1000; frames = slow = fast = 0; }   /* just opened, or back from another tab */
+    if (now - seen > 5000) { from = now + 1000; frames = slow = fast = 0; }   /* just opened, or back from another tab */
     seen = now;
     if (now < from) return;
     frames++;
@@ -113,6 +113,9 @@
   }
 
   function resize() {
+    /* A new width is a new amount of work, so start again. Not a new height: a
+       phone's address bar changes that all the time. */
+    if (global.innerWidth !== viewW) { level = best = 0; raised = false; seen = -Infinity; }
     var dpr = sharpness();
     viewW = global.innerWidth;
     viewH = global.innerHeight;

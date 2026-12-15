@@ -30,10 +30,10 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
   /* Played live, a smooth scene is drawn with fewer pixels on a device that cannot keep up: after two seconds in a row
      under 27 frames a second, and more again after five over 48. A level that was too slow once is not tried again, so the
      picture does not keep changing. Level n draws 1.5^n times fewer, never under one per CSS pixel. */
-  let level = 0, best = 0, raised = false, seen = -Infinity, from = 0, frames = 0, slow = 0, fast = 0;
+  let wide = innerWidth, level = 0, best = 0, raised = false, seen = -Infinity, from = 0, frames = 0, slow = 0, fast = 0;
   const sharpness = () => Math.max(Math.min(1, devicePixelRatio), devicePixelRatio / 1.5 ** (level / 2));
   const keepPace = (at) => {
-    if (at - seen > 1000) { from = at + 1000; frames = slow = fast = 0; }   // just opened, paused, or back from another tab
+    if (at - seen > 5000) { from = at + 1000; frames = slow = fast = 0; }   // just opened, paused, or back from another tab
     seen = at;
     if (at < from) return;
     frames++;
@@ -53,6 +53,8 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
     fit();
   };
   const fit = () => {
+    // A new width is a new amount of work, so start again. Not a new height: a phone's address bar changes that all the time.
+    if (innerWidth !== wide) { wide = innerWidth; level = best = 0; raised = false; seen = -Infinity; }
     const room = innerHeight - (driven ? 0 : document.querySelector('form').offsetHeight), dpr = pixels ? devicePixelRatio : sharpness();
     let k = Math.min(innerWidth / w, room / h);
     if (pixels && k * dpr >= 1) k = Math.floor(k * dpr) / dpr; // whole multiples, so every art pixel is the same size
