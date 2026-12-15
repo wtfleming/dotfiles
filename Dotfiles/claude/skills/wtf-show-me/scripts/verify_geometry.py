@@ -48,7 +48,9 @@ An arrowed path whose data the checker cannot parse is reported too, so a
 connector never passes because nothing read it.
 
 It reads stroke and marker-end from SVG attributes only: a connector or node
-styled through CSS classes is invisible to these checks.
+styled through CSS classes is invisible to these checks. Exit 1 is a finding.
+Exit 2 means a file could not be checked, which is not a pass: it is missing,
+no connector was read from it, or its CSS sets an arrow marker.
 
 Usage:
     python3 ~/.claude/skills/wtf-show-me/scripts/verify_geometry.py page.html
@@ -309,6 +311,8 @@ def path_segments(d: str) -> list[Segment] | None:
         x, y = nx, ny
     return segments
 
+
+CSS_MARKER_RE = re.compile(r"\bmarker(?:-start|-end)?\s*:")  # an arrow marker set in CSS
 
 Offset = tuple[float, float]
 DEFINITION_TAGS = {"defs", "symbol", "marker", "pattern", "clippath", "mask"}
@@ -664,6 +668,19 @@ def check(path: Path) -> list[str]:
     return findings
 
 
+def unchecked(path: Path) -> str | None:
+    """Why a clean result for this file would mean nothing, or None."""
+
+    if not path.is_file():
+        return "file not found"
+    source = path.read_text(encoding="utf-8")
+    if CSS_MARKER_RE.search(source):
+        return "CSS sets an arrow marker, so its connectors were not read - use the attribute"
+    if not connectors(source):
+        return "no connector was read - script-drawn and CSS-styled ones are invisible here"
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", help="HTML diagrams to check")
@@ -674,16 +691,19 @@ def main() -> int:
         parser.error("pass one or more files")
 
     findings: list[str] = []
+    skipped: list[str] = []
     for path in paths:
-        if not path.exists():
-            findings.append(f"{path}: file not found")
-            continue
-        findings.extend(check(path))
+        reason = unchecked(path)
+        if reason:
+            skipped.append(f"{path}: NOT CHECKED: {reason}")
+        if path.is_file():
+            findings.extend(check(path))
 
-    for finding in findings:
-        print(finding)
-    print(f"Summary: {len(paths)} file(s) checked, {len(findings)} finding(s).")
-    return 1 if findings else 0
+    for line in findings + skipped:
+        print(line)
+    print(f"Summary: {len(paths) - len(skipped)} of {len(paths)} file(s) checked,"
+          f" {len(findings)} finding(s).")
+    return 1 if findings else 2 if skipped else 0
 
 
 if __name__ == "__main__":

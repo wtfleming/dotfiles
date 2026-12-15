@@ -3,7 +3,8 @@
 #
 # It is the only check on connector geometry a wtf-show-me page gets before a
 # person looks at it, so its failure mode is a broken connector passing -- one
-# rule not checked, or a path it could not read counted as clean.
+# rule not checked, a path it could not read counted as clean, or a page it read
+# nothing from reported as checked.
 
 set -Eeuo pipefail
 
@@ -58,6 +59,29 @@ check "ports 6px apart are reported, on both boxes" "2" "$(findings ports 'fan t
 page unreadable "<path d=\"M 160 64 X 240\" fill=\"none\" $arrow/>"
 rc=0; python3 -I "$CHECK" "$WORK/unreadable.html" >/dev/null || rc=$?
 check "path data it cannot read fails the run" "1" "$rc"
+
+# code NAME: the exit status for that page.
+code() {
+  local rc=0
+  python3 -I "$CHECK" "$WORK/$1.html" >/dev/null || rc=$?
+  echo "$rc"
+}
+
+check "a missing file is not a pass" "2" "$(code missing)"
+
+page arrowless ""
+check "a page with no connector is not a pass" "2" "$(code arrowless)"
+
+page scripted "<script>svg.append(line(160, 64, 240, 72))</script>"
+check "a connector drawn by script is not a pass" "2" "$(code scripted)"
+
+page css "<style>.a { marker-end: url(#arrow) }</style>
+<line x1=\"160\" y1=\"64\" x2=\"240\" y2=\"64\" $arrow/>
+<line class=\"a\" x1=\"160\" y1=\"64\" x2=\"240\" y2=\"72\"/>"
+check "a connector styled in CSS beside a readable one is not a pass" "2" "$(code css)"
+
+check "a finding outranks a file that could not be checked" "1" \
+  "$(rc=0; python3 -I "$CHECK" "$WORK/diagonal.html" "$WORK/missing.html" >/dev/null || rc=$?; echo "$rc")"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed" >&2
