@@ -142,7 +142,13 @@ its window open. A fix for one leaves the other to bring the bug back, so name
 every condition the symptom needs.
 
 Then ask whether the same cause can bite anywhere else — the same pattern in
-sibling code is often the second incident.
+sibling code is often the second incident. Where the mistake was copied from code
+already in the repo, find the original: until it changes, it will be copied again.
+
+Ask too what would stop the mistake being written a second time, and take the
+strongest that fits: a type or an API that cannot express it, then a lint rule, then
+a test. The reproducing test guards this one place. Where nothing stronger is worth
+its cost, say so.
 
 Write the reproduction as a failing test in the project's own suite, in the
 nearest existing test file, so that it fails for the reason you identified and
@@ -185,6 +191,7 @@ as §2 says, and name what would exercise the trigger in place of a captured fai
 
 ### Fix direction
 <the smallest change that removes the cause, and where else the same cause lives>
+**So it does not come back:** <the type, API, lint rule or test, and the existing code the mistake was copied from, if any>
 
 **Tools called against production:** <list, or none>
 **Left behind:** <the test file edit; anything else you could not clean up>

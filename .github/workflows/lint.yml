@@ -110,6 +110,65 @@ jobs:
           sys.exit(1 if errors else 0)
           PY
 
+      # Three things kept in step by hand: the catalog and the skills, smoke.yml and the tests,
+      # and the ~/.claude paths the instructions name and the files that deploy there.
+      - name: validate cross-references
+        run: |
+          python3 - <<'PY'
+          import glob, os, re, sys
+
+          def read(path):
+              with open(path, encoding="utf-8") as fh:
+                  return fh.read()
+
+          root = "Dotfiles/claude"
+          errors = []
+
+          # A catalog row: | [`name`](path to its SKILL.md or command)
+          rows = re.findall(r"^\| \[`[^`]+`\]\(([^)]+)\)", read("SKILLS.md"), re.M)
+          entries = glob.glob(f"{root}/skills/*/SKILL.md") + glob.glob(f"{root}/commands/*.md")
+          errors += [f"SKILLS.md has no row for {p}" for p in sorted(set(entries) - set(rows))]
+          errors += [f"SKILLS.md has a row for {p}, which is gone" for p in sorted(set(rows) - set(entries))]
+
+          # A test named on a run: line, whatever environment it is given first.
+          steps = re.findall(rf"^\s*run: .*?({root}/tests/\S+\.sh)\s*$", read(".github/workflows/smoke.yml"), re.M)
+          tests = glob.glob(f"{root}/tests/*.sh")
+          errors += [f"smoke.yml does not run {p}" for p in sorted(set(tests) - set(steps))]
+          errors += [f"smoke.yml runs {p}, which is gone" for p in sorted(set(steps) - set(tests))]
+
+          # Files the user keeps on one machine, so never in this repo.
+          local = {"voice.md", "publish-denylist"}
+          # What sync-dotfiles.sh copies to ~/.claude: two files, one renamed, and five directories.
+          single = {"CLAUDE.md": "CLAUDE.global.md", "settings.json": "settings.json"}
+          swept = ("skills", "scripts", "reference", "agents", "commands")
+          files = ["CLAUDE.md"] + [f"{root}/{source}" for source in single.values()]
+          for directory in swept:
+              files += filter(os.path.isfile, glob.glob(f"{root}/{directory}/**/*", recursive=True))
+          named = 0
+          for path in sorted(files):
+              try:
+                  text = read(path)
+              except UnicodeDecodeError:
+                  continue  # an image or a font
+              # A path under ~/.claude or $HOME/.claude, up to the first character not in one.
+              for match in re.finditer(r"(?:~|\$HOME)/\.claude/([\w./<>{}$*-]+)", text):
+                  target = match.group(1).rstrip(".}")
+                  # A placeholder (CLAUDE.md writes X/), a glob or a variable names no single file.
+                  if target in local or target == "X/" or re.search(r"[<>{}$*]", target):
+                      continue
+                  named += 1
+                  deploys = target in single or target.split("/")[0] in swept
+                  if not deploys or not os.path.exists(f"{root}/{single.get(target, target)}"):
+                      line = text.count("\n", 0, match.start()) + 1
+                      errors.append(f"{path}:{line}: ~/.claude/{target} is not deployed from this repo")
+
+          for what, found in (("skills or commands", entries), ("smoke tests", tests), ("~/.claude paths", named)):
+              if not found:
+                  errors.append(f"no {what} found: the pattern is wrong, not the tree")
+          print("\n".join(errors) or f"{len(entries)} rows, {len(tests)} smoke steps and {named} paths agree")
+          sys.exit(1 if errors else 0)
+          PY
+
       # These files are instructions an agent follows, and prose is ported into them from
       # other repositories. A character a reviewer cannot see is still read by the model:
       # the Unicode tag block mirrors ASCII invisibly, and zero-width and bidi characters

@@ -44,6 +44,8 @@ security issue that fits neither list still gets reported.
 - [ ] Tests are deterministic, not flaky
 - [ ] No check switched off to get green: a skipped test, a disabled or suppressed
       lint rule, `|| true` on a check, a check's own config loosened
+- [ ] A check the change adds or edits cannot pass having checked nothing: its target
+      missing, its glob empty, its tool not run
 
 ### 6. Dependencies & Deployment (Important)
 - [ ] New dependency justified: necessary, maintained, reasonable transitive weight

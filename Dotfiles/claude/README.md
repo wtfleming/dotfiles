@@ -691,6 +691,11 @@ the merge base is what isolates *your* change, but the deploy window asks what i
 beside you, which is a release tag and usually not an ancestor. Without it that probe had
 to hand-roll a worktree and skip the bootstrap the script exists to do.
 
+Working out how to start and sign in to a project costs the same every time, so after a
+tier 2 or 3 run it offers to save what worked as a skill in that project. In one trial, two
+runs with a saved recipe took about a quarter less time and a fifth less money than two
+without, and found the same main bugs.
+
 How to resolve a scope lives in `~/.claude/reference/scope-resolution.md`, shared with the
 review tooling rather than restated here, and is implemented by
 `scripts/resolve-scope.sh`. Hardcoding `main` fails silently on a `master` or `trunk` repo
@@ -749,6 +754,11 @@ agent that could not reach production and reports one has told the reader the op
 what it knows. It is tested first, ahead of the rungs that produce **go**, because placed
 last it is the rung that gets swallowed.
 
+The report ends with a query to watch after the deploy for each trajectory it did not refute.
+That section is written after the verdict is fixed. In a small trial, a version that put the
+query beside each trajectory said **go** in two of five runs on a change that should not ship,
+against none of five with this one.
+
 Uncertainty being reportable reverses the rule every lens follows. Nine lenses hedging in
 parallel produce an unreadable report; one agent making a call about production has the
 opposite problem, and a chain it could not settle is among the most useful things it can
@@ -780,6 +790,9 @@ with three things a checklist could not do. It reads production through
 resolved to SHAs first, since `HEAD` inside that worktree is the good end and bisect then
 blames a commit outside the range without an error. And the deliverable is a test in the
 project's own suite, so the cause is something a reader can run rather than take on trust.
+
+It also names what would stop the mistake being made again, a type or a lint rule before a
+test, and the code it was copied from. The reproducing test guards only the place that broke.
 
 Its report accounts for every hypothesis it listed — the cause, ruled out, inconclusive,
 or not checked — so one that was never tested does not read as eliminated.

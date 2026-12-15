@@ -38,7 +38,7 @@ threads. Where a step's own file says to stop, these are the only stops it repla
 | ---- | -------- | ---- |
 | `commands/wtf-code-review.md` | the findings are the user's to triage; stop | §3 triages them |
 | `reference/review-fix-round.md` | leave committing to the user; do not act on the cold review in the same turn | §3 commits each round and loops on it |
-| `skills/wtf-code-verify` | not an unrequested step; **Asks first** for tier 2–3 spend; the closing question; asking before posting | requested; spend within the agreed tier needs no ask; the section is posted in §5 |
+| `skills/wtf-code-verify` | not an unrequested step; **Asks first** for tier 2–3 spend; the closing question, §11's offer included; asking before posting | requested; spend within the agreed tier needs no ask; the section is posted in §5; nothing is saved under §11, and the offer is one line in the final report, not a **Needs you** |
 
 All paths are under `~/.claude/`. Everything else in those files still holds — above all
 verify's **Asks first** for a file broken in place in the user's checkout and for a ref
@@ -241,6 +241,7 @@ keeps babysit's verdict, with "(draft, as asked)" after it:
 **Spec:** <one line> · **Branch:** <name>, <k> commits
 **Review:** <rounds> rounds — <how it ended> · **Verify:** <verdict, tier>
 **PR:** CI <state> · <bots and what they said> · <open threads>
+**Worth saving:** <how verify started the app, as a project skill; only where its §11 applies>
 
 ### Needs you
 - <the decision, the options, and where it came from>
