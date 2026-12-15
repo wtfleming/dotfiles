@@ -101,8 +101,9 @@ third counts as spam. Nothing here promises a ranking. Say so if asked.
 ## The checker
 
 `scripts/check.mjs` renders the page at each width, saves a screenshot of every screenful, and reports sideways
-scroll, text that spills or collides, low contrast, crowded tap targets, focus that cannot be seen, broken images
-and exceptions. Without `--widths` it also tries every 40px from 320 to 1920 for sideways scroll. It needs
+scroll, text that spills or collides, low contrast (over photos and gradients too), crowded tap targets, focus that
+cannot be seen, broken images and exceptions. At the first width it loads the page again with reduced motion on, and
+reports what still moves and text that never appears. Without `--widths` it also tries every 40px from 320 to 1920 for sideways scroll. It needs
 Playwright, which goes in the scratch directory and not in the user's project.
 
 ```bash
@@ -119,7 +120,8 @@ playwright install webkit firefox`. Their screenshots are saved beside the other
 
 `--widths 1440,390` is enough for a sketch, and `--widths 700,320` is worth a run on a finished page. Add `--dark` for
 a second run when the page has a dark theme. Exit 1 means findings, and exit 2 means the check stopped early: only
-what it printed was checked. Use a server for anything that loads modules or data.
+what it printed was checked. Width 1366 stands for a small laptop, 768px tall: look at `1366-01.png` for a headline
+or button that fell below the first screen. Use a server for anything that loads modules or data.
 
 It sees the page as it first loads, and it cannot see clipped artwork or drawings that collide. Open menus,
 dialogs, errors, hover and the other states are yours to look at. A label over a progress bar can be reported as

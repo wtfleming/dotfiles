@@ -163,7 +163,8 @@ check() {
 }
 
 check "a clean page" 0 "nothing found, 4 Tab stops" "" ""
-[ -s "$WORK/shots/390-01.png" ] && [ -s "$WORK/shots/1440-full.png" ] || { echo "  FAIL  no screenshots" >&2; failures=$((failures + 1)); }
+[ -s "$WORK/shots/390-01.png" ] && [ -s "$WORK/shots/1440-full.png" ] && [ -s "$WORK/shots/1440-less-motion-01.png" ] &&
+  [ "$(node -p 'require("fs").readFileSync(process.argv[1]).readUInt32BE(20)' "$WORK/shots/1366-01.png")" = 768 ] || { echo "  FAIL  no screenshots" >&2; failures=$((failures + 1)); }
 
 check "a page wider than a phone" 1 'sideways; furthest out is div#wide' "" '<div id="wide" style="width:500px">x</div>'
 check "a page wider than the window only between widths" 1 'sideways at 880px (by 120)' "@media(min-width:870px) and (max-width:890px){#mid{width:1000px}}" '<div id="mid">x</div>'
@@ -177,9 +178,19 @@ check "text in an svg is not a pass" 0 'not checked: contrast of text in an svg:
 check "a shadow root is not a pass" 0 "not checked: the contents of a shadow root: div#host" "" '<div id="host"></div><script>host.attachShadow({mode:"open"}).innerHTML="<p style=color:#eee>pale</p>"</script>'
 check "an oklch colour" 1 "needs 4.5:1" "" '<p style="color:oklch(0.8 0 0)">pale</p>'
 check "a tint under text" 1 "#ffffff on #808080" "" '<div style="background:#000"><p style="background:rgba(255,255,255,.502);color:#fff">x</p></div>'
-check "text over a gradient is not a pass" 0 "gradient or another element: p#g" "" '<p id="g" style="background:linear-gradient(#000,#fff)">x</p>'
-check "a picture that ignores the pointer" 0 "not checked: contrast over" "" \
+WHITE='url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2290%22 height=%2290%22>%3Crect width=%2290%22 height=%2290%22 fill=%22%23fff%22/>%3C/svg>")'
+check "text that a gradient runs into" 1 "#22292f over a picture or gradient is below 4.5:1 in 1 place, worst in p#g" "" '<p id="g" style="color:#22292f;background:linear-gradient(90deg,#000,#fff)">A line long enough to start in the dark and end in the light, at any width of window</p>'
+check "text a gradient suits" 0 "nothing found" "" '<p style="color:#fff;background:linear-gradient(90deg,#000,#345)">fine</p>'
+check "white text on a white picture" 1 "100% of the lettering, down to 1.00:1" "" "<div style='background:$WHITE;color:#fff'><p>Lost</p></div>"
+check "a shadow that rescues text on a picture" 0 "nothing found" "" "<div style='background:$WHITE;color:#fff;font-size:30px;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000,0 0 4px #000,0 0 4px #000'><p>Found</p></div>"
+check "a picture that ignores the pointer" 0 "nothing found" "" \
   '<div style="position:relative"><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect width="100%" height="100%" fill="#000"/></svg><p style="position:relative;color:#fff">x</p></div>'
+check "text over something that moves is not a pass" 0 "not checked: contrast over something that moves: p#v" "" \
+  '<div style="position:relative;height:60px"><canvas id="c" width="300" height="60" style="position:absolute"></canvas><p id="v" style="position:relative;color:#fff">x</p></div><script>const g=c.getContext("2d");let n=0;setInterval(()=>{g.fillStyle="hsl("+(n+=47)+" 90% 30%)";g.fillRect(0,0,300,60)},9)</script>'
+check "movement for someone who asked for less" 1 "asked for less motion: div.m (go)" "@keyframes go{to{translate:40px}}.m{width:9px;height:9px;background:#123;animation:go 1s infinite}" '<div class="m"></div>'
+check "movement that stops when asked" 0 "nothing found" "@keyframes go{to{translate:40px}}.m{width:9px;height:9px;background:#123}@media(prefers-reduced-motion:no-preference){.m{animation:go 1s infinite}}" '<div class="m"></div>'
+check "text that waits for an animation it does not get" 1 'never appears for someone who asked for less motion: "Come in"' "@keyframes in{to{opacity:1}}.in{opacity:0;animation:in .2s forwards}@media(prefers-reduced-motion:reduce){.in{animation:none}}" '<p class="in">Come in</p>'
+check "a slide that only comes round by itself" 0 "nothing found" "@keyframes on{to{visibility:visible}}.s{visibility:hidden;animation:on .1s forwards}@media(prefers-reduced-motion:reduce){.s{animation:none}}" '<p class="s">Second slide</p>'
 check "a missing image" 1 "did not load: nope.png" "" '<img src="nope.png" alt="a thing">'
 check "an exception" 1 "boom" "" '<script>throw new Error("boom")</script>'
 check "crowded small targets" 1 "too close to" ".t a{display:inline-block;font-size:10px;line-height:12px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
