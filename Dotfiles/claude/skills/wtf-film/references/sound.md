@@ -11,6 +11,49 @@ Sonatina's licence excludes all advertising and promotional use, except to promo
 itself. A film that promotes a product, a company or a service is out, even one shown only at work.
 Ask what the film is for before choosing. Don't hint at a style by copying its theme: write a new one.
 
+## Voice
+
+Write `lines.json` in the film's folder, then speak it. It needs `uv`, and the first run takes a minute and 1.3 GB of disk.
+
+```json
+{ "voice": "af_heart", "speed": 1, "width": 32, "lines": { "late": "The moon was late again.", "home": "Nobody asked where it had been." } }
+```
+
+```sh
+uv run ~/.claude/skills/wtf-film/scripts/voice.py --try af_heart,af_bella,am_michael,bf_emma   # the first line in each
+uv run ~/.claude/skills/wtf-film/scripts/voice.py                                             # voice/*.wav and voice.js
+```
+
+- The user picks the voice by ear: send them the `--try` files. American voices start with `af_` or `am_`, British with
+  `bf_` or `bm_`. Those four are among its best. It speaks English only, and one voice a film.
+- It prints how long each line takes and where its captions split. `width` is the most letters in a caption: 32, or
+  about 18 for 9:16. Run it again after any change to `lines.json`.
+- Write for the ear: short sentences, one idea each, about 3 words a second. Say what the picture does not show.
+- A line of one or two words can come out badly. Join it to its neighbour.
+- For a name it says wrong, spell the sounds: `[Kokoro](/kˈOkəɹO/)`. The caption still shows the name.
+
+Start a line in its shot, 12 frames in here, and show its caption:
+
+```python
+cap = words("", 0, -3.9, 0.55, PAPER, BOLD, align="CENTER")       # 3D, once, with the other words
+caption(cap, say("late", i - 12), spoken=flat_yellow)             # in the shot
+```
+
+```js
+// drawn: add <script src="voice.js"></script> after ink.js
+caption(say('late', i - 12), 0, -3.9, 0.55, { spoken: '#f7dc93' });
+```
+
+`spoken` colours the word being said. Leave it out for plain subtitles, and leave out `caption()` for no words at all.
+A line that runs on over a cut is written in both shots with the film's own frame, `say('late', frame - 84)`
+(`kit.frame` in 3D). The rehearsal fails a caption that goes before its line ends.
+
+`sfx.mjs` mixes the voice in and dips the music around it. It refuses two lines at once and a line that outlives
+the film. Keep loud effects off the words: they are not dipped. Leave gaps too, as a film that talks all the way
+through has no room for a picture.
+
+The voice is Kokoro-82M, Apache-2.0, so it may be used in anything, advertising included.
+
 ## The cue
 
 - Write to the picture. Times in `score.py` are seconds, and a shot's start is in the table

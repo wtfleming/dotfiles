@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* check.mjs: measure a rendered page and photograph it.
  *
- *   node check.mjs <url | file.html> [--out shots] [--widths 1440,768,390] [--dark]
+ *   node check.mjs <url | file.html> [--out shots] [--widths 1440,1366,768,390] [--dark]
  *        [--browser chromium | webkit | firefox] [--search]
  *
  * At every width it scrolls the page, saves one screenshot per screenful and one of the whole
@@ -9,17 +9,21 @@
  *
  *   overflow  the page scrolls sideways; without --widths, also looked for every 40px from 320 to 1920
  *   text      text spilling out of its box or over other text (~/.claude/scripts/text-fit.js)
- *   contrast  text below WCAG AA: 4.5:1, or 3:1 when large
+ *   contrast  text below WCAG AA: 4.5:1, or 3:1 when large. Over a picture or gradient, when a tenth of the lettering is
  *   image     an image that did not load
  *   error     an uncaught exception in the page
  *   tap       phone widths only: a target under 24x24 with no clear space round it (WCAG 2.5.8)
  *   focus     first width only, walking with Tab: a stop where focus changes nothing on screen, and
  *             things that show a pointer cursor and cannot be reached
+ *   motion    first width only, loaded again by someone who asks for less motion: what still moves, and text
+ *             left see-through
  *   search    with --search, for a page strangers should find: what keeps it out of search results or
  *             makes it hard to understand there
  *
- * What it could not measure is listed as "not checked", and is not a pass: text over a picture or
- * gradient, or inside an svg or a shadow root, for example. It does not see hover, open menus, other states, placeholders or canvas text.
+ * 1366 is a small laptop, 768px tall: its first screenshot shows what falls below the first screen there.
+ *
+ * What it could not measure is listed as "not checked", and is not a pass: text over a video, or inside an
+ * svg or a shadow root, for example. It does not see hover, open menus, other states, placeholders or canvas text.
  *
  * Requires playwright in the working directory: npm i -D playwright && npx playwright install chromium
  * Exits 0 when nothing was found, 1 with findings, 2 when it could not be checked to the end, 64 when
@@ -34,10 +38,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const PHONE = 600;      // widths up to this are emulated as a touch phone
 const TAB = process.platform === 'darwin' && process.argv.includes('webkit') ? 'Alt+Tab' : 'Tab';   // Safari's Tab skips links and buttons
 const MAX_STOPS = 80;   // Tab stops before the focus walk gives up
+const MAX_LOOKS = 40;   // places to stop and photograph what is behind text, at each width
 const MAX_PARTS = 12;   // Tab presses inside one control, such as a date's day, month and year, before it counts as a trap
 
 const usage = (why) => {
-  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,768,390] [--dark] [--browser chromium|webkit|firefox] [--search]`);
+  console.error(`${why}\nusage: check.mjs <url | file.html> [--out dir] [--widths 1440,1366,768,390] [--dark] [--browser chromium|webkit|firefox] [--search]`);
   process.exit(64);
 };
 const opts = { out: 'shots', widths: '', dark: false, search: false, browser: 'chromium' };
@@ -54,7 +59,7 @@ for (let i = 2; i < process.argv.length; i++) {
   else target = a;
 }
 if (!target) usage('no page given');
-const widths = (opts.widths || '1440,768,390').split(',').map(Number);
+const widths = (opts.widths || '1440,1366,768,390').split(',').map(Number);
 if (!widths.every((w) => Number.isInteger(w) && w >= 200)) usage(`bad --widths ${opts.widths}`);
 if (!['chromium', 'webkit', 'firefox'].includes(opts.browser)) usage(`no such browser: ${opts.browser}`);
 const isUrl = /^(https?|file):/.test(target);
@@ -168,7 +173,8 @@ function measure({ phone, extra, first: firstWidth }) {
     return over([...whole, Number(getComputedStyle(group).opacity)], below);
   };
 
-  const pairs = {};
+  const seeThrough = (el) => { for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) return true; return false; };
+  const pairs = {}, pictured = [];
   const judge = (el, first) => {
     const box = el.getBoundingClientRect();
     if (!first() || box.width < 2 || box.height < 2) return;
@@ -180,15 +186,34 @@ function measure({ phone, extra, first: firstWidth }) {
       const mid = r.left + r.width / 2;
       if (mid > 0 && mid < root.clientWidth) break;
     }
+    for (let a = el; a; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.mixBlendMode !== 'normal' || s.filter !== 'none') { skip('contrast of text with a filter or a blend mode', name(el)); return; }
+    }
     const cs = getComputedStyle(el);
     const faded = [];   // outermost first
     for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) faded.unshift(a);
     const layers = behind(el, r.left + r.width / 2, r.top + r.height / 2, faded);
     const ink = rgba(cs.webkitTextFillColor || cs.color);
+    const size = parseFloat(cs.fontSize), need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
+    if (!layers && ink[3] > 0 && faded.every((a) => a === el && !painted(cs) && rgba(cs.backgroundColor)[3] === 0)) {
+      const stack = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2), under = stack.slice(Math.max(stack.indexOf(el), 0));
+      const solid = under.findIndex((e) => rgba(getComputedStyle(e).backgroundColor)[3] === 1 && !seeThrough(e));
+      if (solid >= 0) under.length = solid + 1;   // nobody sees what is under it
+      if (under.some((e) => /^(video|iframe)$/i.test(e.tagName))) { skip('contrast over a video or a frame', name(el)); return; }
+      // A screenshot puts an endless animation back to its start, so the pictures would not show this one.
+      if (document.getAnimations().some((a) => a.effect?.getComputedTiming().iterations === Infinity && under.some((e) => e === a.effect.target || a.effect.target?.contains(e)))) {
+        skip('contrast over something that moves', name(el));
+        return;
+      }
+      if (parseFloat(cs.webkitTextStrokeWidth) > 0) { skip('contrast of outlined text over a picture', name(el)); return; }
+      el.dataset.checkPictured = pictured.length;
+      pictured.push({ name: name(el), need, shows: Number(cs.opacity), ink: [...ink.slice(0, 3), ink[3] * Number(cs.opacity)], hex: hex(ink.slice(0, 3)) });
+      return;
+    }
     if (!layers || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); return; }
     const bg = flatten(layers, faded), fg = flatten([...layers, { el, color: ink }], faded), [hi, lo] = [light(fg), light(bg)].sort((a, b) => b - a);
-    const ratio = (hi + 0.05) / (lo + 0.05), size = parseFloat(cs.fontSize);
-    const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
+    const ratio = (hi + 0.05) / (lo + 0.05);
     if (ratio >= need) return;
     const pair = pairs[`${hex(fg)} on ${hex(bg)}`] ??= { ratio, need, n: 0, sample: name(el) };
     pair.n++;
@@ -243,7 +268,115 @@ function measure({ phone, extra, first: firstWidth }) {
   style.remove();
   for (const el of document.querySelectorAll('iframe')) skip('the contents of an iframe', name(el));
   for (const el of document.querySelectorAll('*')) if (el.shadowRoot) skip('the contents of a shadow root', name(el));
+  return { found, skipped, pictured };
+}
+
+/* Contrast of text over a picture or gradient, from screenshots. Two with the text in different loud colours differ only
+ * where the letters are, and one without it shows what is behind them there. Two with its box filled show whether
+ * anything in front dims it: the soft edges of thin letters would look dimmed by themselves. */
+async function overPictures(page, list) {
+  const found = [], skipped = {}, groups = {};
+  const skip = (why, i) => { (skipped[why] ??= []).push(list[i].name); };
+  let left = list.map((_, i) => i);
+  if (!left.length) return { found, skipped };
+  const reader = await page.context().newPage();   // the page's own scripts cannot get at this one
+  const style = await page.addStyleTag({ content: '/**/' });
+  const shoot = async (ink, box) => {
+    await style.evaluate((el, [c, box]) => {
+      el.textContent = `*{-webkit-text-fill-color:transparent!important;transition:none!important;scroll-behavior:auto!important}[data-check-now]{-webkit-text-fill-color:${c}!important${box ? `;background:${box}!important` : ''}}`;
+    }, [ink, box]);
+    return (await page.screenshot({ animations: 'disabled' })).toString('base64');
+  };
+  for (let look = 0; left.length && look < MAX_LOOKS; look++) {
+    // One that overlaps another waits for a later look, or a cover with words of its own would be filled as well.
+    const boxes = await page.evaluate((ids, now = []) => ids.map((i, k) => {
+      if (!k) for (const old of document.querySelectorAll('[data-check-now]')) delete old.dataset.checkNow;
+      const el = document.querySelector(`[data-check-pictured="${i}"]`);
+      if (!el) return { i, rects: [] };
+      if (!k) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((n) => {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return [...range.getClientRects()];
+      });
+      const rects = (own.length ? own : [el.getBoundingClientRect()]).map((b) => [b.left, b.top, b.right, b.bottom]);
+      const inside = rects.every(([l, t, r, b]) => l >= 0 && t >= 0 && r <= innerWidth && b <= innerHeight);
+      const a = el.getBoundingClientRect();
+      if (k && (!inside || now.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))) return null;
+      now.push(a);
+      el.dataset.checkNow = '';
+      return { i, rects };
+    }).filter(Boolean), left);
+    const first = left[0], shots = [];
+    for (const ink of ['transparent', '#f0f', '#0f0', 'transparent']) shots.push(await shoot(ink));
+    for (const box of ['#f0f', '#0f0']) shots.push(await shoot('transparent', box));
+    const results = await reader.evaluate(async ({ shots, boxes, list, wide }) => {
+      const [bare, pink, green, again, pinkBox, greenBox] = await Promise.all(shots.map(async (data) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const ctx = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        return ctx.getImageData(0, 0, img.width, img.height);
+      }));
+      const { width: W, height: H } = bare, scale = W / wide;
+      const light = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const apart = (a, b, at) => Math.abs(a.data[at] - b.data[at]) + Math.abs(a.data[at + 1] - b.data[at + 1]) + Math.abs(a.data[at + 2] - b.data[at + 2]);
+      return boxes.map(({ i, rects }) => {
+        const letters = new Map();
+        const full = 765 * list[i].shows * 0.95;   // pink and green are 765 apart
+        let moved = 0, seen = 0, most = 0, dimmed = 0, mostDimmed = 0;
+        for (const rect of rects) {
+          const [l, t, r, b] = rect.map((v) => v * scale);
+          for (let y = Math.max(0, Math.floor(t)); y < Math.min(H, b); y++) for (let x = Math.max(0, Math.floor(l)); x < Math.min(W, r); x++) {
+            const at = (y * W + x) * 4, d = apart(pink, green, at);
+            seen++;
+            if (apart(bare, again, at) > 12) moved++;
+            if (d > 30) letters.set(at, d);
+            most = Math.max(most, d);
+            if (d > 30 && apart(pinkBox, greenBox, at) < full) { dimmed++; mostDimmed = Math.max(mostDimmed, d); }
+          }
+        }
+        if (moved > seen / 100) return { i, why: 'contrast over something that moves' };
+        // Letters at full strength there are in front of what hides the box, such as a ::before behind the text.
+        if (dimmed > letters.size / 20 && mostDimmed < full) return { i, why: 'contrast of text that something covers' };
+        const { ink, need } = list[i], ratios = [];
+        for (const [at, d] of letters) {
+          if (d < most / 2) continue;   // the soft edge of a letter
+          const under = [...bare.data.slice(at, at + 3)], fg = under.map((v, k) => ink[k] * ink[3] + v * (1 - ink[3]));
+          const [hi, lo] = [light(fg), light(under)].sort((p, q) => q - p);
+          ratios.push((hi + 0.05) / (lo + 0.05));
+        }
+        if (!ratios.length) return { i, why: 'contrast of text that something covers' };
+        ratios.sort((p, q) => p - q);
+        return { i, low: ratios.filter((v) => v < need).length / ratios.length, worst: ratios[Math.floor(ratios.length / 50)] };
+      });
+    }, { shots, boxes, list, wide: await page.evaluate(() => innerWidth) });
+    for (const { i, why, low, worst } of results) {
+      if (why && i !== first) continue;   // it may do better in the middle of the window
+      left = left.filter((n) => n !== i);
+      if (why) { skip(why, i); continue; }
+      if (low < 0.1) continue;
+      const group = groups[`${list[i].hex} ${list[i].need}`] ??= { ...list[i], low: 0, n: 0 };
+      group.n++;
+      if (low > group.low) Object.assign(group, { low, worst, name: list[i].name });
+    }
+  }
+  for (const i of left) skip(`contrast over a picture, past the first ${MAX_LOOKS} places`, i);
+  for (const g of Object.values(groups)) found.push(['contrast', `${g.hex} over a picture or gradient is below ${g.need}:1 in ${g.n} place${g.n > 1 ? 's' : ''}, worst in ${g.name}: ${Math.round(g.low * 100)}% of the lettering, down to ${g.worst.toFixed(2)}:1`]);
+  await style.evaluate((el) => el.remove());
+  await reader.close();
   return { found, skipped };
+}
+
+/* Runs in the page. Names what is moving now by itself. Scroll-driven animation is the reader's doing. */
+function moving() {
+  const moves = /^(transform|translate|scale|rotate|offsetDistance|left|right|top|bottom|margin.*|backgroundPosition.*)$/;
+  return document.getAnimations().filter((a) => a.playState === 'running' && a.timeline === document.timeline && !(a instanceof CSSTransition)
+    && a.effect?.target?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    && a.effect.getKeyframes().some((k) => Object.keys(k).some((key) => moves.test(key))))
+    .map(({ effect: { target: el }, animationName }) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : ''}${animationName ? ` (${animationName})` : ''}`);
 }
 
 /* Whether one robots value, from a tag or a header, keeps a page out of the main search engines. A crawler's name with a
@@ -335,26 +468,105 @@ process.on('exit', () => {
 });
 let browser;
 try { browser = await engine.launch(home ? { env: { ...process.env, CFFIXED_USER_HOME: home } } : {}); } catch (e) { cannot(`${opts.browser} did not start: ${e.message.split('\n')[0]}\nrun: npx playwright install ${opts.browser}`); }
+/* Scrolls the page a screenful at a time, with a screenshot of each. */
+async function sweep(page, tag, height, look = () => {}) {
+  let shots = 0;
+  for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight) && shots < 30; y += height) {
+    await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
+    await page.waitForTimeout(400);   // lazy images and scroll-triggered reveals
+    await page.evaluate(noteText);
+    await look();
+    await page.screenshot({ path: join(opts.out, `${tag}-${String(++shots).padStart(2, '0')}.png`), animations: 'disabled' });
+  }
+  return shots;
+}
+
+/* The page as it is for someone whose system asks for less motion. texts: what the ordinary page showed. */
+async function lessMotion(settings, tag, height, texts, known) {
+  const context = await browser.newContext({ ...settings, reducedMotion: 'reduce' }), page = await context.newPage();
+  const found = [], skipped = {}, names = new Set();
+  page.on('pageerror', (e) => {
+    const message = e.message.split('\n')[0];
+    if (!known.includes(message)) found.push(['error', `with less motion asked for: ${message}`]);
+  });
+  // For a carousel that moves every few seconds: how long to wait for it, and what it slides.
+  await page.addInitScript(() => {
+    window.checkTimer = 0;
+    window.checkSlid = [];
+    for (const set of ['setTimeout', 'setInterval']) {
+      const real = window[set];
+      window[set] = function (what, ms, ...rest) {
+        if (ms >= 500 && ms <= 8000) window.checkTimer = Math.max(window.checkTimer, ms);
+        return real.call(window, what, ms, ...rest);
+      };
+    }
+    document.addEventListener('transitionrun', (e) => {
+      const el = e.target;
+      if (!/^(transform|translate|scale|rotate|left|right|top|bottom|margin.*)$/.test(e.propertyName) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      // The usual way to turn motion off is a transition of 0.01ms, which still fires this.
+      const lasts = el.getAnimations({ subtree: true }).some((a) => a.transitionProperty === e.propertyName && a.effect.target === el && a.effect.getComputedTiming().duration >= 100);
+      if (lasts) window.checkSlid.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : ''}`);
+    }, true);
+  });
+  await open(page);
+  let changes = false;
+  await sweep(page, `${tag}-less-motion`, height, async () => {
+    for (const n of await page.evaluate(moving)) names.add(n);
+    const before = await page.screenshot();
+    await page.waitForTimeout(300);
+    changes ||= !before.equals(await page.screenshot());
+  });
+  const wait = await page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); return window.checkTimer; });
+  if (wait) {
+    await page.waitForTimeout(700);   // what the scrolling itself set off is the reader's doing
+    await page.evaluate(() => { window.checkSlid = []; });
+    const before = await page.screenshot();
+    await page.waitForTimeout(wait + 300);
+    changes ||= !before.equals(await page.screenshot());
+    for (const n of await page.evaluate(() => window.checkSlid)) names.add(n);
+  }
+  if (names.size) found.push(['motion', `still moves for someone who asked for less motion: ${[...names].slice(0, 5).join(', ')}${names.size > 5 ? ` and ${names.size - 5} more` : ''}`]);
+  else if (changes) skipped['something still changes on screen with less motion asked for, and no CSS animation says what'] = [];
+  const { gone, hidden } = await page.evaluate((texts) => {
+    const here = new Map();   // text: 2 it showed, 1 it is hidden outright, as a carousel's next slide is, 0 it was left see-through
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent.replace(/\s+/g, ' ').trim();
+      if (text) here.set(text, Math.max(here.get(text) ?? 0, window.checkSeen.has(n.parentElement) ? 2 : n.parentElement.checkVisibility({ visibilityProperty: true }) ? 0 : 1));
+    }
+    return { gone: texts.filter((t) => here.get(t) === 0), hidden: texts.filter((t) => here.get(t) === 1) };
+  }, texts);
+  if (hidden.length) skipped['whether text that stayed hidden with less motion asked for can still be reached'] = hidden.map((t) => `"${t.slice(0, 40)}"`);
+  if (gone.length) found.push(['motion', `never appears for someone who asked for less motion: ${gone.slice(0, 3).map((t) => `"${t.slice(0, 40)}"`).join(', ')}${gone.length > 3 ? ` and ${gone.length - 3} more` : ''}`]);
+  await context.close();
+  return { found, skipped };
+}
+
 let count = 0;
+function report(title, found, skipped, rest = '') {
+  count += found.length;
+  reported = true;
+  console.log(`\n${title}: ${found.length ? `${found.length} found` : 'nothing found'}${rest}`);
+  for (const [kind, message] of found) console.log(`  ${kind.padEnd(9)} ${message}`);
+  for (const [why, what] of Object.entries(skipped)) {
+    const more = what.length - 5;
+    console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
+  }
+}
 try {
   for (const [i, width] of widths.entries()) {
-    const phone = width <= PHONE, height = phone ? 844 : width <= 1024 ? 1024 : 900;
-    const context = await browser.newContext({ viewport: { width, height }, ...(opts.browser !== 'firefox' && { isMobile: phone }), hasTouch: phone, colorScheme: opts.dark ? 'dark' : 'light', bypassCSP: true });
-    const page = await context.newPage(), errors = [];
+    const phone = width <= PHONE, height = phone ? 844 : width <= 1024 ? 1024 : width === 1366 ? 768 : 900;
+    const settings = { viewport: { width, height }, ...(opts.browser !== 'firefox' && { isMobile: phone }), hasTouch: phone, colorScheme: opts.dark ? 'dark' : 'light', bypassCSP: true };
+    const context = await browser.newContext(settings), page = await context.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(['error', e.message.split('\n')[0]]));
     await open(page);
     await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 30000 })
       .catch(() => { throw new Error('a font was still loading after 30 seconds'); });
 
     const tag = `${opts.browser === 'chromium' ? '' : `${opts.browser}-`}${width}${opts.dark ? '-dark' : ''}`;
-    const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
-    let shots = 0;
-    for (let y = 0; y < await tall() && shots < 30; y += height) {
-      await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
-      await page.waitForTimeout(400);   // lazy images and scroll-triggered reveals
-      await page.evaluate(noteText);
-      await page.screenshot({ path: join(opts.out, `${tag}-${String(++shots).padStart(2, '0')}.png`), animations: 'disabled' });
-    }
+    const shots = await sweep(page, tag, height);
+    const texts = await page.evaluate(() => [...new Set([...window.checkSeen].flatMap((el) => [...el.childNodes])
+      .filter((n) => n.nodeType === 3).map((n) => n.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean))]);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(opts.out, `${tag}-full.png`), fullPage: true, animations: 'disabled' });
@@ -366,17 +578,16 @@ try {
     const m = await page.evaluate(measure, { phone, extra: await page.evaluate(sideways), first: i === 0 });
     found.push(...m.found);
     const focus = i === 0 ? await walkFocus(page, width, height) : { found: [], skipped: {} };
-    found.push(...focus.found, ...errors);
-
-    count += found.length;
-    reported = true;
-    console.log(`\n${tag}px: ${found.length ? `${found.length} found` : 'nothing found'}${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
-    for (const [kind, message] of found) console.log(`  ${kind.padEnd(9)} ${message}`);
-    for (const [why, what] of Object.entries({ ...m.skipped, ...focus.skipped })) {
-      const more = what.length - 5;
-      console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
-    }
+    const pictures = await overPictures(page, m.pictured);
+    found.push(...pictures.found, ...focus.found, ...errors);
+    const skipped = { ...m.skipped, ...focus.skipped };
+    for (const [why, what] of Object.entries(pictures.skipped)) skipped[why] = [...(skipped[why] ?? []), ...what];
+    report(`${tag}px`, found, skipped, `${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
     await context.close();
+    if (i === 0) {
+      const still = await lessMotion(settings, tag, height, texts, errors.map(([, message]) => message));
+      report(`${tag}px, less motion`, still.found, still.skipped);
+    }
   }
   if (opts.search) {
     const words = async (javaScriptEnabled) => {

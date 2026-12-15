@@ -10,7 +10,8 @@
 # shellcheck disable=SC2016  # the ${} in single quotes are JavaScript's
 set -Eeuo pipefail
 
-SKILL="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-procgen"
+TESTS="$(cd "$(dirname "$0")" && pwd)"
+SKILL="$(dirname "$TESTS")/skills/wtf-procgen"
 cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installed}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -203,6 +204,11 @@ JS
 rc=0
 out=$(node "$WORK/person.cjs" "$WORK/scene/index.html" 2>&1) || rc=$?
 report "opened by a person it plays, pauses and fits a phone" "$([ "$rc" = 0 ] && [ -z "$out" ] && echo 1 || echo 0)" "exit $rc: $out"
+
+rm -rf "$WORK/scene" && mkdir "$WORK/scene" && cp -R "$SKILL/assets/kit" "$SKILL/assets/valley/." "$WORK/scene/"
+rc=0
+out=$(node "$TESTS/keep-pace.mjs" "$WORK/scene/index.html" 1170 2>&1) || rc=$?
+report "a smooth scene draws fewer pixels on a slow phone" "$([ "$rc" = 0 ] && echo 1 || echo 0)" "exit $rc: $out"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"

@@ -79,8 +79,44 @@
     return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
   }
 
+  /* Draw fewer pixels on a device that cannot keep up: after two seconds in a
+     row under 27 frames a second, and more again after five over 48. A level
+     that was too slow once is not tried again, so the picture does not keep
+     changing. `level` n draws 1.5^n times fewer, never under one per CSS pixel. */
+  var level = 0, best = 0, raised = false;
+  var seen = -Infinity, from = 0, frames = 0, slow = 0, fast = 0;
+
+  function sharpness() {
+    var full = Math.min(2, global.devicePixelRatio || 1);
+    return Math.max(Math.min(1, full), full / Math.pow(1.5, level / 2));
+  }
+
+  function keepPace(now) {
+    if (now - seen > 5000) { from = now + 1000; frames = slow = fast = 0; }   /* just opened, or back from another tab */
+    seen = now;
+    if (now < from) return;
+    frames++;
+    if (now - from < 1000) return;
+    var rate = frames * 1000 / (now - from);
+    from = now; frames = 0;
+    slow = rate < 27 ? slow + 1 : 0;
+    fast = rate > 48 ? fast + 1 : 0;
+    if (slow >= 2 && sharpness() > 1) {
+      level += rate < 14 ? 3 : 1;
+      if (raised) best = level;
+      raised = false;
+    } else if (fast >= 5 && level > best) { level--; raised = true; }
+    else return;
+    slow = fast = 0;
+    from = now + 1000;
+    resize();
+  }
+
   function resize() {
-    var dpr = Math.min(2, global.devicePixelRatio || 1);
+    /* A new width is a new amount of work, so start again. Not a new height: a
+       phone's address bar changes that all the time. */
+    if (global.innerWidth !== viewW) { level = best = 0; raised = false; seen = -Infinity; }
+    var dpr = sharpness();
     viewW = global.innerWidth;
     viewH = global.innerHeight;
     canvas.width = Math.round(viewW * dpr);
@@ -308,6 +344,8 @@
     /* Schedule the next frame first. If anything below throws, the loop keeps
        running instead of the whole map freezing on one panel error. */
     requestAnimationFrame(frame);
+
+    if (!navigator.webdriver) keepPace(now);   /* smoke.mjs wants the same picture every time */
 
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;

@@ -2,9 +2,9 @@
  *
  *   node rehearse.mjs [index.html] [--size 1920x1080]
  *
- * Prints the shot table, writes sounds.json from the film's sound() calls, and checks two things: that what
- * watch() names stays inside the frame, and that the middle frame of each shot, painted by itself, is the one painted
- * after others. Exit 1: a fault, or the page threw. Exit 2: it could not run, or no shot calls watch(). For a Blender film use render.sh --rehearse.
+ * Prints the shot table, writes sounds.json from the film's sound() and say() calls, and checks three things: that what
+ * watch() names stays inside the frame, that a caption stays up for as long as its line is spoken, and that the middle
+ * frame of each shot, painted by itself, is the one painted after others. Exit 1: a fault, or the page threw. Exit 2: it could not run, or no shot calls watch(). For a Blender film use render.sh --rehearse.
  *
  * It cannot see one shape drawn over another: look at the strips for that.
  * Run it in the film's folder, where playwright is installed.
@@ -44,12 +44,13 @@ try {
   }
   console.log(`TOTAL ${frames} frames ${fps} fps ${(frames / fps).toFixed(3)}s`);
 
-  const cut = new Map();
+  const cut = new Map(), up = {};
   for (let f = 0; f < frames; f++) {
     // Half a frame in, so rounding cannot land on the one before.
     const said = await within(10_000, 'the drawing', page.evaluate((t) => { seek(t); return ASKED; }, (f + 0.5) / fps)).catch((e) => { throw new Error(`frame ${f}: ${e.message.split('\n')[0]}`); });
     if (page.broke) throw new Error(`by frame ${f} the page threw: ${page.broke}`);   // in a promise or a timer
     for (const s of said.sounds) sounds.push({ at: Math.round((f / fps) * 1000) / 1000, ...s });
+    for (const saying of new Set(said.captioned)) up[saying] = (up[saying] ?? 0) + 1;
     watched += said.watched.length;
     const worst = {};   // a name may be watched twice on one frame
     for (const w of said.watched) worst[w.name] = Math.max(worst[w.name] ?? 0, w.cut);
@@ -61,6 +62,12 @@ try {
   for (const rows of cut.values()) {
     const { name, n } = shotOf[rows[0].f], worst = rows.reduce((a, b) => (b.share > a.share ? b : a));
     if (rows.length >= Math.min(fps / 4, n / 2)) fail(`${name}: ${worst.who} is outside the frame on ${rows.length} of ${n} frames, worst at frame ${worst.f} (${(worst.f / fps).toFixed(2)}s), ${Math.round(worst.share * 100)}%`);
+  }
+
+  const lasts = await page.evaluate(() => Object.fromEntries(Object.entries(window.VOICE ?? {}).map(([line, v]) => [line, v.seconds])));
+  for (const [saying, count] of Object.entries(up)) {
+    const [line] = saying.split(' '), last = Math.ceil(lasts[line] * fps);
+    if (count < last - 1) fail(`${line}: its caption is up for ${count} of its ${last} frames. A line that runs on over a cut is said in both shots, counted from the film's frame: say('${line}', frame - START)`);
   }
 
   const shoot = async (p, f) => { await p.evaluate((t) => seek(t), (f + 0.5) / fps); return p.screenshot(); };

@@ -4,7 +4,7 @@ description: >-
   Make a short film from code in any style, in 3D or drawn in 2D: characters,
   machines, places and action. 3D is modelled, lit and animated by scripting
   Blender. Drawn films come out as cut paper, newsprint or scratchboard. The
-  score and sound effects are made from code too. For a story, a spoof, a homage, a
+  score, sound effects and a voiceover with captions are made from code too. For a story, a spoof, a homage, a
   title sequence, a trailer, a mood piece or a 3D product shot. Use when the
   user asks for a film, a short, an animation or a trailer, names a film, a
   show or an art style to work in ("in the style of a 90s mecha anime"), or
@@ -41,11 +41,12 @@ Files, under `~/.claude/skills/wtf-film/`:
 | `assets/score.py`, `assets/music.py` | The 3D starter's cue, and the library it is written with. |
 | `scripts/render.sh` | Renders with several Blenders at once and makes the MP4. |
 | `scripts/rehearse.mjs` | Checks a drawn film and writes its sound list. `render.sh --rehearse` does it for 3D. |
+| `scripts/voice.py` | Speaks the lines of a voiceover, and says when each word is said. |
 | `scripts/score.sh`, `scripts/sfx.mjs` | Music through sampled instruments; sound effects and the final mix. |
 | `references/directing.md` | The story, the picture, the look, lighting, action, joins. **Read before step 2.** |
 | `references/drawn.md` | The three drawn looks, and how to add one. Read before drawing. |
 | `references/blender.md` | Blender 5 facts, and what the kit cannot do. Read when you go past the kit. |
-| `references/sound.md` | Scoring and effects. Read before step 6. |
+| `references/sound.md` | Voice, scoring and effects. Read before step 6, or before step 3 if anyone speaks. |
 
 It shares these with `wtf-demo-video`, in `~/.claude/skills/wtf-demo-video/`:
 `scripts/render.mjs` renders a drawn film, `scripts/review.sh` turns a video into pictures you can
@@ -77,7 +78,7 @@ the one people ask for.
 ## 2. Agree on the picture
 
 Ask only for what the request leaves open: what happens, how long, which shape of
-frame, and where it will be shown. A film that will advertise something limits the
+frame, whether anyone speaks, and where it will be shown. A film that will advertise something limits the
 music (`sound.md`).
 
 Then, from `directing.md`, write **the story in three sentences** and find **the one picture**
@@ -85,6 +86,9 @@ people should remember. Build that moment, roughly, in **three looks** with the 
 three worlds, not three palettes. Unless the user has named a style, make at least one of them 3D
 and one drawn. Show the three stills and let the user pick. It is the cheapest point at
 which to be wrong.
+
+If the film shows a **real** animal, person, machine or place, collect references before modelling it:
+"A real thing" in `directing.md`.
 
 With a named film or style, take its devices, not its characters, logos, music or
 shots. `directing.md` has the table to fill in.
@@ -94,6 +98,9 @@ shots. `directing.md` has the table to fill in.
 One row a shot: seconds, what happens in one sentence, what the viewer has to take in, camera,
 what moves, what is heard, how it joins the next. A shot in which nothing changes goes. Say which shots are **action shots**: anything that
 walks, runs, jumps, falls, fights or hits. Get it approved before building more.
+
+With a voiceover, write its lines first and speak them (`sound.md`, Voice). How long each line
+takes decides how long its shot is, and not the other way round.
 
 ## 4. Build
 
@@ -109,6 +116,7 @@ walks, runs, jumps, falls, fights or hits. Get it approved before building more.
   the face on purpose. The rehearsal in step 5 checks these and nothing else.
 - Put `sound("impact", switch, db=-3)` on the frame where a sound lands, in the shot itself.
   Then it stays in step when the shot moves.
+- A spoken line starts in the shot as well: `caption(cap, say("late", i - 12))`. `sound.md` has both forms.
 - Draft often. A still takes seconds:
 
   ```sh
@@ -135,11 +143,13 @@ The rehearsal names the shot, the frame and whatever is in the way: `robot is hi
 frames, worst at frame 88, 100% by pole`. It measures what you named and has no opinion of the
 picture. In a drawn film it cannot see one shape over another.
 
-**Every action shot gets a motion strip before any full-size render.** Stills hide the
-faults that ruin action: each frame looks fine while the pose never changes. In every
-strip, check that:
+**Every action shot gets a motion strip before any full-size render, and so does every shot that stays
+on a face or a living thing.** Stills hide the faults that ruin movement: each frame looks fine while
+the pose never changes, or while the face slides about on the head. In every strip, check that:
 
 - the pose differs from picture to picture; a held pose sliding along a curve is not a jump
+- parts that are joined move together: eyes, beak and mouth with the head, the head with the neck
+- it moves as the reference strip does, where there is one
 - the head, the hands and whatever they hold stay in the frame
 - nothing in the set crosses or hides the figure, or sits behind a caption
 - feet on the ground stay where they are
@@ -159,7 +169,7 @@ Show the user the draft, and have them approve it before the full render.
 
 ## 6. Sound
 
-Read `sound.md`. The rehearsal wrote `sounds.json` from the film's `sound()` calls, and writes over
+Read `sound.md`. The rehearsal wrote `sounds.json` from the film's `sound()` and `say()` calls, and writes over
 it each time, so change the calls and not the file. Take the music's times from the shot table.
 
 ```sh
@@ -179,8 +189,10 @@ node $V/flash-check.mjs final.mp4 && $V/review.sh sheet final.mp4
 ```
 
 Estimate the time first from the draft: full size is four times the pixels of `--scale 50`.
-`render.mjs` writes over an old `final.mp4`; `render.sh` keeps it under a number. Read the final sheet as well, since glow, outlines and focus change with size.
+`render.mjs` writes over an old `final.mp4`; `render.sh` keeps it under a number. `render.mjs` also fades out the
+last 1.2 s of sound: add `--no-fade` if someone is still speaking then. Read the final sheet as well, since glow, outlines and focus change with size.
 
 Send the MP4 with `SendUserFile` when it is available. Say what the reviews fixed, what is
 still rough, that nobody but the user has heard the sound, and where the folder is.
-If the film uses Sonatina, say that it must not be used as advertising.
+If the film uses Sonatina, say that it must not be used as advertising. If it has a voiceover, say that the voice
+is synthetic, since some places that show films ask for that to be declared.

@@ -37,6 +37,29 @@ idea, and write down whatever is surprising:
 A good picture passes these: you can describe it in one sentence; a child could draw it; it
 still works small and grey; it asks a question; it could not belong to another film.
 
+## A real thing
+
+A model built from memory can pass as a still and fail as soon as it moves. Before modelling a real
+animal, person, machine or place:
+
+1. **Find three or more stills** from different sides, for its shape, its proportions and what its surfaces are like.
+2. **Find a clip of it moving**, and turn it into pictures: put it in `reference/`, so your own strips do not
+   write over it, and run `~/.claude/skills/wtf-demo-video/scripts/review.sh strip reference/clip.webm 2-5`. Try Wikimedia Commons
+   and the Internet Archive. If there is no clip you can download, ask the user for one, or use a near relative and say so.
+3. **Write down what moves with what**, a row for each part you will build:
+
+   | Part | Hangs on | When it moves | What stays still |
+   |---|---|---|---|
+   | beak and eyes | the head, stiffly | with every turn of the head | their place on the head |
+   | head | the neck | in quick turns, then holds for a second or more | the body |
+
+   The second column is your tree of `joint()`s. A face built beside the head, and not on it, drifts off it.
+4. Keep the strip. Compare yours with it in step 5 of the skill.
+
+References are for facts. Don't put one in the film, or copy its framing, unless its licence allows that.
+Say early if the kit cannot do the subject (`blender.md`, limits): a stylised bird that moves like a bird is
+better than a realistic one that does not.
+
 ## Three looks
 
 Build that moment once, roughly, with one framing. Then make it three times. Each look changes

@@ -325,7 +325,7 @@ Adapted from [learnscape](https://github.com/LaurentiuGabriel/learnscape)
 (MIT). The PacketPost template under `assets/template/` is vendored from
 upstream **with local fixes** where review found defects — `main.js`
 (browser-shortcut and pinch guards, fly-to that arrives, opening paused under
-reduced motion), `sim.js` (tour completion aware of the cache-hit branch),
+reduced motion, fewer pixels on a slow device), `sim.js` (tour completion aware of the cache-hit branch),
 `ui.js` (pinned card and live plan, the reduced-motion HUD note), `index.html`
 (ledger wording) — so refreshing those files from
 upstream silently reverts the fixes; the skill directory's git history is
@@ -396,6 +396,11 @@ The kit is **not** a copy to refresh. Measured against upstream's own functions:
 - It is plain scripts, not modules, because `render.mjs` opens pages from disk and browsers
   won't load modules from there.
 
+Played live, a smooth scene draws fewer pixels when the device cannot keep up, and so does `wtf-simulate`'s
+map. On a simulated phone with the processor slowed four times, the valley went from 9 frames a second to 31 and the
+map from 21 to 27. The idea is from [Building a dream](https://dream.hello.cx/build-guide/). Each has its own copy,
+because a project takes one kit or the other. A page driven by a script never adapts, so its pictures stay the same.
+
 `valley/`, `stage.js`, `replay()` and the Poisson-disc scatter are new. Left out: the npm package,
 the bibliography and its generators, about 60 functions (duplicates, one-liners, parts of the
 author's game engine, and a turning isometric view that `wtf-simulate` already has), and from the
@@ -418,6 +423,15 @@ separate from `wtf-demo-video`, which shows a product from its screenshots.
   had been looked at. Half of what it said was framed that way on purpose, so now a shot names what must be
   seen, and only that is checked.
 - `sound()` sits in the shot, so `sounds.json` is made and not kept. Copied times went stale when a shot moved.
+- **The voice comes with its word times**, so captions are made from what was spoken and cannot disagree with it.
+  The project this came from (<https://github.com/simonw/zero-likes>) numbers its captions' words by hand, so a
+  change to the script means numbering them again. Kokoro was picked because it is Apache-2.0, runs locally and reports a time for each word. Apple's
+  `say` cannot write word times to a file. `voice.py` pins the model, its packages and its
+  random seed, so the same line always comes out the same.
+- The music dips before the voice starts and not when it is heard, because the times are known. A compressor only
+  acts once the first word has begun.
+- **References before a real thing is modelled**, and a strip for any shot that stays on a face. Simon Willison's
+  kakapo (<https://simonwillison.net/2026/Dec/13/astra-is-a-beast/>) was a good still whose face moved apart from its body.
 - The drawn looks differ in how a mark is made, since three palettes are one look. `ink.js` prints one set of
   shots in any of them. `wtf-demo-video`'s `render.mjs` films the page.
 - **A fresh viewer** (`wtf-demo-video/references/viewer.md`) sees the pictures and not the plan, and says what

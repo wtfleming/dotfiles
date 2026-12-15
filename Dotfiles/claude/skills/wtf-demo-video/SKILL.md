@@ -312,6 +312,16 @@ and fix what they misread.
   That writes `track.wav` and `beats.json`. Mux either one in with
   `render.mjs --audio FILE`, which sets it to -14 LUFS, or quieter if its peaks
   would clip, and fades out the last 1.2 s. Add `--no-fade` if the film loops.
+- **A voiceover.** `wtf-film` has the voice and the mixer. Write `lines.json` and speak it as "Voice" in
+  `~/.claude/skills/wtf-film/references/sound.md` says, before the beat sheet's times are fixed. Then write `sounds.json` by hand,
+  with the second each line starts, and mix it over the track:
+
+  ```sh
+  echo '{ "seconds": 15, "events": [ { "kind": "voice", "line": "open", "at": 0.8 } ] }' > sounds.json
+  node ~/.claude/skills/wtf-film/scripts/sfx.mjs sounds.json --music track.wav      # mix.wav, for render.mjs --audio
+  ```
+
+  Add `--no-fade` to the render if a line ends in the last 1.2 s. `voice.js` has the time of every word, for captions.
 - **More formats.** Render 16:9, 9:16 and 1:1 from the same `seek(t)` by
   varying `--size`, and branch on `layout().portrait` where the composition
   needs reframing. Desktop screenshots letterbox badly in 9:16. Zoom the window
