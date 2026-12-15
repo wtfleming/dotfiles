@@ -138,9 +138,12 @@ jobs:
 
           # Files the user keeps on one machine, so never in this repo.
           local = {"voice.md", "publish-denylist"}
-          files = [f"{root}/CLAUDE.global.md", f"{root}/settings.json"]
-          for swept in ("skills", "scripts", "reference", "agents", "commands"):
-              files += filter(os.path.isfile, glob.glob(f"{root}/{swept}/**/*", recursive=True))
+          # What sync-dotfiles.sh copies to ~/.claude: two files, one renamed, and five directories.
+          single = {"CLAUDE.md": "CLAUDE.global.md", "settings.json": "settings.json"}
+          swept = ("skills", "scripts", "reference", "agents", "commands")
+          files = [f"{root}/{source}" for source in single.values()]
+          for directory in swept:
+              files += filter(os.path.isfile, glob.glob(f"{root}/{directory}/**/*", recursive=True))
           named = 0
           for path in sorted(files):
               try:
@@ -154,9 +157,10 @@ jobs:
                   if target in local or re.search(r"[<>{}$*]", target):
                       continue
                   named += 1
-                  if not os.path.exists(f"{root}/{target}"):
+                  deploys = target in single or target.split("/")[0] in swept
+                  if not deploys or not os.path.exists(f"{root}/{single.get(target, target)}"):
                       line = text.count("\n", 0, match.start()) + 1
-                      errors.append(f"{path}:{line}: ~/.claude/{target} is not in the repo")
+                      errors.append(f"{path}:{line}: ~/.claude/{target} is not deployed from this repo")
 
           for what, found in (("skills or commands", entries), ("smoke tests", tests), ("~/.claude paths", named)):
               if not found:

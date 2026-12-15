@@ -107,7 +107,8 @@ home directory. Key consequences to keep in mind:
   there because its script fails in a way no static check reaches.
   The comment on its step in `smoke.yml` says which way; read it before changing the script,
   and write one when you add a test. CI fails on a test file with no step there. The tests
-  that drive a browser need Playwright, in the directory named by `PLAYWRIGHT_DIR`.
+  that drive a browser need Playwright, in the directory named by `PLAYWRIGHT_DIR`, except
+  `text-fit-smoke.sh`, which needs only Chrome.
 - Prefer POSIX-compatible test syntax (`[ "$x" = "$y" ]`, not `==`) in `sh` scripts.
 - **New agents, commands and skills under `Dotfiles/claude/` take a `wtf-` prefix**,
   in the file name *and* the registered name. These share a namespace with whatever
