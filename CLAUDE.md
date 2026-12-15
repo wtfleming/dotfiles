@@ -64,13 +64,13 @@ home directory. Key consequences to keep in mind:
 ## Workflow
 
 - **When the default model changes, compare `wtf-ship-it` with a plain prompt again**, on
-  issues whose real fix is already merged. If the answer moves, update the three places that
-  say when the skill is worth its cost: its `description`, its row in `SKILLS.md`, and the
-  "Review is trimmed" bullet in `Dotfiles/claude/README.md`. Ask before the paid runs. Read
-  the patches as well as the test results: in December 2026, on three issues with Opus 5.5,
-  both passed and failed the same hidden tests. `wtf-ship-it` cost about 4.5 times as much,
-  and fixed bugs in two of the three that the plain prompt left in. Its review steps were
-  trimmed after that, and the trimmed version has not been measured. That setup is not in
+  issues whose real fix is already merged. If the answer moves, update the two places that
+  say when the skill is worth its cost: its `description` and its row in `SKILLS.md`. Ask
+  before the paid runs. Read the patches as well as the test results: in December 2026, on
+  three issues with Opus 5.5, both passed and failed the same hidden tests. `wtf-ship-it`
+  cost about 4.5 times as much, and fixed bugs in two of the three that the plain prompt
+  left in. A version with fewer review agents and rounds, tried on two of them, cost about
+  half as much and lost three of the four bugs that review had fixed. That setup is not in
   this repo, because it uses a private repo's code.
 - Work on a branch and open a PR to `main`; don't commit to `main` directly.
   Automated code review runs only on PRs, so a direct push gets no review. (The

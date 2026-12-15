@@ -906,16 +906,16 @@ so nobody else can use it to silence a review.
 
 ## Shipping unattended
 
-`wtf-ship-it` chains the tools above so a request — an issue, a ticket, a paragraph — ends
-as a PR ready to merge without you routing between steps. It writes a spec with acceptance
+`wtf-ship-it` chains the tools above so a request — an issue, a ticket, a paragraph — ends as
+a PR ready to merge without you routing between steps. It writes a spec with acceptance
 criteria and asks you to confirm it and a budget, once; then plans (with
-`/wtf-design-review` when the plan's shape calls for one, as §1 of the skill sets out),
-builds, runs `/wtf-code-review` and fixes what holds up in a bounded loop, verifies with
-`wtf-code-verify`, opens the PR with `/wtf-create-pr`, and hands it to `wtf-babysit-pr`.
+`/wtf-design-review` on the plan), builds, runs `/wtf-code-review` and fixes what holds up
+in a bounded loop, verifies with `wtf-code-verify`, opens the PR with `/wtf-create-pr`, and
+hands it to `wtf-babysit-pr`.
 
 It composes by reference rather than by invoking the other skills, and replaces only the
 points where each would hand back to you — the table under *The authority this run
-carries* names them — and which lenses run. Four choices carry the design:
+carries* names them. Three choices carry the design:
 
 - **The spec is the one independent check.** Review agents start cold and never see it,
   and verification would otherwise read its expectations off the implementation, so every
@@ -923,10 +923,6 @@ carries* names them — and which lenses run. Four choices carry the design:
 - **Loops end on the fix round's own rules**, not just a count: only Criticals and
   Warnings drive another round, and a Critical in lines the last fix wrote — or a defect
   that comes back — means rethink, recorded for you rather than patched again.
-- **Review is trimmed, verification is not.** In three measured runs, review and its
-  fixes cost more than planning, building and verifying together, and verification found several of the
-  most serious bugs. So only the lenses that fit the change run, and a second look at the
-  branch or at a fix has to be earned by the size or kind of the fixes.
 - **The implementer triages findings on its own code**, so every decline goes into a PR
   comment with a reason you can check and overrule.
 
