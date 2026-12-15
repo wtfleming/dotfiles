@@ -50,14 +50,17 @@ connector never passes because nothing read it.
 It reads stroke and marker-end from SVG attributes only: a connector or node
 styled through CSS classes is invisible to these checks. Exit 1 is a finding.
 Exit 2 means a file could not be checked, which is not a pass: it is missing,
-no connector was read from it, or its CSS sets an arrow marker.
+no connector was read from it, its CSS sets an arrow marker, or it has an arrow
+this cannot read, such as one on a <polyline>, inherited from a <g>, or under a
+transform other than translate().
 
 Usage:
     python3 ~/.claude/skills/wtf-show-me/scripts/verify_geometry.py page.html
 
 Vendored from cathrynlavery/diagram-design at f6db0de (MIT, see
 references/LICENSE-diagram-design), with its --all mode over the upstream
-example assets removed.
+example assets removed. Added here: exit 2 for a file it could not check, and
+unquoted and absent attributes read the way a browser reads them.
 """
 
 from __future__ import annotations
@@ -127,10 +130,10 @@ def contained(inner: Rect, outer: Rect) -> bool:
 
 
 TAG_RE = re.compile(
-    r"<!--[\s\S]*?-->|<(?P<close>/?)(?P<tag>g|svg|defs|symbol|marker|pattern|clipPath|mask|rect|path|line)\b(?P<attrs>(?:\"[^\"]*\"|'[^']*'|[^'\">])*?)(?P<empty>/?)>",
+    r"<!--[\s\S]*?-->|<(?P<close>/?)(?P<tag>g|svg|defs|symbol|marker|pattern|clipPath|mask|rect|path|polyline|polygon|line)\b(?P<attrs>(?:\"[^\"]*\"|'[^']*'|[^'\">])*?)(?P<empty>/?)>",
     re.IGNORECASE,
 )
-ATTR_RE = re.compile(r'''([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|[^\s>]*))?''')
+ATTR_RE = re.compile(r'''([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?''')
 TRANSLATE_RE = re.compile(
     r"^\s*translate\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)\s*$"
 )
@@ -154,8 +157,8 @@ SMALL_EDGE = 48.0  # ...meaning an edge shorter than this
 
 def attribute(attrs: str, name: str) -> str | None:
     for match in ATTR_RE.finditer(attrs):
-        if match.group(1) == name:
-            return match.group(2) if match.group(2) is not None else match.group(3)
+        if match.group(1).lower() == name:
+            return next((value for value in match.groups()[1:] if value is not None), None)
     return None
 
 
@@ -312,7 +315,16 @@ def path_segments(d: str) -> list[Segment] | None:
     return segments
 
 
-CSS_MARKER_RE = re.compile(r"\bmarker(?:-start|-end)?\s*:")  # an arrow marker set in CSS
+# The body of a <style> element, or the value of a style attribute. An HTML comment matches
+# with no group set, so a style inside one is passed over.
+STYLE_RE = re.compile(
+    r'''<!--[\s\S]*?-->|<style\b[^>]*>([\s\S]*?)</style>'''
+    r'''|(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>{]+))''',
+    re.IGNORECASE,
+)
+CSS_COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/")
+# A declaration that sets an arrow marker to anything but none.
+CSS_MARKER_RE = re.compile(r"(?:^|[{;])\s*marker(?:-start|-end)?\s*:(?!\s*none\b)", re.IGNORECASE)
 
 Offset = tuple[float, float]
 DEFINITION_TAGS = {"defs", "symbol", "marker", "pattern", "clippath", "mask"}
@@ -331,7 +343,7 @@ def translation(attrs: str) -> Offset | None:
 
 
 def shapes(source: str):
-    """Yield (tag, attrs, match start, offset) for each rect, path, and line.
+    """Yield (tag, attrs, match start, offset) for each shape, and each group with no offset.
 
     Offsets accumulate `translate()` on enclosing groups, so panels drawn with
     the same local coordinates (architecture delta snapshots) are compared in
@@ -353,6 +365,8 @@ def shapes(source: str):
                     stack.pop()
                     containers.pop()
             elif not match.group("empty"):
+                if tag in {"g", "svg"} and not DEFINITION_TAGS.intersection(containers):
+                    yield tag, attrs, match.start(), None  # its marker is inherited
                 nested_svg = tag == "svg" and bool(stack)
                 stack.append(None if nested_svg else translation(attrs))
                 containers.append(tag)
@@ -373,6 +387,29 @@ def shifted(segments: list[Segment], frame: Offset) -> list[Segment]:
     return [(kind, x1 + dx, y1 + dy, x2 + dx, y2 + dy) for kind, x1, y1, x2, y2 in segments]
 
 
+def arrowed(source: str):
+    """Yield what `shapes` does for each element but a rect that carries an arrow marker."""
+
+    for tag, attrs, start, frame in shapes(source):
+        if tag == "rect":
+            continue
+        markers = (attribute(attrs, "marker-end"), attribute(attrs, "marker-start"))
+        if all((marker or "none").strip().lower() == "none" for marker in markers):
+            continue
+        if "spoke" in (attribute(attrs, "class") or "").split():
+            continue
+        yield tag, attrs, start, frame
+
+
+def line_coords(attrs: str) -> list[float | None]:
+    """A line's x1, y1, x2, y2: 0 where absent, as SVG has it, None where unreadable."""
+
+    return [
+        0.0 if attribute(attrs, key) is None else number(attrs, key)
+        for key in ("x1", "y1", "x2", "y2")
+    ]
+
+
 def connectors(source: str) -> list[tuple[int, str, list[Segment] | None]]:
     """Return (line number, short label, segments) for every arrowed connector.
 
@@ -381,16 +418,12 @@ def connectors(source: str) -> list[tuple[int, str, list[Segment] | None]]:
     """
 
     found: list[tuple[int, str, list[Segment] | None]] = []
-    for tag, attrs, start, frame in shapes(source):
-        if tag == "rect" or frame is None:
-            continue
-        if attribute(attrs, "marker-end") is None and attribute(attrs, "marker-start") is None:
-            continue
-        if "spoke" in (attribute(attrs, "class") or "").split():
+    for tag, attrs, start, frame in arrowed(source):
+        if frame is None or tag not in {"path", "line"}:
             continue
         line = source.count("\n", 0, start) + 1
         if tag == "line":
-            coords = [number(attrs, key) for key in ("x1", "y1", "x2", "y2")]
+            coords = line_coords(attrs)
             if None in coords:
                 continue
             x1, y1, x2, y2 = coords  # type: ignore[misc]
@@ -674,7 +707,20 @@ def unchecked(path: Path) -> str | None:
     if not path.is_file():
         return "file not found"
     source = path.read_text(encoding="utf-8")
-    if CSS_MARKER_RE.search(source):
+    unread = [
+        str(source.count("\n", 0, start) + 1)
+        for tag, attrs, start, frame in arrowed(source)
+        if frame is None
+        or tag not in {"path", "line"}
+        or (tag == "line" and None in line_coords(attrs))
+    ]
+    if unread:
+        return (
+            f"arrow(s) on line {', '.join(unread)} could not be read - put the marker on a <path> or"
+            " <line> with plain coordinates, outside a nested <svg> or a transform but translate()"
+        )
+    styles = ("".join(groups) for groups in STYLE_RE.findall(source))
+    if any(CSS_MARKER_RE.search(CSS_COMMENT_RE.sub("", style)) for style in styles):
         return "CSS sets an arrow marker, so its connectors were not read - use the attribute"
     if not connectors(source):
         return "no connector was read - script-drawn and CSS-styled ones are invisible here"
