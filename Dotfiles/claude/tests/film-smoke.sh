@@ -111,6 +111,16 @@ cp effects.wav music.wav
 expect "effects over music" 0 "over the music" node "$FILM/scripts/sfx.mjs" sounds.json --music music.wav
 loud=$(ffmpeg -hide_banner -nostats -i mix.wav -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS/\1/p' | tail -1)
 report "the mix is near -14 LUFS" "$(awk -v l="${loud:-0}" 'BEGIN { print (l > -17 && l < -13) }')" "$loud"
+# ffmpeg's compressor can drop the end of the music, but not on every run.
+echo '{ "seconds": 8, "events": [ { "kind": "click", "at": 1, "db": -12 } ] }' > long.json
+ffmpeg -loglevel error -y -f lavfi -i "sine=440:d=8:r=48000" -ac 2 tone.wav
+loudness() { ffmpeg -nostdin -hide_banner -ss "$1" -to "$2" -i mix.wav -af volumedetect -f null - 2>&1 | sed -n 's/.*mean_volume: \(.*\) dB/\1/p'; }
+ends=
+for _ in 1 2 3 4 5 6; do
+  node "$FILM/scripts/sfx.mjs" long.json --music tone.wav >/dev/null
+  ends+=" $(loudness 7.9 8)"
+done
+report "the music lasts to the end of the film" "$(awk -v e="$ends" -v m="$(loudness 5 6)" 'BEGIN { n = split(e, v, " "); ok = n == 6 && m > -40; for (k in v) if (v[k] < m - 0.3) ok = 0; print ok + 0 }')" "the last 0.1 s, in dB:$ends"
 echo '{ "seconds": 3, "events": [ { "kind": "boing", "at": 1 } ] }' > bad.json
 expect "an unknown sound is refused" 2 "no such sound" node "$FILM/scripts/sfx.mjs" bad.json
 echo '{ "seconds": 3, "events": [ { "kind": "click", "at": 9 } ] }' > bad.json
@@ -174,6 +184,8 @@ says() { echo "{ \"seconds\": 8, \"events\": [ $1 ] }" > bad.json; node "$FILM/s
 expect "two lines at once are refused" 2 "two (3s to" says '{ "kind": "voice", "line": "one", "at": 1 }, { "kind": "voice", "line": "two", "at": 3 }'
 expect "a line that outlives the film is refused" 2 "after the film does" says '{ "kind": "voice", "line": "one", "at": 6 }'
 expect "a line nobody has spoken is refused" 2 "run voice.py" says '{ "kind": "voice", "line": "three", "at": 1 }'
+cp voice/two.wav voice/cut.wav
+expect "a line taken out of the script is refused" 2 "no line called cut" says '{ "kind": "voice", "line": "cut", "at": 1 }'
 expect "a voice that is not there is refused" 1 "could not get the voice af_nobody" speak --try af_nobody
 expect "voices can be tried" 0 "ask the user to pick" speak --try af_heart,bf_emma
 echo '{ "lines": { "one": "..." } }' > lines.json

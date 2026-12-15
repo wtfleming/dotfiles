@@ -43,7 +43,8 @@ A model built from memory can pass as a still and fail as soon as it moves. Befo
 animal, person, machine or place:
 
 1. **Find three or more stills** from different sides, for its shape, its proportions and what its surfaces are like.
-2. **Find a clip of it moving**, and turn it into pictures: `review.sh strip clip.webm 2-5`. Try Wikimedia Commons
+2. **Find a clip of it moving**, and turn it into pictures: put it in `reference/`, so your own strips do not
+   write over it, and run `~/.claude/skills/wtf-demo-video/scripts/review.sh strip reference/clip.webm 2-5`. Try Wikimedia Commons
    and the Internet Archive. If there is no clip you can download, ask the user for one, or use a near relative and say so.
 3. **Write down what moves with what**, a row for each part you will build:
 

@@ -119,9 +119,12 @@ const { seconds, events = [] } = sounds ?? {};
 if (!(seconds > 0)) die('sounds.json needs "seconds", the length of the film');
 if (!events.length) die('sounds.json has no events');
 
+const script = existsSync('voice.js') ? JSON.parse(readFileSync('voice.js', 'utf8').split('=').slice(1).join('=')) : {};
 /* A spoken line at 48 kHz, brought to one level, since they come out of the model at several. */
 function spoken(line, where) {
   if (!/^[a-z0-9-]+$/.test(line ?? '')) die(`${where}: "line" must be a name from lines.json`);
+  // voice/ may still hold lines that have since been taken out of the script.
+  if (!Object.hasOwn(script, line)) die(`${where}: no line called ${line} in voice.js; run voice.py`);
   const file = `voice/${line}.wav`;
   if (!existsSync(file)) die(`${where}: no ${file}; run voice.py`);
   const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 2 ** 30 });
@@ -184,8 +187,9 @@ const dip = spans.map(({ at, to }) => `clip(min((t-${at - 0.4})/0.4,(${to + 0.6}
 
 const inputs = ['-hide_banner', '-nostats', '-y', '-i', 'effects.wav', ...(said.length ? ['-i', 'voice.wav'] : []), ...(music ? ['-i', music] : [])];
 const over = said.length ? '[1:a]' : '', tracks = 1 + (said.length > 0) + Boolean(music);
+// Trimmed after the compressor and not before: ffmpeg 8's can drop the last second of inputs that end.
 const mix = music
-  ? `[${tracks - 1}:a]aresample=${RATE},volume=${musicDb}dB${dip && `,asetnsamples=256,volume='pow(10,-0.5*(${dip}))':eval=frame`},apad,atrim=0:${seconds}[m];[0:a]asplit[e][key];[m][key]sidechaincompress=threshold=0.06:ratio=2.5:attack=5:release=220[under];[under][e]${over}amix=inputs=${tracks}:normalize=0`
+  ? `[${tracks - 1}:a]aresample=${RATE},volume=${musicDb}dB${dip && `,asetnsamples=256,volume='pow(10,-0.5*(${dip}))':eval=frame`},apad[m];[0:a]asplit[e][k];[k]apad[key];[m][key]sidechaincompress=threshold=0.06:ratio=2.5:attack=5:release=220,atrim=0:${seconds}[under];[under][e]${over}amix=inputs=${tracks}:normalize=0`
   : `[0:a]${over}amix=inputs=${tracks}:normalize=0`;
 const ffmpeg = (rest) => {
   const r = spawnSync('ffmpeg', [...inputs, ...rest], { encoding: 'utf8' });
@@ -196,8 +200,6 @@ const loud = Number(/ I:\s+(-?[\d.]+) LUFS/.exec(ffmpeg(['-filter_complex', `${m
 // Under 0.4 s of sound has no loudness to measure. Leave such a mix as it is.
 const lift = loud > -60 ? -14 - loud : 0;
 ffmpeg(['-filter_complex', `${mix},volume=${lift}dB,alimiter=limit=0.84:level=disabled[o]`, '-map', '[o]', '-ar', String(RATE), '-c:a', 'pcm_s16le', 'mix.wav']);
-if (existsSync('voice.js')) {
-  const unsaid = Object.keys(JSON.parse(readFileSync('voice.js', 'utf8').split('=').slice(1).join('='))).filter((line) => !said.some((s) => s.line === line));
-  if (unsaid.length) console.log(`NEVER SAID: ${unsaid.join(', ')}. say() starts a line on the frame where its count is exactly 0.`);
-}
+const unsaid = Object.keys(script).filter((line) => !said.some((s) => s.line === line));
+if (unsaid.length) console.log(`NEVER SAID: ${unsaid.join(', ')}. say() starts a line on the frame where its count is exactly 0.`);
 console.log(`mix.wav: ${events.length - said.length} sounds${said.length ? ` and ${said.length} spoken lines` : ''}${music ? ' over the music' : ''}, ${seconds}s. Nobody has heard it yet: ask the user to listen.`);
