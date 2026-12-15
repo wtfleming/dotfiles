@@ -8,8 +8,10 @@ description: >-
   /wtf-create-pr, then hand it to wtf-babysit-pr. Stops for the user once, at
   intake, and otherwise only on a decision that is theirs. Use only when the user
   invokes it by name: "/wtf-ship-it", "wtf-ship-it this ticket". Expensive by design —
-  several review rounds, a verification pass and a babysit. NOT for a change the
-  user is driving by hand, or for any one of those steps on its own.
+  several review rounds, a verification pass and a babysit. Worth it for risky work, such
+  as concurrency, cleanup after a kill, or support for several tool versions; a plain
+  prompt is enough for an ordinary issue. NOT for a change the user is driving by hand,
+  or for any one of those steps on its own.
 argument-hint: "[issue number or URL, ticket text, or prose describing what to build] [--draft]"
 ---
 
