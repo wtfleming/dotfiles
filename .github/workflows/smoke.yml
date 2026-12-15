@@ -74,8 +74,9 @@ jobs:
         run: Dotfiles/claude/tests/pr-wait-smoke.sh
 
       # verify_geometry.py is the only check on a wtf-show-me page's connectors before a
-      # person looks at it, so its failure mode is a broken connector passing. It is Python,
-      # which the shellcheck glob does not reach.
+      # person looks at it, so its failure modes are a broken connector passing and a page it
+      # read nothing from reported as checked. It is Python, which the shellcheck glob does
+      # not reach.
       - name: verify-geometry smoke test
         run: Dotfiles/claude/tests/verify-geometry-smoke.sh
 
@@ -89,7 +90,8 @@ jobs:
       # render.mjs --check-text lists the lines of a wtf-demo-video film that may not be up
       # long enough to read, so its failure modes are a short line left off the list and an
       # ordinary way of building a title put on it. It also checks that frames painted in
-      # several browsers come out in order. The skill runs on Playwright, pinned here so a release
+      # several browsers come out in order, and that capture.mjs sends the cursor to the right
+      # place. The skill runs on Playwright, pinned here so a release
       # cannot change what CI asserts.
       - name: install playwright
         run: |
@@ -101,7 +103,8 @@ jobs:
         run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/check-text-smoke.sh
 
       # wtf-explainer's lint is the only check on a scene before a person looks at it, so its
-      # failure modes are a defect called clean, and a film that opens on an empty frame.
+      # failure modes are a defect called clean, a film that opens on an empty frame, and a frame
+      # that depends on the one painted before it.
       - name: explainer smoke test
         run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/explainer-smoke.sh
 
@@ -120,7 +123,7 @@ jobs:
       # wtf-ui-design's check.mjs measures a page before a person looks at it, so its failure
       # modes are a defect called clean, ordinary design reported as one, and a page that never
       # loaded reading as a pass. Its map scripts' are a walk where nobody may walk and a map drawn
-      # from half the data.
+      # from half the data, and its opening-hours recipe's is sending someone to a locked door.
       - name: install webkit and firefox for the ui-design smoke test
         run: cd "$RUNNER_TEMP/playwright" && npx playwright install --with-deps webkit firefox
 
@@ -130,7 +133,9 @@ jobs:
       # flash-check.mjs is the only check on flashing that can cause a seizure, so its failure
       # mode is a dangerous film passed as safe. wtf-film's own are a sound that lands off its
       # frame, a film joined from missing or stale frames, a rehearsal that misses a fault, and a
-      # caption that does not go with the voice.
+      # caption that does not go with the voice. A stand-in plays the voice, and Blender here;
+      # where the real Blender is installed the test also renders the starter and rehearses four
+      # spoilt copies of it.
       - name: install ffmpeg for the film smoke test
         run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
 

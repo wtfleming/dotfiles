@@ -96,66 +96,18 @@ home directory. Key consequences to keep in mind:
   `shellcheck sync-dotfiles.sh install-dependencies-macos.sh bin/* Dotfiles/claude/scripts/*.sh Dotfiles/claude/skills/*/scripts/*.sh Dotfiles/claude/tests/*.sh Dotfiles/claude/evals/*/*.sh`
 - CI also parses the YAML frontmatter of every `SKILL.md`, agent and command. A header
   that does not parse registers wrong or not at all, and nothing else notices —
-  `shellcheck` skips markdown and `jq` only sees `settings.json`. Two further steps check
+  `shellcheck` skips markdown and `jq` only sees `settings.json`. Three further steps check
   what parsing cannot: that each file registers under the `wtf-` name its path promises
-  and has a description, and that no instruction file holds a character a reviewer cannot
-  see.
+  and has a description, that no instruction file holds a character a reviewer cannot
+  see, and that `SKILLS.md`, `smoke.yml` and every `~/.claude/` path an instruction names
+  match what is in the tree.
 - The smoke tests in `Dotfiles/claude/tests/` are the only checks that *execute* anything.
   **No push or PR runs them**, because they are too slow: after changing a script, run its
   test locally. `gh workflow run smoke.yml --ref <branch>` runs them all. Each one is
   there because its script fails in a way no static check reaches.
-  `resolve-scope.sh` is almost entirely branching and is the single authority on what every
-  review reads, so a wrong answer there is a confident report about the wrong code.
-  `baseline-worktree.sh` builds and destroys git worktrees, so its failure modes are a
-  guard that does not stop the run and half a pair left registered for the next run to trip
-  over. `publish-verify-section.sh` rewrites a public PR description, so its failure mode is
-  deleting prose the author wrote, somewhere that notifies watchers and cannot be taken
-  back — it lived as a fenced block inside `reference/github-publishing.md` until the
-  shellcheck glob and a test could reach it. `fix-snapshot.sh` builds the diff a fix
-  round's cold review reads, so its failure mode is a diff that omits a file in silence.
-  `diff-symbols.sh` maps a diff to the declarations it touched, so its failure modes are a
-  line credited to the wrong symbol and an unparsed file dropped rather than listed.
-  `pr-wait.sh` decides when a pushed commit's checks have finished, and when a bot has
-  reviewed it or a rerun has started, so its failure modes are settling on the previous
-  commit's results and a long wait lost to one failed poll.
-  `verify_geometry.py` is the only check on a `wtf-show-me` page's connectors before a
-  person looks at it, so its failure mode is a broken connector passing.
-  `text-fit.sh` is the only measured check on text in a `wtf-show-me` page, a
-  `wtf-demo-video` frame or a `wtf-simulate` panel, so its failure modes are spilled text
-  passing and a probe that never ran reading as a pass.
-  `check-text-smoke.sh` drives `wtf-demo-video`'s `render.mjs`, whose failure modes are a
-  line too short to read left off `--check-text`'s list, an ordinary way of building a
-  title put on it, and frames from several browsers put out of order. It also runs `capture.mjs`,
-  whose failure mode is a cursor sent to the wrong place. It needs Playwright, named by `PLAYWRIGHT_DIR`.
-  `explainer-smoke.sh` drives `wtf-explainer`'s `check.mjs` and its film page, whose failure
-  modes are a defect called clean, a film that opens on an empty frame and a frame that
-  depends on the one painted before it. It needs `PLAYWRIGHT_DIR` too.
-  `simulate-smoke.sh` drives `wtf-simulate`'s template with its own `smoke.mjs`, whose failure
-  modes are a write-up that promises a slider will move a number when it does not, and a
-  `Math.random()` that moves one when no slider did. It needs `PLAYWRIGHT_DIR` too.
-  `procgen-smoke.sh` drives `wtf-procgen`'s kit and its `check.mjs`, whose failure modes are a
-  scene called good that breaks on another seed or frame order, feet that slide, and a lookup
-  table that names a function the kit does not have. It needs `PLAYWRIGHT_DIR` too.
-  `ui-design-smoke.sh` runs three parts of `wtf-ui-design`: its opening-hours recipe, whose failure
-  mode is a page that sends someone to a locked door, its map scripts, whose failure modes are a
-  walk where nobody may walk and a map drawn from half the data, and its `check.mjs`, whose failure
-  modes are a defect called clean, ordinary design reported until nobody reads it, and a page that
-  never loaded reading as a pass. It needs `PLAYWRIGHT_DIR` too.
-  `film-smoke.sh` runs `wtf-film`'s scripts and the two `wtf-demo-video` scripts it shares, whose
-  failure modes are dangerous flashing passed as safe, a sound that lands off its frame, a
-  film joined from missing or stale frames, a rehearsal that calls a hidden face or a crash fine, and a
-  caption that does not go with the voice. A stand-in plays the voice everywhere, and Blender in CI; where the real one is installed it also renders the starter and
-  rehearses four spoilt copies of it. It needs `PLAYWRIGHT_DIR` too, for the drawn films.
-  `record-smoke.sh` runs `wtf-record`'s `record.sh` with a stand-in `uvx`, whose failure modes are
-  the old code filmed as the fix and a failed recording that looks like a finished one.
-  `publish-check.sh` is the last thing between a captured credential and a public PR, so
-  its failure modes are a scan that could not run reading as a clean one and a denylist
-  line that matches everything or nothing.
-  `evals/review-traps/run.sh` produces a number someone will decide on, so its failure
-  modes are a case that cannot be built and a score read from the wrong section of a report.
-  A new test file here needs a step added to
-  `.github/workflows/smoke.yml` — the shellcheck glob picks it up, but nothing runs it
-  otherwise.
+  The comment on its step in `smoke.yml` says which way; read it before changing the script,
+  and write one when you add a test. CI fails on a test file with no step there. The tests
+  that drive a browser need Playwright, in the directory named by `PLAYWRIGHT_DIR`.
 - Prefer POSIX-compatible test syntax (`[ "$x" = "$y" ]`, not `==`) in `sh` scripts.
 - **New agents, commands and skills under `Dotfiles/claude/` take a `wtf-` prefix**,
   in the file name *and* the registered name. These share a namespace with whatever
@@ -165,9 +117,10 @@ home directory. Key consequences to keep in mind:
   - agent — the `name:` frontmatter, which is what `subagent_type` must match
   - command — the file name; there is no `name:` field
   - skill — both the directory name and `name:`
-- **Keep `SKILLS.md` up to date.** It is the root catalog of every skill and command, and
-  nothing checks it. When you add, rename or remove one, or change what it does, what it is
-  for or how it is called, update its row in the same change. Its pictures are in
+- **Keep `SKILLS.md` up to date.** It is the root catalog of every skill and command. CI
+  checks that each one has a row, not that the row is still true. When you add, rename or
+  remove one, or change what it does, what it is for or how it is called, update its row in
+  the same change. Its pictures are in
   `docs/images/`. Replace one when that skill's output no longer looks like it. `SKILLS.md`
   says what each one is for. `Dotfiles/claude/README.md` says how it works and why, so
   don't repeat that in both.
