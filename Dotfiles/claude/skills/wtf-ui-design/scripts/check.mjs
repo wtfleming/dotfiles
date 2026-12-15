@@ -192,8 +192,9 @@ function measure({ phone, extra, first: firstWidth }) {
     const ink = rgba(cs.webkitTextFillColor || cs.color);
     const size = parseFloat(cs.fontSize), need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
     if (!layers && ink[3] > 0 && faded.every((a) => a === el && !painted(cs) && rgba(cs.backgroundColor)[3] === 0)) {
+      if (parseFloat(cs.webkitTextStrokeWidth) > 0) { skip('contrast of outlined text over a picture', name(el)); return; }
       el.dataset.checkPictured = pictured.length;
-      pictured.push({ name: name(el), need, ink: [...ink.slice(0, 3), ink[3] * Number(cs.opacity)], hex: hex(ink.slice(0, 3)) });
+      pictured.push({ name: name(el), need, shows: Number(cs.opacity), ink: [...ink.slice(0, 3), ink[3] * Number(cs.opacity)], hex: hex(ink.slice(0, 3)) });
       return;
     }
     if (!layers || ink[3] === 0) { skip('contrast over a picture, a gradient or another element', name(el)); return; }
@@ -257,7 +258,8 @@ function measure({ phone, extra, first: firstWidth }) {
 }
 
 /* Contrast of text over a picture or gradient, from screenshots. Two with the text in different loud colours differ only
- * where the letters are, and one without it shows what is behind them there. */
+ * where the letters are, and one without it shows what is behind them there. Two with its box filled show whether
+ * anything in front dims it: the soft edges of thin letters would look dimmed by themselves. */
 async function overPictures(page, list) {
   const found = [], skipped = {}, groups = {};
   const skip = (why, i) => { (skipped[why] ??= []).push(list[i].name); };
@@ -265,14 +267,16 @@ async function overPictures(page, list) {
   if (!left.length) return { found, skipped };
   const reader = await page.context().newPage();   // the page's own scripts cannot get at this one
   const style = await page.addStyleTag({ content: '/**/' });
-  const shoot = async (ink) => {
-    await style.evaluate((el, c) => {
-      el.textContent = `*{-webkit-text-fill-color:transparent!important;transition:none!important;scroll-behavior:auto!important}[data-check-pictured]{-webkit-text-fill-color:${c}!important}`;
-    }, ink);
+  const shoot = async (ink, box) => {
+    await style.evaluate((el, [c, box]) => {
+      el.textContent = `*{-webkit-text-fill-color:transparent!important;transition:none!important;scroll-behavior:auto!important}[data-check-now]{-webkit-text-fill-color:${c}!important${box ? `;background:${box}!important` : ''}}`;
+    }, [ink, box]);
     return (await page.screenshot({ animations: 'disabled' })).toString('base64');
   };
   for (let look = 0; left.length && look < MAX_LOOKS; look++) {
-    const boxes = await page.evaluate((ids) => ids.map((i, k) => {
+    // One that overlaps another waits for a later look, or a cover with words of its own would be filled as well.
+    const boxes = await page.evaluate((ids, now = []) => ids.map((i, k) => {
+      if (!k) for (const old of document.querySelectorAll('[data-check-now]')) delete old.dataset.checkNow;
       const el = document.querySelector(`[data-check-pictured="${i}"]`);
       if (!el) return { i, rects: [] };
       if (!k) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
@@ -283,12 +287,17 @@ async function overPictures(page, list) {
       });
       const rects = (own.length ? own : [el.getBoundingClientRect()]).map((b) => [b.left, b.top, b.right, b.bottom]);
       const inside = rects.every(([l, t, r, b]) => l >= 0 && t >= 0 && r <= innerWidth && b <= innerHeight);
-      return !k || inside ? { i, rects } : null;
+      const a = el.getBoundingClientRect();
+      if (k && (!inside || now.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))) return null;
+      now.push(a);
+      el.dataset.checkNow = '';
+      return { i, rects };
     }).filter(Boolean), left);
     const first = left[0], shots = [];
     for (const ink of ['transparent', '#f0f', '#0f0', 'transparent']) shots.push(await shoot(ink));
+    for (const box of ['#f0f', '#0f0']) shots.push(await shoot('transparent', box));
     const results = await reader.evaluate(async ({ shots, boxes, list, wide }) => {
-      const [bare, pink, green, again] = await Promise.all(shots.map(async (data) => {
+      const [bare, pink, green, again, pinkBox, greenBox] = await Promise.all(shots.map(async (data) => {
         const img = new Image();
         img.src = `data:image/png;base64,${data}`;
         await img.decode();
@@ -302,7 +311,8 @@ async function overPictures(page, list) {
       const apart = (a, b, at) => Math.abs(a.data[at] - b.data[at]) + Math.abs(a.data[at + 1] - b.data[at + 1]) + Math.abs(a.data[at + 2] - b.data[at + 2]);
       return boxes.map(({ i, rects }) => {
         const letters = new Map();
-        let moved = 0, seen = 0, most = 0;
+        const full = 765 * list[i].shows * 0.95;   // pink and green are 765 apart
+        let moved = 0, seen = 0, most = 0, dimmed = 0, mostDimmed = 0;
         for (const rect of rects) {
           const [l, t, r, b] = rect.map((v) => v * scale);
           for (let y = Math.max(0, Math.floor(t)); y < Math.min(H, b); y++) for (let x = Math.max(0, Math.floor(l)); x < Math.min(W, r); x++) {
@@ -311,9 +321,12 @@ async function overPictures(page, list) {
             if (apart(bare, again, at) > 12) moved++;
             if (d > 30) letters.set(at, d);
             most = Math.max(most, d);
+            if (d > 30 && apart(pinkBox, greenBox, at) < full) { dimmed++; mostDimmed = Math.max(mostDimmed, d); }
           }
         }
         if (moved > seen / 100) return { i, why: 'contrast over something that moves' };
+        // Letters at full strength there are in front of what hides the box, such as a ::before behind the text.
+        if (dimmed > letters.size / 20 && mostDimmed < full) return { i, why: 'contrast of text that something covers' };
         const { ink, need } = list[i], ratios = [];
         for (const [at, d] of letters) {
           if (d < most / 2) continue;   // the soft edge of a letter
@@ -455,9 +468,13 @@ async function sweep(page, tag, height, look = () => {}) {
 }
 
 /* The page as it is for someone whose system asks for less motion. texts: what the ordinary page showed. */
-async function lessMotion(settings, tag, height, texts) {
+async function lessMotion(settings, tag, height, texts, known) {
   const context = await browser.newContext({ ...settings, reducedMotion: 'reduce' }), page = await context.newPage();
   const found = [], skipped = {}, names = new Set();
+  page.on('pageerror', (e) => {
+    const message = e.message.split('\n')[0];
+    if (!known.includes(message)) found.push(['error', `with less motion asked for: ${message}`]);
+  });
   await open(page);
   let changes = false;
   await sweep(page, `${tag}-less-motion`, height, async () => {
@@ -484,6 +501,16 @@ async function lessMotion(settings, tag, height, texts) {
 }
 
 let count = 0;
+function report(title, found, skipped, rest = '') {
+  count += found.length;
+  reported = true;
+  console.log(`\n${title}: ${found.length ? `${found.length} found` : 'nothing found'}${rest}`);
+  for (const [kind, message] of found) console.log(`  ${kind.padEnd(9)} ${message}`);
+  for (const [why, what] of Object.entries(skipped)) {
+    const more = what.length - 5;
+    console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
+  }
+}
 try {
   for (const [i, width] of widths.entries()) {
     const phone = width <= PHONE, height = phone ? 844 : width <= 1024 ? 1024 : width === 1366 ? 768 : 900;
@@ -510,18 +537,15 @@ try {
     found.push(...m.found);
     const focus = i === 0 ? await walkFocus(page, width, height) : { found: [], skipped: {} };
     const pictures = await overPictures(page, m.pictured);
-    const still = i === 0 ? await lessMotion(settings, tag, height, texts) : { found: [], skipped: {} };
-    found.push(...pictures.found, ...focus.found, ...still.found, ...errors);
-
-    count += found.length;
-    reported = true;
-    console.log(`\n${tag}px: ${found.length ? `${found.length} found` : 'nothing found'}${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
-    for (const [kind, message] of found) console.log(`  ${kind.padEnd(9)} ${message}`);
-    for (const [why, what] of Object.entries({ ...m.skipped, ...pictures.skipped, ...focus.skipped, ...still.skipped })) {
-      const more = what.length - 5;
-      console.log(`  not checked: ${why}${what.length ? `: ${what.slice(0, 5).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}`);
-    }
+    found.push(...pictures.found, ...focus.found, ...errors);
+    const skipped = { ...m.skipped, ...focus.skipped };
+    for (const [why, what] of Object.entries(pictures.skipped)) skipped[why] = [...(skipped[why] ?? []), ...what];
+    report(`${tag}px`, found, skipped, `${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
     await context.close();
+    if (i === 0) {
+      const still = await lessMotion(settings, tag, height, texts, errors.map(([, message]) => message));
+      report(`${tag}px, less motion`, still.found, still.skipped);
+    }
   }
   if (opts.search) {
     const words = async (javaScriptEnabled) => {

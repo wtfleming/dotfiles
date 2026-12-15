@@ -149,22 +149,24 @@ $1</style></head><body><nav><a href="#a">One</a> <a href="#b">Two</a></nav><main
 EOF
 }
 
-# check LABEL EXIT PATTERN CSS BODY [ARG...]: PATTERN must be in the output.
+# check LABEL EXIT PATTERN CSS BODY [ARG...]: PATTERN must be in the output. "nothing found" alone also means nothing was left unchecked.
 check() {
   local label=$1 want=$2 pattern=$3 rc=0 out
   page "$4" "$5" > "$WORK/page.html"
   shift 5
   out=$(node "$CHECK" "$WORK/page.html" --out "$WORK/shots" "$@" 2>&1) || rc=$?
   if [ "$rc" = "$want" ] && grep -qF -- "$pattern" <<<"$out" &&
-    { [ "$label" != "a clean page" ] || ! grep -q "not checked" <<<"$out"; }; then echo "  ok    $label"; else
+    { [ "$pattern" != "nothing found" ] && [ "$label" != "a clean page" ] || ! grep -q "not checked" <<<"$out"; }; then echo "  ok    $label"; else
     printf '  FAIL  %s\nexit %s: %s\n' "$label" "$rc" "$out" >&2
     failures=$((failures + 1))
   fi
 }
 
 check "a clean page" 0 "nothing found, 4 Tab stops" "" ""
-[ -s "$WORK/shots/390-01.png" ] && [ -s "$WORK/shots/1440-full.png" ] && [ -s "$WORK/shots/1440-less-motion-01.png" ] &&
-  [ "$(node -p 'require("fs").readFileSync(process.argv[1]).readUInt32BE(20)' "$WORK/shots/1366-01.png")" = 768 ] || { echo "  FAIL  no screenshots" >&2; failures=$((failures + 1)); }
+[ -s "$WORK/shots/390-01.png" ] && [ -s "$WORK/shots/1440-full.png" ] && [ -s "$WORK/shots/1440-less-motion-01.png" ] || { echo "  FAIL  no screenshots" >&2; failures=$((failures + 1)); }
+
+tall=$(node -p 'require("fs").readFileSync(process.argv[1]).readUInt32BE(20)' "$WORK/shots/1366-01.png")
+[ "$tall" = 768 ] || { echo "  FAIL  the small laptop is ${tall}px tall, not 768" >&2; failures=$((failures + 1)); }
 
 check "a page wider than a phone" 1 'sideways; furthest out is div#wide' "" '<div id="wide" style="width:500px">x</div>'
 check "a page wider than the window only between widths" 1 'sideways at 880px (by 120)' "@media(min-width:870px) and (max-width:890px){#mid{width:1000px}}" '<div id="mid">x</div>'
@@ -185,12 +187,27 @@ check "white text on a white picture" 1 "100% of the lettering, down to 1.00:1" 
 check "a shadow that rescues text on a picture" 0 "nothing found" "" "<div style='background:$WHITE;color:#fff;font-size:30px;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000,0 0 4px #000,0 0 4px #000'><p>Found</p></div>"
 check "a picture that ignores the pointer" 0 "nothing found" "" \
   '<div style="position:relative"><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect width="100%" height="100%" fill="#000"/></svg><p style="position:relative;color:#fff">x</p></div>'
+DIM='<div style="position:relative"><p style="color:#000;background:linear-gradient(#fff,#eee)">Dim</p><div style="position:absolute;inset:0;background:rgba(255,255,255,.85)"></div></div>'
+check "text under a see-through cover is not a pass" 0 'contrast of text that something covers: p "Dim"' "" "$DIM" --widths 390
+check "nor under its parent's ::after" 0 'contrast of text that something covers: p "Dim"' ".v{position:relative;background:linear-gradient(#fff,#eee);color:#000}.v::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.85)}" '<div class="v"><p>Dim</p></div>' --widths 390
+check "nor under its own child" 0 'contrast of text that something covers: p "Dim"' "" '<p style="position:relative;color:#000;background:linear-gradient(#fff,#eee)">Dim<span style="position:absolute;inset:0;background:rgba(255,255,255,.85)"></span></p>' --widths 390
+check "nor under a cover with words of its own" 0 'contrast of text that something covers: p "Dim"' "" "${DIM/.85)\"><\/div>/.85);text-align:right\">Sold out</div>}" --widths 390
+check "a closed pop-up covers nothing" 1 'worst in p "Low"' "" '<p style="color:#999;background:linear-gradient(#777,#888)">Low</p><div style="position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none"></div>' --widths 390
+check "nor does a ::before behind the text" 1 'worst in p.h "Low"' ".h{position:relative;z-index:0;color:#999}.h::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#777,#888)}" '<div style="background:linear-gradient(#777,#888)"><p class="h">Low</p></div>' --widths 390
+check "a link stretched over a card covers nothing" 0 "nothing found" ".v{position:relative;background:linear-gradient(#fff,#eee);color:#000}.v a::after{content:'';position:absolute;inset:0}.v a{color:#000}" '<div class="v"><p>Clear</p><a href="#z">Open</a></div>' --widths 390
+check "outlined text is not a fault" 0 'not checked: contrast of outlined text over a picture: p "Edged"' "" '<p style="font-size:60px;color:#fff;-webkit-text-stroke:2px #000;background:linear-gradient(#fff,#eee)">Edged</p>' --widths 390
+check "text faded with its gradient is not a pass" 0 'not checked: contrast over a picture, a gradient or another element: p "x"' "" '<div style="opacity:.9;background:linear-gradient(#000,#fff)"><p>x</p></div>' --widths 390
+check "more pictures than it looks at is not a pass" 0 "not checked: contrast over a picture, past the first 40 places: p#last" ".far{display:flex;overflow-x:auto}.far p{flex:0 0 400px;color:#fff;background:linear-gradient(#000,#123)}" \
+  "<div class='far'>$(for _ in $(seq 40); do printf '<p>x</p>'; done)<p id='last'>x</p></div>" --widths 390
+check "a crash only with less motion" 1 "error     with less motion asked for: still broken" "" '<script>if(matchMedia("(prefers-reduced-motion: reduce)").matches)throw new Error("still broken")</script>' --widths 390
 check "text over something that moves is not a pass" 0 "not checked: contrast over something that moves: p#v" "" \
   '<div style="position:relative;height:60px"><canvas id="c" width="300" height="60" style="position:absolute"></canvas><p id="v" style="position:relative;color:#fff">x</p></div><script>const g=c.getContext("2d");let n=0;setInterval(()=>{g.fillStyle="hsl("+(n+=47)+" 90% 30%)";g.fillRect(0,0,300,60)},9)</script>'
 check "movement for someone who asked for less" 1 "asked for less motion: div.m (go)" "@keyframes go{to{translate:40px}}.m{width:9px;height:9px;background:#123;animation:go 1s infinite}" '<div class="m"></div>'
 check "movement that stops when asked" 0 "nothing found" "@keyframes go{to{translate:40px}}.m{width:9px;height:9px;background:#123}@media(prefers-reduced-motion:no-preference){.m{animation:go 1s infinite}}" '<div class="m"></div>'
 check "text that waits for an animation it does not get" 1 'never appears for someone who asked for less motion: "Come in"' "@keyframes in{to{opacity:1}}.in{opacity:0;animation:in .2s forwards}@media(prefers-reduced-motion:reduce){.in{animation:none}}" '<p class="in">Come in</p>'
 check "a slide that only comes round by itself" 0 "nothing found" "@keyframes on{to{visibility:visible}}.s{visibility:hidden;animation:on .1s forwards}@media(prefers-reduced-motion:reduce){.s{animation:none}}" '<p class="s">Second slide</p>'
+check "movement with no animation behind it is not a pass" 0 "not checked: something still changes on screen" "" \
+  '<canvas id="c" width="300" height="60"></canvas><script>const g=c.getContext("2d");let n=0;setInterval(()=>{g.fillStyle="hsl("+(n+=47)+" 90% 30%)";g.fillRect(0,0,300,60)},9)</script>' --widths 390
 check "a missing image" 1 "did not load: nope.png" "" '<img src="nope.png" alt="a thing">'
 check "an exception" 1 "boom" "" '<script>throw new Error("boom")</script>'
 check "crowded small targets" 1 "too close to" ".t a{display:inline-block;font-size:10px;line-height:12px}" '<p class="t"><a href="#1">1</a><a href="#2">2</a></p>'
@@ -236,17 +253,17 @@ for target in "file://$WORK/none.html" "http://127.0.0.1:9/"; do
     printf '  FAIL  no page at %s\nexit %s: %s\n' "$target" "$rc" "$out" >&2; failures=$((failures + 1)); fi
 done
 
-# /missing is a tidy 404, /busy answers 503 from its fourth load on, /slow has a picture that never comes.
+# /missing is a tidy 404, /busy answers 503 from its fourth load on and /once from its second, /slow has a picture that never comes.
 page "" "$FOUND" > "$WORK/clean.html"
 page "" '<img src="/never.png" alt="" loading="lazy" width="50" height="50">' > "$WORK/slow.html"
 cat > "$WORK/serve.mjs" <<'EOF'
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 const [clean, slow] = process.argv.slice(2).map((file) => readFileSync(file));
-let loads = 0;
+let loads = 0, again = 0;
 createServer(({ url }, reply) => {
   if (url === '/never.png') return;
-  const status = url === '/missing' ? 404 : url === '/busy' && ++loads > 3 ? 503 : 200;
+  const status = url === '/missing' ? 404 : (url === '/busy' && ++loads > 3) || (url === '/once' && ++again > 1) ? 503 : 200;
   const robots = { '/hidden': 'googlebot: nofollow, noindex', '/previews': 'max-image-preview:none' }[url];
   reply.writeHead(status, { 'content-type': 'text/html', ...(robots && { 'x-robots-tag': robots }) }).end(url === '/slow' ? slow : clean);
 }).listen(0, '127.0.0.1', function () { console.log(this.address().port); });
@@ -265,6 +282,7 @@ served() {
 }
 served "a page that is not there" 2 "answered 404" /missing --widths 390
 served "a server that gives up half way" 2 "answered 503" /busy
+served "what was found before the second load fails is kept" 2 "390px: nothing found" /once --widths 390
 served "a picture still loading is not a pass" 0 "not checked: an image that was still loading: /never.png" /slow --widths 390
 served "a header that keeps the page out of search" 1 "X-Robots-Tag header" /hidden --widths 390 --search
 served "a header that only limits previews" 0 "search: nothing found" /previews --widths 390 --search

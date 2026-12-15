@@ -32,10 +32,11 @@ import wave
 
 MODEL, REVISION, RATE = "hexgrad/Kokoro-82M", "f3ff3571791e39611d31c381e3a41a3af07b4987", 24000
 LEAD = 0.05   # seconds kept before the first word, so that a line starts on its frame
+PAUSES = ".,;:!?…—–-"
 
 
-def speaker(voice):
-    """A function from text to (samples, tokens)."""
+def speaker(voices):
+    """A function from (text, one of the voices, speed) to (samples, tokens)."""
     import logging
     import warnings
     warnings.filterwarnings("ignore")
@@ -44,17 +45,19 @@ def speaker(voice):
     from kokoro import KModel, KPipeline
     logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
     fetch = lambda name: hf_hub_download(MODEL, name, revision=REVISION)
-    try:
-        pack = fetch("voices/%s.pt" % voice)
-    except Exception as e:
-        sys.exit("could not get the voice %s: %s\nThe voices are listed at https://huggingface.co/%s/blob/main/VOICES.md" % (voice, str(e).splitlines()[0], MODEL))
+    packs = {}
+    for voice in voices:
+        try:
+            packs[voice] = fetch("voices/%s.pt" % voice)
+        except Exception as e:
+            sys.exit("could not get the voice %s: %s\nThe voices are listed at https://huggingface.co/%s/blob/main/VOICES.md" % (voice, str(e).splitlines()[0], MODEL))
     model = KModel(repo_id=MODEL, config=fetch("config.json"), model=fetch("kokoro-v1_0.pth")).eval()
-    pipeline = KPipeline(lang_code=voice[0], repo_id=MODEL, model=model)
+    pipelines = {accent: KPipeline(lang_code=accent, repo_id=MODEL, model=model) for accent in {voice[0] for voice in voices}}
 
-    def speak(text, speed):
+    def speak(text, voice, speed):
         samples, tokens = [], []
         torch.manual_seed(0)   # the model adds noise: without this the same line differs on every run
-        for part in pipeline(text, voice=pack, speed=speed):   # long text comes back in several parts
+        for part in pipelines[voice[0]](text, voice=packs[voice], speed=speed):   # long text comes back in several parts
             at = len(samples) / RATE
             samples += part.audio.tolist()
             tokens += [(t.text, bool(t.whitespace), *(None if s is None else s + at for s in (t.start_ts, t.end_ts))) for t in part.tokens]
@@ -65,15 +68,19 @@ def speaker(voice):
 
 def words_of(tokens):
     """[text, start, end, pause] for each word as it is written: "$", "12.50" and "," are one. A dash joins the word
-    before it. pause: the voice stops there, as it does not after the full stop in "Dr."."""
+    before it, or the word after it at the start of a line. pause: the voice stops there, as it does not after the full stop in "Dr."."""
     words, fresh = [], True
     for text, space, start, end in tokens:
         says = any(c.isalnum() for c in text)
-        if fresh and (says or text[0] in "$£€\"“‘'(#@" or not words):
+        wordless = words and not any(c.isalnum() for c in words[-1][0])
+        if not words or fresh and not wordless and (says or text[0] in "$£€\"“‘'(#@"):
             words.append([text, None, None, False])
         else:
             words[-1][0] += (" " if fresh else "") + text
-            words[-1][3] = not says
+            if any(c in PAUSES for c in text):
+                words[-1][3] = not says
+            elif says or fresh:   # a closing quote after a comma leaves the pause there
+                words[-1][3] = False
         # Punctuation has times too, but they are the pause after the word.
         if says and start is not None:
             words[-1][1] = start if words[-1][1] is None else words[-1][1]
@@ -141,10 +148,9 @@ def main():
 
     os.makedirs("voice", exist_ok=True)
     made, jobs = {}, [("try-" + v, first, v) for v in voices] if args.trial else [(n, t, voices[0]) for n, t in lines.items()]
-    speakers = {}
+    speak, spoken = speaker(voices), {}
     for name, text, voice in jobs:
-        speak = speakers.get(voice) or speakers.setdefault(voice, speaker(voice))
-        samples, tokens = speak(text, speed)
+        samples, tokens = speak(text, voice, speed)
         words = words_of(tokens)
         if not words:
             sys.exit("%s: no word times came back for %r" % (name, text))
@@ -154,15 +160,17 @@ def main():
             word[1], word[2] = round(word[1] - cut / RATE, 3), round(word[2] - cut / RATE, 3)
         # The model leaves about half a second of nothing at the end.
         samples = samples[:int((words[-1][2] + 0.25) * RATE)]
-        with wave.open("voice/%s.wav" % name, "wb") as f:
-            f.setnchannels(1), f.setsampwidth(2), f.setframerate(RATE)
-            data = array.array("h", (int(max(-1, min(1, s)) * 32767) for s in samples))
-            if sys.byteorder == "big":
-                data.byteswap()
-            f.writeframes(data.tobytes())
+        spoken[name] = array.array("h", (int(max(-1, min(1, s)) * 32767) for s in samples))
         seconds = round(len(samples) / RATE, 3)
         made[name] = {"seconds": seconds, "phrases": [[w[:2] for w in piece] for piece in phrases_of(words, width)]}
         print("%-14s %5.2fs  %s" % (name, seconds, " | ".join(" ".join(w[0] for w in piece) for piece in phrases_of(words, width))))
+    # Written only now, so that a run that stops half way leaves the old sound with the old times.
+    for name, data in spoken.items():
+        with wave.open("voice/%s.wav" % name, "wb") as f:
+            f.setnchannels(1), f.setsampwidth(2), f.setframerate(RATE)
+            if sys.byteorder == "big":
+                data.byteswap()
+            f.writeframes(data.tobytes())
     if args.trial:
         print("voice/try-*.wav: ask the user to pick one, then put it in lines.json.")
         return
