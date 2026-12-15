@@ -141,7 +141,7 @@ jobs:
           # What sync-dotfiles.sh copies to ~/.claude: two files, one renamed, and five directories.
           single = {"CLAUDE.md": "CLAUDE.global.md", "settings.json": "settings.json"}
           swept = ("skills", "scripts", "reference", "agents", "commands")
-          files = [f"{root}/{source}" for source in single.values()]
+          files = ["CLAUDE.md"] + [f"{root}/{source}" for source in single.values()]
           for directory in swept:
               files += filter(os.path.isfile, glob.glob(f"{root}/{directory}/**/*", recursive=True))
           named = 0
@@ -153,8 +153,8 @@ jobs:
               # A path under ~/.claude or $HOME/.claude, up to the first character not in one.
               for match in re.finditer(r"(?:~|\$HOME)/\.claude/([\w./<>{}$*-]+)", text):
                   target = match.group(1).rstrip(".}")
-                  # A placeholder, a glob or a variable names no single file.
-                  if target in local or re.search(r"[<>{}$*]", target):
+                  # A placeholder (CLAUDE.md writes X/), a glob or a variable names no single file.
+                  if target in local or target == "X/" or re.search(r"[<>{}$*]", target):
                       continue
                   named += 1
                   deploys = target in single or target.split("/")[0] in swept
