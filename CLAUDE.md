@@ -143,8 +143,8 @@ home directory. Key consequences to keep in mind:
   never loaded reading as a pass. It needs `PLAYWRIGHT_DIR` too.
   `film-smoke.sh` runs `wtf-film`'s scripts and the two `wtf-demo-video` scripts it shares, whose
   failure modes are dangerous flashing passed as safe, a sound that lands off its frame, a
-  film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
-  A stand-in plays Blender in CI; where the real one is installed it also renders the starter and
+  film joined from missing or stale frames, a rehearsal that calls a hidden face or a crash fine, and a
+  caption that does not go with the voice. A stand-in plays the voice everywhere, and Blender in CI; where the real one is installed it also renders the starter and
   rehearses four spoilt copies of it. It needs `PLAYWRIGHT_DIR` too, for the drawn films.
   `record-smoke.sh` runs `wtf-record`'s `record.sh` with a stand-in `uvx`, whose failure modes are
   the old code filmed as the fix and a failed recording that looks like a finished one.

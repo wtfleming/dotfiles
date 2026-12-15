@@ -1,4 +1,4 @@
-/* sfx.mjs — sound effects made from nothing, and the final mix.
+/* sfx.mjs — sound effects made from nothing, the voice, and the final mix.
  *
  *   node sfx.mjs sounds.json [--music music.wav] [--music-db -6]     writes effects.wav and mix.wav
  *
@@ -10,7 +10,11 @@
  * time of the frame it belongs to. Kinds: impact, step, whoosh, riser, click, drone.
  * weight 0 is light and bright, 1 heavy and low. db is -6 unless given, pan runs from -1 to 1.
  *
- * The music dips under the louder effects, and the mix is set to -14 LUFS. Someone has to listen to it.
+ * { "kind": "voice", "line": "late", "at": 2.5 } plays voice/late.wav, made by voice.py, from that second. Its db is
+ * against the usual level of speech, 0 unless given. Two lines may not overlap, and the last must end before the film.
+ *
+ * The music dips under the louder effects, and by 10 dB from just before the voice until just after it. The mix is
+ * set to -14 LUFS. Someone has to listen to it.
  *
  * The sounds are adapted from sound-kit.mjs in Unparalleled Motion Design by Subhradeep Sarkar (MIT,
  * https://github.com/Phantom-Con-Artist/unparalleled-motion-design, see ../references/LICENSE-umd).
@@ -115,14 +119,38 @@ const { seconds, events = [] } = sounds ?? {};
 if (!(seconds > 0)) die('sounds.json needs "seconds", the length of the film');
 if (!events.length) die('sounds.json has no events');
 
-const size = Math.round(seconds * RATE), sides = [new Float32Array(size), new Float32Array(size)];
+/* A spoken line at 48 kHz, brought to one level, since they come out of the model at several. */
+function spoken(line, where) {
+  if (!/^[a-z0-9-]+$/.test(line ?? '')) die(`${where}: "line" must be a name from lines.json`);
+  const file = `voice/${line}.wav`;
+  if (!existsSync(file)) die(`${where}: no ${file}; run voice.py`);
+  const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 2 ** 30 });
+  if (r.error || r.status !== 0) die(`${where}: ${r.error?.message ?? r.stderr}`);
+  const x = Float32Array.from({ length: r.stdout.length >> 2 }, (_, i) => r.stdout.readFloatLE(i * 4));
+  const top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  if (!(top > 0.001)) die(`${where}: ${file} is silent`);
+  let sum = 0, n = 0;
+  for (const v of x) if (Math.abs(v) > top / 20) { sum += v * v; n++; }   // the pauses do not count
+  return x.map((v) => v * (0.1 / Math.sqrt(sum / n)));
+}
+
+const size = Math.round(seconds * RATE), sides = [new Float32Array(size), new Float32Array(size)], voice = new Float32Array(size), said = [];
 events.forEach((event, k) => {
-  const { kind, at, db = -6, pan = 0, panTo = pan } = event ?? {}, where = `event ${k + 1} (${kind})`;
-  if (!Object.hasOwn(KINDS, kind)) die(`${where}: no such sound; there are ${Object.keys(KINDS).join(', ')}`);
+  const { kind, at, db = kind === 'voice' ? 0 : -6, pan = 0, panTo = pan } = event ?? {}, where = `event ${k + 1} (${kind})`;
+  if (kind !== 'voice' && !Object.hasOwn(KINDS, kind)) die(`${where}: no such sound; there are ${Object.keys(KINDS).join(', ')}, voice`);
   if (!(at >= 0 && at <= seconds)) die(`${where}: "at" must be a second inside the film, 0 to ${seconds}`);
   // One value that is not a number would silence the whole track.
   for (const name of ['db', 'pan', 'panTo', 'length', 'weight', 'note']) if (event[name] !== undefined && !Number.isFinite(event[name])) die(`${where}: "${name}" must be a number`);
   if (event.length <= 0) die(`${where}: "length" must be more than 0`);
+  if (kind === 'voice') {
+    const x = spoken(event.line, where), to = at + x.length / RATE, gain = 10 ** (db / 20), from = Math.round(at * RATE);
+    if (to > seconds + 0.01) die(`${event.line} ends at ${to.toFixed(2)}s, after the film does (${seconds}s)`);
+    const other = said.find((o) => at < o.to && o.at < to);
+    if (other) die(`${event.line} (${at}s to ${to.toFixed(2)}s) talks over ${other.line} (${other.at}s to ${other.to.toFixed(2)}s)`);
+    said.push({ line: event.line, at, to });
+    for (let i = 0; i < x.length && from + i < size; i++) voice[from + i] += x[i] * gain;
+    return;
+  }
   const [x, lands] = KINDS[kind]({ ...event, random: dice(k * 104729 + 7932) });
   const loudest = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), gain = 10 ** (db / 20) / loudest, from = Math.round((at - lands) * RATE);
   for (let i = Math.max(0, -from); i < x.length && from + i < size; i++) {
@@ -135,18 +163,30 @@ sides.forEach((side, s) => room(side, s * 37).forEach((v, i) => { side[i] += v *
 let peak = 0.7;
 for (const side of sides) for (const v of side) peak = Math.max(peak, Math.abs(v));
 
-const wav = Buffer.alloc(44 + size * 4);
-wav.write('RIFF', 0); wav.writeUInt32LE(36 + size * 4, 4); wav.write('WAVEfmt ', 8);
-wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22); wav.writeUInt32LE(RATE, 24);
-wav.writeUInt32LE(RATE * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34);
-wav.write('data', 36); wav.writeUInt32LE(size * 4, 40);
-for (let i = 0; i < size; i++) sides.forEach((side, s) => wav.writeInt16LE(Math.round((side[i] / peak) * 0.7 * 32767), 44 + i * 4 + s * 2));
-writeFileSync('effects.wav', wav);
+function save(name, [left, right], gain) {
+  const wav = Buffer.alloc(44 + size * 4);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + size * 4, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22); wav.writeUInt32LE(RATE, 24);
+  wav.writeUInt32LE(RATE * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(size * 4, 40);
+  for (let i = 0; i < size; i++) [left, right].forEach((side, s) => wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, side[i] * gain)) * 32767), 44 + i * 4 + s * 2));
+  writeFileSync(name, wav);
+}
+save('effects.wav', sides, 0.7 / peak);
+if (said.length) save('voice.wav', [voice, voice], 1);
 
-const inputs = ['-hide_banner', '-nostats', '-y', '-i', 'effects.wav', ...(music ? ['-i', music] : [])];
+// Where the music is down: from 0.4 s before a line to 0.6 s after it. It stays down through a gap too short to rise in.
+const spans = [];
+for (const { at, to } of said.sort((a, b) => a.at - b.at)) {
+  if (spans.length && at - spans.at(-1).to < 1.5) spans.at(-1).to = to; else spans.push({ at, to });
+}
+const dip = spans.map(({ at, to }) => `clip(min((t-${at - 0.4})/0.4,(${to + 0.6}-t)/0.6),0,1)`).join('+');
+
+const inputs = ['-hide_banner', '-nostats', '-y', '-i', 'effects.wav', ...(said.length ? ['-i', 'voice.wav'] : []), ...(music ? ['-i', music] : [])];
+const over = said.length ? '[1:a]' : '', tracks = 1 + (said.length > 0) + Boolean(music);
 const mix = music
-  ? `[1:a]aresample=${RATE},volume=${musicDb}dB,apad,atrim=0:${seconds}[m];[0:a]asplit[e][key];[m][key]sidechaincompress=threshold=0.06:ratio=2.5:attack=5:release=220[under];[under][e]amix=inputs=2:normalize=0`
-  : '[0:a]anull';
+  ? `[${tracks - 1}:a]aresample=${RATE},volume=${musicDb}dB${dip && `,asetnsamples=256,volume='pow(10,-0.5*(${dip}))':eval=frame`},apad,atrim=0:${seconds}[m];[0:a]asplit[e][key];[m][key]sidechaincompress=threshold=0.06:ratio=2.5:attack=5:release=220[under];[under][e]${over}amix=inputs=${tracks}:normalize=0`
+  : `[0:a]${over}amix=inputs=${tracks}:normalize=0`;
 const ffmpeg = (rest) => {
   const r = spawnSync('ffmpeg', [...inputs, ...rest], { encoding: 'utf8' });
   if (r.error || r.status !== 0) die(`ffmpeg failed: ${r.error?.message ?? r.stderr.trim().split('\n').slice(-3).join('\n')}`);
@@ -156,4 +196,8 @@ const loud = Number(/ I:\s+(-?[\d.]+) LUFS/.exec(ffmpeg(['-filter_complex', `${m
 // Under 0.4 s of sound has no loudness to measure. Leave such a mix as it is.
 const lift = loud > -60 ? -14 - loud : 0;
 ffmpeg(['-filter_complex', `${mix},volume=${lift}dB,alimiter=limit=0.84:level=disabled[o]`, '-map', '[o]', '-ar', String(RATE), '-c:a', 'pcm_s16le', 'mix.wav']);
-console.log(`mix.wav: ${events.length} sounds${music ? ' over the music' : ''}, ${seconds}s. Nobody has heard it yet: ask the user to listen.`);
+if (existsSync('voice.js')) {
+  const unsaid = Object.keys(JSON.parse(readFileSync('voice.js', 'utf8').split('=').slice(1).join('='))).filter((line) => !said.some((s) => s.line === line));
+  if (unsaid.length) console.log(`NEVER SAID: ${unsaid.join(', ')}. say() starts a line on the frame where its count is exactly 0.`);
+}
+console.log(`mix.wav: ${events.length - said.length} sounds${said.length ? ` and ${said.length} spoken lines` : ''}${music ? ' over the music' : ''}, ${seconds}s. Nobody has heard it yet: ask the user to listen.`);

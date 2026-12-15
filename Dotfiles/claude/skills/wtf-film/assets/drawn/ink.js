@@ -132,6 +132,14 @@ function glow(x, y, r, colour, amount = 0.6) {
 function words(body, x, y, size, { colour = LOOK.words, font = 'Georgia, serif', weight = 700, align = 'left', turn = 0 } = {}) {
   lettering.push({ body, x, y, size, colour, font, weight, align, turn, m: M });
 }
+/* What say() returned, as one line centred on x. spoken: a colour for the word being said. */
+function caption(said, x, y, size, { colour = LOOK.words, spoken = colour, font = 'Georgia, serif', weight = 700 } = {}) {
+  if (!said) return;
+  asked.captioned.push(said.line);
+  g.font = `${weight} ${size * U}px ${font}`;
+  const wide = (text) => g.measureText(text).width / U, left = x - wide(said.words.join(' ')) / 2;
+  said.words.forEach((word, k) => words(word, left + wide(said.words.slice(0, k).join(' ') + (k ? ' ' : '')), y, size, { colour: k === said.now ? spoken : colour, font, weight }));
+}
 
 // ---------------------------------------------------------------- cut paper
 const grain = (w, h, seed, spots, dark) => {
@@ -243,11 +251,21 @@ function setLettering() {
 }
 
 // ---------------------------------------------------------------- rehearsal and running
-const asked = { sounds: [], watched: [] };   // read by rehearse.mjs after each frame
+const asked = { sounds: [], watched: [], captioned: [] };   // read by rehearse.mjs after each frame
 /* On the frame a sound lands: if (i === 28) sound('impact', [x, y], { db: -3 }). Panned to the point. */
 function sound(kind, point = null, event = {}) {
   const pan = point ? { pan: Math.round(clamp((toPixels(point)[0] / W - 0.5) * 1.6, -1, 1) * 100) / 100 } : {};
   asked.sounds.push({ kind, ...pan, ...event });
+}
+/* A line voice.py has spoken: say('late', i - 12) starts it 12 frames into the shot, and frame - 90 on the film's
+   frame 90, for a line that runs on over a cut. Returns what caption() shows, or null while nobody speaks. */
+function say(line, i) {
+  if (!Object.hasOwn(window.VOICE ?? {}, line)) throw new Error(`no line called ${line} in voice.js: is it in lines.json, and has voice.py run since?`);
+  if (i === 0) sound('voice', null, { line });
+  const { seconds, phrases } = VOICE[line], t = i / FPS;
+  if (t < 0 || t >= seconds) return null;
+  const phrase = phrases.findLast((p) => p[0][1] <= t) ?? phrases[0];
+  return { line, words: phrase.map(([word]) => word), now: phrase.filter(([, at]) => at <= t).length - 1 };
 }
 /* What must stay inside the frame: watch('face', oval(x, y, 0.5)). What is drawn over it is not checked. */
 function watch(name, points) {
@@ -282,7 +300,7 @@ function film(look, shots, { fps = 24, hold = 3 } = {}) {
     drawing = Math.floor(frame / hold);
     let k = 0, i = frame;
     while (i >= shots[k][1]) i -= shots[k++][1];
-    asked.sounds.length = asked.watched.length = lettering.length = 0;
+    asked.sounds.length = asked.watched.length = asked.captioned.length = lettering.length = 0;
     M = new DOMMatrix([U, 0, 0, -U, W / 2, H / 2]);
     for (const c of [g, d]) { c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = LOOK.ground; c.fillRect(0, 0, W, H); }
     const whole = M;

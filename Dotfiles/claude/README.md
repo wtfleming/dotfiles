@@ -418,6 +418,15 @@ separate from `wtf-demo-video`, which shows a product from its screenshots.
   had been looked at. Half of what it said was framed that way on purpose, so now a shot names what must be
   seen, and only that is checked.
 - `sound()` sits in the shot, so `sounds.json` is made and not kept. Copied times went stale when a shot moved.
+- **The voice comes with its word times**, so captions are made from what was spoken and cannot disagree with it.
+  The project this came from (<https://github.com/simonw/zero-likes>) numbers its captions' words by hand, so a
+  change to the script means numbering them again. Kokoro was picked because it is Apache-2.0, runs locally and reports a time for each word. Apple's
+  `say` cannot write word times to a file. `voice.py` pins the model, its packages and its
+  random seed, so the same line always comes out the same.
+- The music dips before the voice starts and not when it is heard, because the times are known. A compressor only
+  acts once the first word has begun.
+- **References before a real thing is modelled**, and a strip for any shot that stays on a face. Simon Willison's
+  kakapo (<https://simonwillison.net/2026/Dec/13/astra-is-a-beast/>) was a good still whose face moved apart from its body.
 - The drawn looks differ in how a mark is made, since three palettes are one look. `ink.js` prints one set of
   shots in any of them. `wtf-demo-video`'s `render.mjs` films the page.
 - **A fresh viewer** (`wtf-demo-video/references/viewer.md`) sees the pictures and not the plan, and says what

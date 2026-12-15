@@ -129,7 +129,8 @@ jobs:
 
       # flash-check.mjs is the only check on flashing that can cause a seizure, so its failure
       # mode is a dangerous film passed as safe. wtf-film's own are a sound that lands off its
-      # frame, a film joined from missing or stale frames, and a rehearsal that misses a fault.
+      # frame, a film joined from missing or stale frames, a rehearsal that misses a fault, and a
+      # caption that does not go with the voice.
       - name: install ffmpeg for the film smoke test
         run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
 

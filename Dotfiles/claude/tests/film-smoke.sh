@@ -2,9 +2,10 @@
 # Exercise wtf-film's scripts, and the flash check and review pictures it shares with wtf-demo-video.
 #
 # Their failure modes are dangerous flashing passed as safe, a sound that lands off its frame, a
-# film joined from missing or stale frames, and a rehearsal that calls a hidden face or a crash fine.
+# film joined from missing or stale frames, a rehearsal that calls a hidden face or a crash fine, and a
+# caption that does not go with the voice.
 #
-# A stand-in plays Blender. With a real one on PATH the starter film is rendered as well. The drawn
+# A stand-in plays Blender, and another the voice. With a real one on PATH the starter film is rendered as well. The drawn
 # films need Playwright: PLAYWRIGHT_DIR is a folder that has it installed.
 set -Eeuo pipefail
 
@@ -122,6 +123,62 @@ done
 echo null > bad.json
 expect "a list that is null is refused" 2 "needs \"seconds\"" node "$FILM/scripts/sfx.mjs" bad.json
 expect "music with no name is refused" 2 "--music needs a value" node "$FILM/scripts/sfx.mjs" sounds.json --music ""
+
+echo "voice"
+# The stand-in model says each word as a 0.3 s tone, one every 0.4 s from 0.5 s. A "." or "," is a token of its own.
+mkdir -p talk/fake && cd talk
+cat > fake/kokoro.py <<'PY'
+import math, re
+from types import SimpleNamespace as Bag
+class KModel:
+    def __init__(self, **k): pass
+    def eval(self): return self
+class KPipeline:
+    def __init__(self, **k): pass
+    def __call__(self, text, voice, speed):
+        tokens, at = [], 0.5
+        for t, space in re.findall(r"(Dr\.|[$]|[\w':]+(?:[.]\d+)?|[^\w\s])(\s*)", text):
+            says = t[0].isalnum()
+            tokens.append(Bag(text=t, whitespace=space, start_ts=None if t == "$" else at, end_ts=None if t == "$" else at + 0.3))
+            at += 0.4 if says else 0
+        audio = [0.0] * int((at + 0.6) * 24000)
+        for t in tokens:
+            if t.text[0].isalnum():
+                for i in range(int(t.start_ts * 24000), int(t.end_ts * 24000)): audio[i] = 0.4 * math.sin(i / 2)
+        yield Bag(audio=Bag(tolist=lambda: audio), tokens=tokens)
+PY
+echo 'def manual_seed(n): pass' > fake/torch.py
+cat > fake/huggingface_hub.py <<'PY'
+def hf_hub_download(repo, name, revision):
+    if "nobody" in name: raise OSError("404")
+    return name
+PY
+speak() { PYTHONPATH=fake python3 "$FILM/scripts/voice.py" "$@"; }
+cat > lines.json <<'JSON'
+{ "width": 24, "lines": { "one": "It cost Dr. Lee $12.50, which hurt. The moon is late again", "two": "So he left." } }
+JSON
+expect "lines are spoken" 0 "voice.js: 2 lines" speak
+expect "captions stop where the voice does, and not at Dr." 0 "It cost Dr. Lee \$12.50, | which hurt. | The moon is late again" speak
+expect "a word's time is when it is heard" 0 "0.05 4.05" node -p \
+  'const { one } = JSON.parse(require("fs").readFileSync("voice.js", "utf8").split("=")[1]); [one.phrases[0][0][1], one.phrases[2][3][1]].join(" ")'
+echo '{ "seconds": 8, "events": [ { "kind": "voice", "line": "one", "at": 2 } ] }' > sounds.json
+ffmpeg -loglevel error -y -f lavfi -i "sine=440:d=8:r=48000" -ac 2 tone.wav
+expect "a line never started is named" 0 "NEVER SAID: two" node "$FILM/scripts/sfx.mjs" sounds.json --music tone.wav
+# level FROM TO: the loudness of that stretch of the mix around the tone's pitch, in dB.
+level() { ffmpeg -nostdin -hide_banner -ss "$1" -to "$2" -i mix.wav -af "bandpass=f=440:width_type=h:w=40,volumedetect" -f null - 2>&1 | sed -n 's/.*mean_volume: \(.*\) dB/\1/p'; }
+before=$(level 0.5 1.4) during=$(level 2.34 2.44) after=$(level 7.5 7.9)
+report "the music is down while someone speaks, and up again after" "$(awk -v b="$before" -v d="$during" -v a="$after" 'BEGIN { print (b - d > 7 && a - d > 7) }')" "before $before, during $during, after $after"
+first=$(node -e 'const b = require("fs").readFileSync("voice.wav").subarray(44); for (let i = 0; i < b.length; i += 4) if (Math.abs(b.readInt16LE(i)) > 500) { console.log(i / 4 / 48000); break; }')
+report "a line starts on its second" "$(awk -v x="$first" 'BEGIN { print (x > 2 && x < 2.1) }')" "wanted 2.05, got $first"
+says() { echo "{ \"seconds\": 8, \"events\": [ $1 ] }" > bad.json; node "$FILM/scripts/sfx.mjs" bad.json; }
+expect "two lines at once are refused" 2 "two (3s to" says '{ "kind": "voice", "line": "one", "at": 1 }, { "kind": "voice", "line": "two", "at": 3 }'
+expect "a line that outlives the film is refused" 2 "after the film does" says '{ "kind": "voice", "line": "one", "at": 6 }'
+expect "a line nobody has spoken is refused" 2 "run voice.py" says '{ "kind": "voice", "line": "three", "at": 1 }'
+expect "a voice that is not there is refused" 1 "could not get the voice af_nobody" speak --try af_nobody
+expect "voices can be tried" 0 "ask the user to pick" speak --try af_heart,bf_emma
+echo '{ "lines": { "one": "..." } }' > lines.json
+expect "a line with nothing to say is refused" 1 "one says nothing" speak
+cd ..
 
 echo "score"
 mkdir score && cp "$FILM"/assets/{music,score}.py score/
@@ -301,6 +358,15 @@ page stuck "film('paper', [['one', 24, (i) => { while (i === 3) {} }]]);"
 expect "a shot that never ends is stopped" 1 "frame 3: the drawing did not settle" node "$N" stuck.html --size 480x270
 page throws "film('paper', [['one', 24, (i) => { if (i === 9) missing(); }]]);"
 expect "a shot that throws fails and names the frame" 1 "frame 9" node "$N" throws.html --size 480x270
+cp ../talk/voice.js .
+# spoken NAME SHOTS: a film of two shots that shows the line "two", 1.4 s long, so 34 frames.
+spoken() { page "$1" "</script><script src=\"voice.js\"></script><script>const up = (i) => { watch('m', oval(0, 0, 1)); caption(say('two', i), 0, -4, 0.5); }; film('paper', [$2]);"; }
+spoken whole "['a', 24, (i) => up(i)], ['b', 24, () => up(frame)]"
+expect "a caption that lasts as long as its line passes" 0 "1 sounds" node "$N" whole.html --size 480x270
+spoken gone "['a', 24, (i) => up(i)], ['b', 24, () => {}]"
+expect "a caption that goes at the cut fails" 1 "two: its caption is up for 24 of its 34 frames" node "$N" gone.html --size 480x270
+page mute "film('paper', [['one', 24, (i) => say('three', i)]]);"
+expect "a line that was never spoken is refused" 1 "no line called three" node "$N" mute.html --size 480x270
 page odd "film('crayon', []);"
 expect "an unknown look is refused" 1 "no look called crayon" node "$N" odd.html --size 480x270
 cd ..
@@ -349,6 +415,20 @@ run([("covered", 24, covered), ("slides", 24, turning)])
 PY
   expect "an opaque panel hides a face" 1 "covered: face is hidden on 24 of 24" blender -b --factory-startup --python-exit-code 1 -P panel.py -- --rehearse
   expect "a figure of one stiff part holds its pose" 1 "slides: figure holds one pose" blender -b --factory-startup --python-exit-code 1 -P panel.py -- --rehearse
+  cp ../talk/voice.js . && cat > talk.py <<'PY'
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit
+kit.start()
+ob, red = kit.words("", 0, 0, 1, kit.flat("#ffffff")), kit.flat("#ff0000")
+def up(i, n):
+    said = kit.say("two", kit.frame)
+    kit.caption(ob, said, red)
+    if said: print("CAPTION", ob.data.body, "".join(str(c.material_index) for c in ob.data.body_format))
+kit.run([("a", 24, up), ("b", 24, lambda i, n: None)])
+PY
+  expect "a caption marks the word being said" 1 "CAPTION So he left. 00011000000" blender -b --factory-startup --python-exit-code 1 -P talk.py -- --rehearse
+  expect "a caption that goes at the cut fails in 3D" 1 "two: its caption is up for 24 of its 34 frames" blender -b --factory-startup --python-exit-code 1 -P talk.py -- --rehearse
   expect "the starter's frames stand alone" 0 "holds" "$R" starter.mp4 --scale 25 --check
   expect "the starter passes the flash check" 0 "nothing over the limit" node "$DEMO/flash-check.mjs" starter.mp4
   cat > camera.py <<'PY'

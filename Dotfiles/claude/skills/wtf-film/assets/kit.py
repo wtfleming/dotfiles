@@ -3,6 +3,7 @@
   blender -b --factory-startup --python-exit-code 1 -P film.py -- [--list] [--frames 0-40,96] [--part 0/3]
                                                                   [--scale 50] [--size 1920x1080] [--out frames]
   ... -- --rehearse     draws nothing: checks what watch() and acts() name, and writes sounds.json from sound()
+                        and say()
 
 A shot is (name, frames, function). The function gets (i, n): the frame within the shot, and the shot's length.
 Before each frame the scene goes back to how film.py built it, so a frame depends only on its number and any
@@ -502,6 +503,7 @@ def look(eye, at, lens=35, roll=0.0, shake=0.0, fstop=None, focus=None):
 
 # ---------------------------------------------------------------- rehearsal
 _watched, _acting, _heard = {}, {}, []   # what the shot asked for on this frame
+_lines, _captioned = {}, []              # voice.js, once a shot has asked for it; the lines whose words are up
 
 
 def watch(**things):
@@ -520,6 +522,41 @@ def sound(kind, thing=None, **event):
     """On the frame a sound lands: if i == 28: sound("impact", switch, db=-3, weight=0.8). Its time is this frame's,
     and it is panned to where the thing (or a point) is on screen. The rest is as sfx.mjs takes it."""
     _heard.append((kind, thing, event))
+
+
+def say(line, i):
+    """A line voice.py has spoken: say("late", i - 12) starts it 12 frames into the shot, and frame - 90 on the film's
+    frame 90, for a line that runs on over a cut. Returns what caption() shows, or None while nobody speaks."""
+    if not _lines and os.path.exists("voice.js"):
+        with open("voice.js", encoding="utf-8") as f:
+            _lines.update(json.loads(f.read().partition("=")[2]))
+    if line not in _lines:
+        raise KeyError("no line called %s in voice.js: is it in lines.json, and has voice.py run since?" % line)
+    if i == 0:
+        sound("voice", line=line)
+    t = i / scene.render.fps
+    if not 0 <= t < _lines[line]["seconds"]:
+        return None
+    k = max([0] + [k for k, piece in enumerate(_lines[line]["phrases"]) if piece[0][1] <= t])
+    piece = _lines[line]["phrases"][k]
+    return line, [w for w, _ in piece], sum(at <= t for _, at in piece) - 1
+
+
+def caption(ob, said, spoken=None):
+    """Put what say() returned into ob, which is words("", ...), and show it. spoken: a flat() for the word being said."""
+    if not said:
+        return
+    line, body, now = said
+    _captioned.append(line)
+    ob.data.body = " ".join(body)
+    show(ob)
+    if spoken:
+        if len(ob.data.materials) < 2:
+            ob.data.materials.append(spoken)
+        ob.material_slots[1].material = spoken
+        start = len(" ".join(body[:now])) + (now > 0)
+        for k, letter in enumerate(ob.data.body_format):
+            letter.material_index = int(now >= 0 and start <= k < start + len(body[now]))
 
 
 def _called(ob):
@@ -618,16 +655,18 @@ def _pose(root):
 
 def _rehearse(shots, starts):
     fps = scene.render.fps
-    built, events, checked, faults = _Built(), [], 0, 0
+    built, events, checked, faults, up = _Built(), [], 0, 0, {}
     global frame
     for (name, n, act), start in zip(shots, starts):
         bad, held, last = {}, {}, {}
         for i in range(n):
             built.restore()
             frame = start + i
-            for asked in (_watched, _acting, _heard):
+            for asked in (_watched, _acting, _heard, _captioned):
                 asked.clear()
             act(i, n)
+            for line in set(_captioned):
+                up[line] = up.get(line, 0) + 1
             bpy.context.view_layer.update()
             _over.view_layers[0].update()
             for kind, thing, event in _heard:
@@ -667,11 +706,17 @@ def _rehearse(shots, starts):
                 print("FAIL %s: %s holds one pose for %d of %d frames, from frame %d (%.2fs)"
                       % (name, who, length + 1, n, start + since, (start + since) / fps))
                 faults += 1
+    for line, count in up.items():
+        last = math.ceil(_lines[line]["seconds"] * fps)
+        if count < last - 1:
+            print("FAIL %s: its caption is up for %d of its %d frames. A line that runs on over a cut is said in both shots, "
+                  "counted from the film's frame: say(%r, frame - START)" % (line, count, last, line))
+            faults += 1
     # Written even when empty, or the sounds of an older cut would be mixed into this one.
     with open("sounds.json", "w") as f:
         json.dump({"seconds": round(sum(n for _, n, _ in shots) / fps, 3), "events": events}, f, indent=1)
     print("REHEARSED sounds.json: %d sounds" % len(events))
-    if not checked:
+    if not checked and not faults:
         print("REHEARSED nothing was checked: no shot calls watch() or acts()")
         sys.exit(2)
     print("REHEARSED faults: %d" % faults if faults else "REHEARSED everything watched stays in sight, and every action keeps moving")
