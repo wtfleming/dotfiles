@@ -59,6 +59,8 @@ trajectories, the report carries three sections below the verdict —
 / **Mapping** / **Providers** header lines. There, if any is missing, say which
 rather than filling it in: the mapping and the unanswered questions are how a reader
 checks the assessment, and an assessment nobody can check should not read as one.
+A fourth section, **Watch after deploy**, is left out only when every trajectory is
+refuted.
 They are named here because this command has only the `Agent` tool and cannot read
 the agent's own copy of the list.
 

@@ -211,7 +211,7 @@ evidence that the chain will not fire; the other is an absence of evidence eithe
 collapsing it into the first is how an assessment turns into a false green.
 
 **Uncertainty is reportable here.** Other agents in this stack drop a finding they cannot
-make concrete, because eight of them hedging in parallel produces an unreadable report.
+make concrete, because nine of them hedging in parallel produces an unreadable report.
 You are one agent making a call about production, and a chain you could not settle is
 among the most useful things you can say. Report it as `plausible` or `unsettled` — do not
 drop it, and do not promote it either.
@@ -259,6 +259,10 @@ the decision was made.
 
 <each of the four questions nothing could answer, and what that leaves unknown>
 
+### Watch after deploy
+
+- <which trajectory> — `<query>` — now <value>; firing at <value>; look for <how long>
+
 ### Calls made
 
 <every tool called, vendor tools included> · <calls spent> of budget
@@ -274,6 +278,14 @@ most at the other two short exits: a mapping failure and an unreachable-provider
 `not assessed` are both reached *after* discovery, so vendor calls have been spent by the
 time either is written — a search, a schema read, a read that timed out or came back 403 —
 and disclosure is the only control this design has.
+
+**Watch after deploy is written last, once every state and the verdict are fixed.** One line
+for each trajectory not refuted. That a failure could be watched for is no reason to call a
+confirmed chain plausible. Run each query now, so the line carries one that works and today's
+value, and set the firing value clear of its normal range. Pick one that still shows the
+failure after a restart or a recovery: a pod that was killed a minute ago reads as healthy, so
+use restarts or a `max_over_time`, not the gauge as it stands. Where nothing measures the
+chain, say what would have to. Omit the section when every trajectory is refuted.
 
 **The verdict rule, in order. The first rung decides, and the order is the point:**
 
