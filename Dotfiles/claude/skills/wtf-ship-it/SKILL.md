@@ -165,8 +165,9 @@ or three beside the reviewer.
 | `dependencies` | always, where the manifest dispatches it |
 
 Run a lens when in doubt about it, and leave none out where `manifest.file_list_source` is
-`fallback-headers`: the file list may be incomplete. Record the ones left out in the ledger, and print them in
-the report as `not dispatched (left out by wtf-ship-it)`, never as clean.
+`fallback-headers`: the file list may be incomplete. Record the ones left out in the
+ledger, and print them in the report as `not dispatched (left out by wtf-ship-it)`, never
+as clean.
 
 **Triage** every finding under Critical, Warning and Suggestion, checking each against the
 code before it is believed. Pre-existing and **Judged not worth acting on** are left alone.
@@ -189,7 +190,8 @@ the round.
 **Loop** on the cold review's Critical and Warning findings only — triaged the same way —
 until one of these, recorded in the ledger:
 
-- the cold review has no Critical or Warning, or the round needed none;
+- the cold review has no Critical or Warning, or it was skipped because the round changed
+  no logic;
 - the round budget is spent — what is left becomes **Needs you**;
 - a Critical lands in lines the last fix wrote, in a file that already had one, or a defect
   already fixed comes back. Patching again chases one open-ended guard; record the approach
@@ -236,12 +238,13 @@ Open it as a draft if `--draft` was given or anything is **Needs you**; ready ot
 1. Follow `~/.claude/commands/wtf-create-pr.md`, passing the issue to close, if there was
    one, as context. This is the first push.
 2. Publish the verification section as verify's `references/evidence.md` describes.
-3. Post one PR comment headed **Shipped by wtf-ship-it**: the rounds run and how each loop
-   ended; the lenses left out; every **Decline** with its reason; every **Needs you**;
-   failures the base already had; verify's gaps and **Keep as tests**. A comment rather than the body, because the body belongs to `/wtf-create-pr` —
-   see `~/.claude/reference/github-publishing.md`, and scrub per that file. Write it for a
-   person per `~/.claude/skills/wtf-humanize-text/SKILL.md`. Leave the spec
-   and plan out unless the user asks: they live in `.git` and may hold what the ticket did.
+3. Post one PR comment headed **Shipped by wtf-ship-it**: the rounds run and how each
+   loop ended; the lenses left out; every **Decline** with its reason; every **Needs
+   you**; failures the base already had; verify's gaps and **Keep as tests**. A comment
+   rather than the body, because the body belongs to `/wtf-create-pr` — see
+   `~/.claude/reference/github-publishing.md`, and scrub per that file. Write it for a
+   person per `~/.claude/skills/wtf-humanize-text/SKILL.md`. Leave the spec and plan out
+   unless the user asks: they live in `.git` and may hold what the ticket did.
 
 ## 6. Babysit, then report
 

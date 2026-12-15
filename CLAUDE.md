@@ -59,17 +59,19 @@ home directory. Key consequences to keep in mind:
   tokens. It is not deployed and CI does not run it against a model; CI shellchecks its
   scripts, and a smoke test drives the runner with a stand-in. Its
   fixtures are deliberately vulnerable code, so a finding there is the fixture working.
-- **When the default model changes, compare `wtf-ship-it` with a plain prompt again**, on
-  issues whose real fix is already merged, and update its description if the answer moves.
-  Ask before the paid runs. Read the patches as well as the test results: in December 2026,
-  on three issues with Opus 5.5, both passed and failed the same hidden tests. `wtf-ship-it`
-  cost about 4.5 times as much, and fixed bugs in two of the three that the plain prompt
-  left in. Its review steps were trimmed after that, and the trimmed version has not been
-  measured. That setup is not in this repo, because it uses a private repo's code.
 - `old-scripts/` is archived and deliberately **not** deployed.
 
 ## Workflow
 
+- **When the default model changes, compare `wtf-ship-it` with a plain prompt again**, on
+  issues whose real fix is already merged. If the answer moves, update the three places that
+  say when the skill is worth its cost: its `description`, its row in `SKILLS.md`, and the
+  "Review is trimmed" bullet in `Dotfiles/claude/README.md`. Ask before the paid runs. Read
+  the patches as well as the test results: in December 2026, on three issues with Opus 5.5,
+  both passed and failed the same hidden tests. `wtf-ship-it` cost about 4.5 times as much,
+  and fixed bugs in two of the three that the plain prompt left in. Its review steps were
+  trimmed after that, and the trimmed version has not been measured. That setup is not in
+  this repo, because it uses a private repo's code.
 - Work on a branch and open a PR to `main`; don't commit to `main` directly.
   Automated code review runs only on PRs, so a direct push gets no review. (The
   `lint` workflow runs either way — on every PR, and on pushes to `main`.)
