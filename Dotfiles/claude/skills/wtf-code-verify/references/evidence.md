@@ -375,8 +375,9 @@ What the shape enforces:
 - **The trailing lines carry the PR section's names**, plus **Guarded** from §8. Not
   "Coverage", "Test gaps" or "Cleanup": the same fact under two names reads as two facts,
   and the reader is about to meet these lines again in the section they post.
-- **One question closes it** — fix, promote, post, on one line, naming the items. Nothing
-  after it, since the author acts on it.
+- **One question closes it** — fix, promote, post, on one line, naming the items. Where
+  SKILL.md §11 applies, saving how the app was started is one of them. Nothing after it,
+  since the author acts on it.
 
 A defect fixed and re-run during the run keeps both states in its row —
 `❌ 500 → fixed in a91c, re-run ✅` — and moves from To fix to a line under it saying what

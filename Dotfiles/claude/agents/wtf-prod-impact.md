@@ -284,8 +284,9 @@ for each trajectory not refuted. That a failure could be watched for is no reaso
 confirmed chain plausible. Run each query now, so the line carries one that works and today's
 value, and set the firing value clear of its normal range. Pick one that still shows the
 failure after a restart or a recovery: a pod that was killed a minute ago reads as healthy, so
-use restarts or a `max_over_time`, not the gauge as it stands. Where nothing measures the
-chain, say what would have to. Omit the section when every trajectory is refuted.
+use restarts or a `max_over_time`, not the gauge as it stands. Where the query fails or the
+budget is spent, give it marked `not run — <why>`, with no current or firing value. Where
+nothing measures the chain, say what would have to. Omit the section when every trajectory is refuted.
 
 **The verdict rule, in order. The first rung decides, and the order is the point:**
 

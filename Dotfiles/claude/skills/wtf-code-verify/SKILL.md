@@ -332,8 +332,8 @@ promote everything is how a suite gets slow, flaky and ignored.
 `references/evidence.md` has the terminal and PR forms. In order: the verdict in one line;
 **To fix** — every ❌ row, ordered by what happens if it ships, or `Nothing`; **Keep as
 tests** — §8's triage, every row accounted for; the plan's table again with results; then
-**Covered**, **Guarded**, **CI** and **Residue**; §11's offer, where it applies; and one
-closing question.
+**Covered**, **Guarded**, **CI** and **Residue**; and one closing question, which carries
+§11's offer where it applies.
 
 **Every trailing line is observed or marked as an assumption.** No probe produces them,
 so each needs its own command: **Covered** from §6's coverage run over the changed lines,
@@ -369,7 +369,9 @@ signed-in app, offer to save what worked as a project skill, `.claude/skills/run
 the toolchain prefix, the files a clean checkout lacks, the start command and how to know it is
 ready, how to sign in as each role, how to drive a page, and how to stop it. Only commands
 that ran in this session, with the traps you hit. Under 60 lines, no secrets, no machine paths.
-On a yes, write it, then follow it once from a fresh worktree before saying it works.
+On a yes, write it, then follow it once from a fresh worktree before saying it works. Pass or
+fail, stop the app and remove the worktree afterwards, so the report's **Residue** line stays
+true. If it failed, correct it and follow it again, or delete it.
 
 The unfollowed-redirect, natural-marker and loop-count checks in §7 are adapted from
 Claude-BugHunter's exploit-completion and methodology-discipline rules (CC BY 4.0, see
