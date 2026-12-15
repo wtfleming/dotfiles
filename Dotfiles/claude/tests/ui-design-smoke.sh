@@ -205,7 +205,7 @@ check "text over something that moves is not a pass" 0 "not checked: contrast ov
 check "movement for someone who asked for less" 1 "asked for less motion: div.m (go)" "@keyframes go{to{translate:40px}}.m{width:9px;height:9px;background:#123;animation:go 1s infinite}" '<div class="m"></div>'
 check "movement that stops when asked" 0 "nothing found" "@keyframes go{to{translate:40px}}.m{width:9px;height:9px;background:#123}@media(prefers-reduced-motion:no-preference){.m{animation:go 1s infinite}}" '<div class="m"></div>'
 check "text that waits for an animation it does not get" 1 'never appears for someone who asked for less motion: "Come in"' "@keyframes in{to{opacity:1}}.in{opacity:0;animation:in .2s forwards}@media(prefers-reduced-motion:reduce){.in{animation:none}}" '<p class="in">Come in</p>'
-check "a slide that only comes round by itself" 0 "nothing found" "@keyframes on{to{visibility:visible}}.s{visibility:hidden;animation:on .1s forwards}@media(prefers-reduced-motion:reduce){.s{animation:none}}" '<p class="s">Second slide</p>'
+check "a slide that only comes round by itself is not a fault" 0 'can still be reached: "Second slide"' "@keyframes on{to{visibility:visible}}.s{visibility:hidden;animation:on .1s forwards}@media(prefers-reduced-motion:reduce){.s{animation:none}}" '<p class="s">Second slide</p>'
 check "movement with no animation behind it is not a pass" 0 "not checked: something still changes on screen" "" \
   '<canvas id="c" width="300" height="60"></canvas><script>const g=c.getContext("2d");let n=0;setInterval(()=>{g.fillStyle="hsl("+(n+=47)+" 90% 30%)";g.fillRect(0,0,300,60)},9)</script>' --widths 390
 check "a missing image" 1 "did not load: nope.png" "" '<img src="nope.png" alt="a thing">'

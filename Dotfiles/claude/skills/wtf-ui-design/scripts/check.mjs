@@ -173,6 +173,7 @@ function measure({ phone, extra, first: firstWidth }) {
     return over([...whole, Number(getComputedStyle(group).opacity)], below);
   };
 
+  const seeThrough = (el) => { for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) return true; return false; };
   const pairs = {}, pictured = [];
   const judge = (el, first) => {
     const box = el.getBoundingClientRect();
@@ -185,6 +186,10 @@ function measure({ phone, extra, first: firstWidth }) {
       const mid = r.left + r.width / 2;
       if (mid > 0 && mid < root.clientWidth) break;
     }
+    for (let a = el; a; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.mixBlendMode !== 'normal' || s.filter !== 'none') { skip('contrast of text with a filter or a blend mode', name(el)); return; }
+    }
     const cs = getComputedStyle(el);
     const faded = [];   // outermost first
     for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) faded.unshift(a);
@@ -193,11 +198,9 @@ function measure({ phone, extra, first: firstWidth }) {
     const size = parseFloat(cs.fontSize), need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
     if (!layers && ink[3] > 0 && faded.every((a) => a === el && !painted(cs) && rgba(cs.backgroundColor)[3] === 0)) {
       const stack = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2), under = stack.slice(Math.max(stack.indexOf(el), 0));
+      const solid = under.findIndex((e) => rgba(getComputedStyle(e).backgroundColor)[3] === 1 && !seeThrough(e));
+      if (solid >= 0) under.length = solid + 1;   // nobody sees what is under it
       if (under.some((e) => /^(video|iframe)$/i.test(e.tagName))) { skip('contrast over a video or a frame', name(el)); return; }
-      for (let a = el; a; a = a.parentElement) {
-        const s = getComputedStyle(a);
-        if (s.mixBlendMode !== 'normal' || s.filter !== 'none') { skip('contrast of text with a filter or a blend mode', name(el)); return; }
-      }
       // A screenshot puts an endless animation back to its start, so the pictures would not show this one.
       if (document.getAnimations().some((a) => a.effect?.getComputedTiming().iterations === Infinity && under.some((e) => e === a.effect.target || a.effect.target?.contains(e)))) {
         skip('contrast over something that moves', name(el));
@@ -499,7 +502,10 @@ async function lessMotion(settings, tag, height, texts, known) {
     }
     document.addEventListener('transitionrun', (e) => {
       const el = e.target;
-      if (/^(transform|translate|scale|rotate|left|right|top|bottom|margin.*)$/.test(e.propertyName)) window.checkSlid.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : ''}`);
+      if (!/^(transform|translate|scale|rotate|left|right|top|bottom|margin.*)$/.test(e.propertyName) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      // The usual way to turn motion off is a transition of 0.01ms, which still fires this.
+      const lasts = el.getAnimations({ subtree: true }).some((a) => a.transitionProperty === e.propertyName && a.effect.target === el && a.effect.getComputedTiming().duration >= 100);
+      if (lasts) window.checkSlid.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : ''}`);
     }, true);
   });
   await open(page);
@@ -521,16 +527,16 @@ async function lessMotion(settings, tag, height, texts, known) {
   }
   if (names.size) found.push(['motion', `still moves for someone who asked for less motion: ${[...names].slice(0, 5).join(', ')}${names.size > 5 ? ` and ${names.size - 5} more` : ''}`]);
   else if (changes) skipped['something still changes on screen with less motion asked for, and no CSS animation says what'] = [];
-  const gone = await page.evaluate((texts) => {
-    // text: whether it showed, or is hidden outright like the next slide of a carousel, and not left see-through
-    const here = new Map();
+  const { gone, hidden } = await page.evaluate((texts) => {
+    const here = new Map();   // text: 2 it showed, 1 it is hidden outright, as a carousel's next slide is, 0 it was left see-through
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const text = n.textContent.replace(/\s+/g, ' ').trim();
-      if (text) here.set(text, here.get(text) || window.checkSeen.has(n.parentElement) || !n.parentElement.checkVisibility({ visibilityProperty: true }));
+      if (text) here.set(text, Math.max(here.get(text) ?? 0, window.checkSeen.has(n.parentElement) ? 2 : n.parentElement.checkVisibility({ visibilityProperty: true }) ? 0 : 1));
     }
-    return texts.filter((t) => here.get(t) === false);
+    return { gone: texts.filter((t) => here.get(t) === 0), hidden: texts.filter((t) => here.get(t) === 1) };
   }, texts);
+  if (hidden.length) skipped['whether text that stayed hidden with less motion asked for can still be reached'] = hidden.map((t) => `"${t.slice(0, 40)}"`);
   if (gone.length) found.push(['motion', `never appears for someone who asked for less motion: ${gone.slice(0, 3).map((t) => `"${t.slice(0, 40)}"`).join(', ')}${gone.length > 3 ? ` and ${gone.length - 3} more` : ''}`]);
   await context.close();
   return { found, skipped };
