@@ -103,8 +103,8 @@ third counts as spam. Nothing here promises a ranking. Say so if asked.
 `scripts/check.mjs` renders the page at each width, saves a screenshot of every screenful, and reports sideways
 scroll, text that spills or collides, low contrast (over photos and gradients too), crowded tap targets, focus that
 cannot be seen, broken images and exceptions. At the first width it loads the page again with reduced motion on, and
-reports what still moves and text that never appears. Without `--widths` it also tries every 40px from 320 to 1920 for sideways scroll. It needs
-Playwright, which goes in the scratch directory and not in the user's project.
+reports what still moves and text left see-through. Without `--widths` it also tries every 40px from 320 to 1920 for
+sideways scroll. It needs Playwright, which goes in the scratch directory and not in the user's project.
 
 ```bash
 mkdir -p "$SCRATCH/check" && cd "$SCRATCH/check"

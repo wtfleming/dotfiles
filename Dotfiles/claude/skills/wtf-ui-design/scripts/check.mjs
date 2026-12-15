@@ -192,6 +192,17 @@ function measure({ phone, extra, first: firstWidth }) {
     const ink = rgba(cs.webkitTextFillColor || cs.color);
     const size = parseFloat(cs.fontSize), need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
     if (!layers && ink[3] > 0 && faded.every((a) => a === el && !painted(cs) && rgba(cs.backgroundColor)[3] === 0)) {
+      const stack = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2), under = stack.slice(Math.max(stack.indexOf(el), 0));
+      if (under.some((e) => /^(video|iframe)$/i.test(e.tagName))) { skip('contrast over a video or a frame', name(el)); return; }
+      for (let a = el; a; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (s.mixBlendMode !== 'normal' || s.filter !== 'none') { skip('contrast of text with a filter or a blend mode', name(el)); return; }
+      }
+      // A screenshot puts an endless animation back to its start, so the pictures would not show this one.
+      if (document.getAnimations().some((a) => a.effect?.getComputedTiming().iterations === Infinity && under.some((e) => e === a.effect.target || a.effect.target?.contains(e)))) {
+        skip('contrast over something that moves', name(el));
+        return;
+      }
       if (parseFloat(cs.webkitTextStrokeWidth) > 0) { skip('contrast of outlined text over a picture', name(el)); return; }
       el.dataset.checkPictured = pictured.length;
       pictured.push({ name: name(el), need, shows: Number(cs.opacity), ink: [...ink.slice(0, 3), ink[3] * Number(cs.opacity)], hex: hex(ink.slice(0, 3)) });
@@ -475,6 +486,22 @@ async function lessMotion(settings, tag, height, texts, known) {
     const message = e.message.split('\n')[0];
     if (!known.includes(message)) found.push(['error', `with less motion asked for: ${message}`]);
   });
+  // For a carousel that moves every few seconds: how long to wait for it, and what it slides.
+  await page.addInitScript(() => {
+    window.checkTimer = 0;
+    window.checkSlid = [];
+    for (const set of ['setTimeout', 'setInterval']) {
+      const real = window[set];
+      window[set] = function (what, ms, ...rest) {
+        if (ms >= 500 && ms <= 8000) window.checkTimer = Math.max(window.checkTimer, ms);
+        return real.call(window, what, ms, ...rest);
+      };
+    }
+    document.addEventListener('transitionrun', (e) => {
+      const el = e.target;
+      if (/^(transform|translate|scale|rotate|left|right|top|bottom|margin.*)$/.test(e.propertyName)) window.checkSlid.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : ''}`);
+    }, true);
+  });
   await open(page);
   let changes = false;
   await sweep(page, `${tag}-less-motion`, height, async () => {
@@ -483,6 +510,15 @@ async function lessMotion(settings, tag, height, texts, known) {
     await page.waitForTimeout(300);
     changes ||= !before.equals(await page.screenshot());
   });
+  const wait = await page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); return window.checkTimer; });
+  if (wait) {
+    await page.waitForTimeout(700);   // what the scrolling itself set off is the reader's doing
+    await page.evaluate(() => { window.checkSlid = []; });
+    const before = await page.screenshot();
+    await page.waitForTimeout(wait + 300);
+    changes ||= !before.equals(await page.screenshot());
+    for (const n of await page.evaluate(() => window.checkSlid)) names.add(n);
+  }
   if (names.size) found.push(['motion', `still moves for someone who asked for less motion: ${[...names].slice(0, 5).join(', ')}${names.size > 5 ? ` and ${names.size - 5} more` : ''}`]);
   else if (changes) skipped['something still changes on screen with less motion asked for, and no CSS animation says what'] = [];
   const gone = await page.evaluate((texts) => {

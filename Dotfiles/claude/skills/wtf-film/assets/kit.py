@@ -539,15 +539,15 @@ def say(line, i):
         return None
     k = max([0] + [k for k, piece in enumerate(_lines[line]["phrases"]) if piece[0][1] <= t])
     piece = _lines[line]["phrases"][k]
-    return line, [w for w, _ in piece], sum(at <= t for _, at in piece) - 1
+    return (line, frame - i), [w for w, _ in piece], sum(at <= t for _, at in piece) - 1   # a line may be said more than once
 
 
 def caption(ob, said, spoken=None):
     """Put what say() returned into ob, which is words("", ...), and show it. spoken: a flat() for the word being said."""
     if not said:
         return
-    line, body, now = said
-    _captioned.append(line)
+    saying, body, now = said
+    _captioned.append(saying)
     ob.data.body = " ".join(body)
     show(ob)
     if spoken:
@@ -665,8 +665,8 @@ def _rehearse(shots, starts):
             for asked in (_watched, _acting, _heard, _captioned):
                 asked.clear()
             act(i, n)
-            for line in set(_captioned):
-                up[line] = up.get(line, 0) + 1
+            for saying in set(_captioned):
+                up[saying] = up.get(saying, 0) + 1
             bpy.context.view_layer.update()
             _over.view_layers[0].update()
             for kind, thing, event in _heard:
@@ -706,7 +706,7 @@ def _rehearse(shots, starts):
                 print("FAIL %s: %s holds one pose for %d of %d frames, from frame %d (%.2fs)"
                       % (name, who, length + 1, n, start + since, (start + since) / fps))
                 faults += 1
-    for line, count in up.items():
+    for (line, _), count in up.items():
         last = math.ceil(_lines[line]["seconds"] * fps)
         if count < last - 1:
             print("FAIL %s: its caption is up for %d of its %d frames. A line that runs on over a cut is said in both shots, "

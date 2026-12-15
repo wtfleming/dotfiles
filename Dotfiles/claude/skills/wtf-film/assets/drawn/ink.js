@@ -135,7 +135,7 @@ function words(body, x, y, size, { colour = LOOK.words, font = 'Georgia, serif',
 /* What say() returned, as one line centred on x. spoken: a colour for the word being said. */
 function caption(said, x, y, size, { colour = LOOK.words, spoken = colour, font = 'Georgia, serif', weight = 700 } = {}) {
   if (!said) return;
-  asked.captioned.push(said.line);
+  asked.captioned.push(`${said.line} ${said.from}`);   // a line may be said more than once
   g.font = `${weight} ${size * U}px ${font}`;
   const wide = (text) => g.measureText(text).width / U, left = x - wide(said.words.join(' ')) / 2;
   said.words.forEach((word, k) => words(word, left + wide(said.words.slice(0, k).join(' ') + (k ? ' ' : '')), y, size, { colour: k === said.now ? spoken : colour, font, weight }));
@@ -261,11 +261,12 @@ function sound(kind, point = null, event = {}) {
    frame 90, for a line that runs on over a cut. Returns what caption() shows, or null while nobody speaks. */
 function say(line, i) {
   if (!Object.hasOwn(window.VOICE ?? {}, line)) throw new Error(`no line called ${line} in voice.js: is it in lines.json, and has voice.py run since?`);
+  if (!Number.isFinite(i)) throw new Error(`say('${line}') needs the frame, counted from where the line starts: say('${line}', i)`);
   if (i === 0) sound('voice', null, { line });
   const { seconds, phrases } = VOICE[line], t = i / FPS;
   if (t < 0 || t >= seconds) return null;
   const phrase = phrases.findLast((p) => p[0][1] <= t) ?? phrases[0];
-  return { line, words: phrase.map(([word]) => word), now: phrase.filter(([, at]) => at <= t).length - 1 };
+  return { line, from: frame - i, words: phrase.map(([word]) => word), now: phrase.filter(([, at]) => at <= t).length - 1 };
 }
 /* What must stay inside the frame: watch('face', oval(x, y, 0.5)). What is drawn over it is not checked. */
 function watch(name, points) {

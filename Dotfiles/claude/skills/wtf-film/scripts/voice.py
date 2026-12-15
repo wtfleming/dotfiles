@@ -117,13 +117,24 @@ def phrases_of(words, width):
     return out
 
 
+def once(pairs):
+    """json.load() would keep the last of two lines with one name, and say nothing."""
+    names = [name for name, _ in pairs]
+    for name in names:
+        if names.count(name) > 1:
+            sys.exit("lines.json: %s is there twice" % name)
+    return dict(pairs)
+
+
 def main():
     p = argparse.ArgumentParser(prog="voice.py")
-    p.add_argument("--try", dest="trial", default="")
+    p.add_argument("--try", dest="trial")
     args = p.parse_args()
+    if args.trial == "":
+        sys.exit("--try needs a voice, or several with commas between them")
     try:
         with open("lines.json", encoding="utf-8") as f:
-            script = json.load(f)
+            script = json.load(f, object_pairs_hook=once)
         lines = script["lines"]
         first = next(iter(lines.values()))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as e:
@@ -148,6 +159,10 @@ def main():
 
     os.makedirs("voice", exist_ok=True)
     made, jobs = {}, [("try-" + v, first, v) for v in voices] if args.trial else [(n, t, voices[0]) for n, t in lines.items()]
+    # Looked at first, so that new sound is never left with old times.
+    for path in ["voice/%s.wav" % name for name, _, _ in jobs] + ([] if args.trial else ["voice.js"]):
+        if os.path.exists(path) and not os.access(path, os.W_OK):
+            sys.exit("%s cannot be written" % path)
     speak, spoken = speaker(voices), {}
     for name, text, voice in jobs:
         samples, tokens = speak(text, voice, speed)

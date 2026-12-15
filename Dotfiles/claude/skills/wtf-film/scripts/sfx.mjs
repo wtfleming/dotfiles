@@ -11,7 +11,7 @@
  * weight 0 is light and bright, 1 heavy and low. db is -6 unless given, pan runs from -1 to 1.
  *
  * { "kind": "voice", "line": "late", "at": 2.5 } plays voice/late.wav, made by voice.py, from that second. Its db is
- * against the usual level of speech, 0 unless given. Two lines may not overlap, and the last must end before the film.
+ * against the usual level of speech, 0 unless given, and it is always in the middle. Two lines may not overlap, and the last must end before the film.
  *
  * The music dips under the louder effects, and by 10 dB from just before the voice until just after it. The mix is
  * set to -14 LUFS. Someone has to listen to it.
@@ -116,10 +116,11 @@ if (!Number.isFinite(musicDb)) die('--music-db needs a number');
 let sounds;
 try { sounds = JSON.parse(readFileSync(args[0], 'utf8')); } catch (e) { die(`${args[0]}: ${e.message}`); }
 const { seconds, events = [] } = sounds ?? {};
-if (!(seconds > 0)) die('sounds.json needs "seconds", the length of the film');
+if (!(Number.isFinite(seconds) && seconds > 0)) die('sounds.json needs "seconds", the length of the film, as a number');
 if (!events.length) die('sounds.json has no events');
 
-const script = existsSync('voice.js') ? JSON.parse(readFileSync('voice.js', 'utf8').split('=').slice(1).join('=')) : {};
+let script = {};
+try { if (existsSync('voice.js')) script = JSON.parse(readFileSync('voice.js', 'utf8').split('=').slice(1).join('=')); } catch (e) { die(`voice.js is damaged, so run voice.py again: ${e.message.split('\n')[0]}`); }
 /* A spoken line at 48 kHz, brought to one level, since they come out of the model at several. */
 function spoken(line, where) {
   if (!/^[a-z0-9-]+$/.test(line ?? '')) die(`${where}: "line" must be a name from lines.json`);
@@ -141,7 +142,7 @@ const size = Math.round(seconds * RATE), sides = [new Float32Array(size), new Fl
 events.forEach((event, k) => {
   const { kind, at, db = kind === 'voice' ? 0 : -6, pan = 0, panTo = pan } = event ?? {}, where = `event ${k + 1} (${kind})`;
   if (kind !== 'voice' && !Object.hasOwn(KINDS, kind)) die(`${where}: no such sound; there are ${Object.keys(KINDS).join(', ')}, voice`);
-  if (!(at >= 0 && at <= seconds)) die(`${where}: "at" must be a second inside the film, 0 to ${seconds}`);
+  if (!(Number.isFinite(at) && at >= 0 && at <= seconds)) die(`${where}: "at" must be a number, a second inside the film, 0 to ${seconds}`);
   // One value that is not a number would silence the whole track.
   for (const name of ['db', 'pan', 'panTo', 'length', 'weight', 'note']) if (event[name] !== undefined && !Number.isFinite(event[name])) die(`${where}: "${name}" must be a number`);
   if (event.length <= 0) die(`${where}: "length" must be more than 0`);

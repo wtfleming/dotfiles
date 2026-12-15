@@ -50,7 +50,7 @@ try {
     const said = await within(10_000, 'the drawing', page.evaluate((t) => { seek(t); return ASKED; }, (f + 0.5) / fps)).catch((e) => { throw new Error(`frame ${f}: ${e.message.split('\n')[0]}`); });
     if (page.broke) throw new Error(`by frame ${f} the page threw: ${page.broke}`);   // in a promise or a timer
     for (const s of said.sounds) sounds.push({ at: Math.round((f / fps) * 1000) / 1000, ...s });
-    for (const line of new Set(said.captioned)) up[line] = (up[line] ?? 0) + 1;
+    for (const saying of new Set(said.captioned)) up[saying] = (up[saying] ?? 0) + 1;
     watched += said.watched.length;
     const worst = {};   // a name may be watched twice on one frame
     for (const w of said.watched) worst[w.name] = Math.max(worst[w.name] ?? 0, w.cut);
@@ -64,9 +64,10 @@ try {
     if (rows.length >= Math.min(fps / 4, n / 2)) fail(`${name}: ${worst.who} is outside the frame on ${rows.length} of ${n} frames, worst at frame ${worst.f} (${(worst.f / fps).toFixed(2)}s), ${Math.round(worst.share * 100)}%`);
   }
 
-  for (const [line, seconds] of await page.evaluate(() => Object.entries(window.VOICE ?? {}).map(([line, v]) => [line, v.seconds]))) {
-    const last = Math.ceil(seconds * fps);
-    if (up[line] < last - 1) fail(`${line}: its caption is up for ${up[line]} of its ${last} frames. A line that runs on over a cut is said in both shots, counted from the film's frame: say('${line}', frame - START)`);
+  const lasts = await page.evaluate(() => Object.fromEntries(Object.entries(window.VOICE ?? {}).map(([line, v]) => [line, v.seconds])));
+  for (const [saying, count] of Object.entries(up)) {
+    const [line] = saying.split(' '), last = Math.ceil(lasts[line] * fps);
+    if (count < last - 1) fail(`${line}: its caption is up for ${count} of its ${last} frames. A line that runs on over a cut is said in both shots, counted from the film's frame: say('${line}', frame - START)`);
   }
 
   const shoot = async (p, f) => { await p.evaluate((t) => seek(t), (f + 0.5) / fps); return p.screenshot(); };
