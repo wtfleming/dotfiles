@@ -6,7 +6,8 @@
 
 set -Eeuo pipefail
 
-SKILL="$(cd "$(dirname "$0")/.." && pwd)/skills/wtf-simulate"
+TESTS="$(cd "$(dirname "$0")" && pwd)"
+SKILL="$(dirname "$TESTS")/skills/wtf-simulate"
 cd "${PLAYWRIGHT_DIR:?set PLAYWRIGHT_DIR to a directory with playwright installed}"
 WORK="$(mktemp -d)"
 server=
@@ -106,6 +107,10 @@ JS
 rc=0
 out=$(node "$WORK/trip.js" "$SKILL/assets/template" 2>&1) || rc=$?
 report "the totals hold for the whole request, and a hit ticked at the depot turns the van" "$([ "$rc" = 0 ] && [ -z "$out" ] && echo 1 || echo 0)" "exit $rc: $out"
+
+rc=0
+out=$(node "$TESTS/keep-pace.mjs" "$SKILL/assets/template/index.html" 780 2>&1) || rc=$?
+report "the map draws fewer pixels on a slow phone" "$([ "$rc" = 0 ] && echo 1 || echo 0)" "exit $rc: $out"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "all passed"

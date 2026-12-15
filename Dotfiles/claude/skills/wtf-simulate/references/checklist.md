@@ -78,6 +78,8 @@ of `references/flat-format.md`.
 - [ ] No network requests, no CDN, no fonts fetched, no build step.
 - [ ] Works at 360 px wide: panel becomes a bottom sheet, sliders behind the gear.
 - [ ] **Landscape phone** checked — the worst case, and the easiest to forget.
+- [ ] Gone somewhere the tour does not: drag to each edge, zoom all the way in and
+      out, then resize and reload in the middle of a run.
 - [ ] Under `prefers-reduced-motion: reduce` the HUD still says how to step
       (`hudNote()` in `ui.js`).
 - [ ] Buttons have `title` and `aria-label`; toggles are real labelled checkboxes.

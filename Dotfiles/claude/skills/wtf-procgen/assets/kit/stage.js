@@ -27,8 +27,33 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
     g.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
     paint(now);
   };
+  /* Played live, a smooth scene is drawn with fewer pixels on a device that cannot keep up: after two seconds in a row
+     under 27 frames a second, and more again after five over 48. A level that was too slow once is not tried again, so the
+     picture does not keep changing. Level n draws 1.5^n times fewer, never under one per CSS pixel. */
+  let level = 0, best = 0, raised = false, seen = -Infinity, from = 0, frames = 0, slow = 0, fast = 0;
+  const sharpness = () => Math.max(Math.min(1, devicePixelRatio), devicePixelRatio / 1.5 ** (level / 2));
+  const keepPace = (at) => {
+    if (at - seen > 1000) { from = at + 1000; frames = slow = fast = 0; }   // just opened, paused, or back from another tab
+    seen = at;
+    if (at < from) return;
+    frames++;
+    if (at - from < 1000) return;
+    const rate = (frames * 1000) / (at - from);
+    from = at; frames = 0;
+    slow = rate < 27 ? slow + 1 : 0;
+    fast = rate > 48 ? fast + 1 : 0;
+    if (slow >= 2 && sharpness() > 1) {
+      level += rate < 14 ? 3 : 1;
+      if (raised) best = level;
+      raised = false;
+    } else if (fast >= 5 && level > best) { level--; raised = true; }
+    else return;
+    slow = fast = 0;
+    from = at + 1000;
+    fit();
+  };
   const fit = () => {
-    const room = innerHeight - (driven ? 0 : document.querySelector('form').offsetHeight), dpr = devicePixelRatio;
+    const room = innerHeight - (driven ? 0 : document.querySelector('form').offsetHeight), dpr = pixels ? devicePixelRatio : sharpness();
     let k = Math.min(innerWidth / w, room / h);
     if (pixels && k * dpr >= 1) k = Math.floor(k * dpr) / dpr; // whole multiples, so every art pixel is the same size
     Object.assign(canvas.style, { width: w * k + 'px', height: h * k + 'px' });
@@ -56,6 +81,7 @@ KIT.stage = ({ w, h, duration, seed = 'otter-point', pixels = false, scene }) =>
   fit();
   (function loop(at) {
     if (playing) {
+      if (!pixels) keepPace(at);
       window.seek(now + Math.min(0.1, Math.max(0, at - last) / 1000));
       if (now > +f.at.max) f.at.max = +f.at.max + duration; // it plays on past the film
       f.at.value = now;
