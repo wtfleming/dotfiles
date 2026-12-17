@@ -367,11 +367,18 @@ a new capability the base cannot exercise.
 At tier 2 or 3, where the project had no skill or document that got you to a running,
 signed-in app, offer to save what worked as a project skill, `.claude/skills/run-<project>/SKILL.md`:
 the toolchain prefix, the files a clean checkout lacks, the start command and how to know it is
-ready, how to sign in as each role, how to drive a page, and how to stop it. Only commands
+ready, how to sign in as each role, how to drive a page, how to reach each feature this run
+drove (its route or command, and the role or data it needs), and how to stop it. Only commands
 that ran in this session, with the traps you hit. Under 60 lines, no secrets, no machine paths.
-On a yes, write it, then follow it once from a fresh worktree before saying it works. Pass or
-fail, stop the app and remove the worktree afterwards, so the report's **Residue** line stays
-true. If it failed, correct it and follow it again, or delete it.
+
+On a yes, write it, then have it followed once before saying it works. You would fill its gaps
+from memory, so dispatch one `general-purpose` agent with only the file's path, a fresh
+worktree to run in, and this: follow the file as written, reach one feature it lists, stop
+the app, and report each step that failed or that you had to guess; do not edit the file or
+repair the project. A guess is a gap in the file even where the app came up. Pass or fail,
+check yourself that the app is stopped and remove the worktree, so the report's **Residue**
+line stays true. If there was a failure or a gap, correct the file and have a new agent
+follow it, once; if that fails too, delete it and say why.
 
 The unfollowed-redirect, natural-marker and loop-count checks in §7 are adapted from
 Claude-BugHunter's exploit-completion and methodology-discipline rules (CC BY 4.0, see
