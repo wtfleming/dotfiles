@@ -222,9 +222,12 @@ to see whether the same kind of mistake was flagged on earlier PRs:
 ```sh
 for p in 1 2 3; do
   gh api "repos/{owner}/{repo}/pulls/comments?sort=created&direction=desc&per_page=100&page=$p" \
-    --jq '.[] | select(.in_reply_to_id == null) | [(.pull_request_url | split("/") | last), .path, (.body | gsub("<[^>]*>|\\s+"; " ") | .[0:300])] | @tsv'
+    --jq '.[] | select(.in_reply_to_id == null) | [(.pull_request_url | split("/") | last), .path, (.body | gsub("<details>[\\s\\S]*?</details>"; "") | gsub("<[^>]*>|\\s+"; " ") | .[0:300])] | @tsv' \
+    || { echo "lookup failed on page $p" >&2; exit 1; }
 done
 ```
+
+The first `gsub` drops folded tool output, which can push a bot's headline past the cut.
 
 It is a repeat when comments on at least two other PRs describe the same mistake, not just
 the same file or topic. Those comments were not verified here, so open each one you cite
