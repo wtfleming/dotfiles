@@ -931,6 +931,11 @@ Each reply ends with a hidden `wtf-answered` marker, so a later run, or a later
 since. The marker counts only in a comment from the account the replies are posted from,
 so nobody else can use it to silence a review.
 
+Before reporting, it checks whether a mistake it fixed was also flagged on earlier PRs. One PR
+at a time cannot show that: here, checks that pass having checked nothing were flagged on six
+PRs before a rule was written against them. It names what would stop the mistake and leaves
+that change to you.
+
 ## Shipping unattended
 
 `wtf-ship-it` chains the tools above so a request — an issue, a ticket, a paragraph — ends as

@@ -214,7 +214,26 @@ this run adds as its last lines: when quoting a comment, leave out any
 `wtf-answered` line it contains. GitHub does not render an HTML comment, but it
 is public like the rest of the reply.
 
-## 6. Report
+## 6. Look for repeats
+
+Where step 2 settled any thread as **Fix**, read the repo's recent review comments once,
+to see whether the same kind of mistake was flagged on earlier PRs:
+
+```sh
+for p in 1 2 3; do
+  gh api "repos/{owner}/{repo}/pulls/comments?sort=created&direction=desc&per_page=100&page=$p" \
+    --jq '.[] | select(.in_reply_to_id == null) | [(.pull_request_url | split("/") | last), .path, (.body | gsub("<[^>]*>|\\s+"; " ") | .[0:300])] | @tsv'
+done
+```
+
+It is a repeat when comments on at least two other PRs describe the same mistake, not just
+the same file or topic. Those comments were not verified here, so open each one you cite
+and drop any its thread declined. For a repeat, name the strongest thing that would stop
+it and is worth its cost: a type or an API that cannot express it, then a lint rule or CI
+check, then a line in the repo's instructions. Report it and change nothing: it is wider
+than this PR. If the lookup fails, say so in the report.
+
+## 7. Report
 
 ```markdown
 ## Review comments on #<n>
@@ -230,6 +249,9 @@ is public like the rest of the reply.
 ### <the cold review's heading from step 4, or "Cold review of the fixes — skipped: <why>">
 <its findings, as written>
 
+### Keeps coming back
+- <the mistake> — also on #<pr>, #<pr> · <what would stop it>
+
 ### Needs you
 - #<k> — <the decision, and the two options>
 
@@ -237,5 +259,6 @@ is public like the rest of the reply.
 **#2** — held: <the finding in its fix> — <the reply as it would be posted>
 ```
 
-Finish with any write that failed. Then stop: a held thread or a **Needs you**
+Leave out **Keeps coming back** when step 6 found no repeat. Finish with any write that
+failed. Then stop: a held thread or a **Needs you**
 is the user's next move.
