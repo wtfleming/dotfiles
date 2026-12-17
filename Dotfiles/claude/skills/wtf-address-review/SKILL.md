@@ -217,24 +217,29 @@ is public like the rest of the reply.
 ## 6. Look for repeats
 
 Where step 2 settled any thread as **Fix**, read the repo's recent review comments once,
-to see whether the same kind of mistake was flagged on earlier PRs:
+to see whether the same kind of mistake was flagged on earlier PRs. `<n>` is this PR, whose
+own comments are left out:
 
 ```sh
 for p in 1 2 3; do
   gh api "repos/{owner}/{repo}/pulls/comments?sort=created&direction=desc&per_page=100&page=$p" \
-    --jq '.[] | select(.in_reply_to_id == null) | [(.pull_request_url | split("/") | last), .path, (.body | gsub("<details>[\\s\\S]*?</details>"; "") | gsub("<[^>]*>|\\s+"; " ") | .[0:300])] | @tsv' \
+    --jq '.[] | select(.in_reply_to_id == null and (.pull_request_url | endswith("/<n>") | not)) | [.html_url, .path, (.body | gsub("<details>[\\s\\S]*?</details>"; "") | gsub("<[^>]*>|\\s+"; " ") | .[0:300])] | @tsv' \
     || { echo "lookup failed on page $p" >&2; exit 1; }
 done
 ```
 
 The first `gsub` drops folded tool output, which can push a bot's headline past the cut.
+Read every row before judging: the output is often too long to show inline, and then the
+tool saves it to a file and prints only a preview.
 
-It is a repeat when comments on at least two other PRs describe the same mistake, not just
-the same file or topic. Those comments were not verified here, so open each one you cite
-and drop any its thread declined. For a repeat, name the strongest thing that would stop
-it and is worth its cost: a type or an API that cannot express it, then a lint rule or CI
-check, then a line in the repo's instructions. Report it and change nothing: it is wider
-than this PR. If the lookup fails, say so in the report.
+It is a repeat when comments on at least two other PRs describe the same mistake, not
+just the same file or topic. Those comments were not verified here, so read the thread
+of each one you cite and drop any it declined: its URL ends in `discussion_r<id>`, and
+its replies are the comments on that PR whose `in_reply_to_id` is that id. For a repeat,
+name the strongest thing that would stop it and is worth its cost: a type or an API that
+cannot express it, then a lint rule or CI check, then a line in the repo's instructions.
+Report it and change nothing: it is wider than this PR. If the lookup fails, say so in
+the report.
 
 ## 7. Report
 
