@@ -37,7 +37,7 @@ flowchart LR
 | [`wtf-ship-it`](Dotfiles/claude/skills/wtf-ship-it/SKILL.md) | Takes an issue or a description to a PR that is ready to merge. It agrees a spec with you, then builds, reviews, verifies and opens the PR. Expensive, so keep it for risky work such as concurrency; a plain prompt is enough for an ordinary issue. | `/wtf-ship-it #412` |
 | [`wtf-create-pr`](Dotfiles/claude/commands/wtf-create-pr.md) *(command)* | Checks the branch, flags docs that have gone stale, then writes and opens the PR without asking again. | `/wtf-create-pr --draft` |
 | [`wtf-babysit-pr`](Dotfiles/claude/skills/wtf-babysit-pr/SKILL.md) | Watches an open PR, fixes CI failures the branch caused and answers reviews until only your decisions are left. | `/wtf-babysit-pr 123 --rounds 2` |
-| [`wtf-address-review`](Dotfiles/claude/skills/wtf-address-review/SKILL.md) | Goes through the open review comments once. It checks each one, fixes or declines it, pushes, and replies on the thread. | "address the review comments on #123" |
+| [`wtf-address-review`](Dotfiles/claude/skills/wtf-address-review/SKILL.md) | Goes through the open review comments once. It checks each one, fixes or declines it, pushes, and replies on the thread. It also points out a mistake that earlier PRs were flagged for too. | "address the review comments on #123" |
 
 ## Reviewing
 

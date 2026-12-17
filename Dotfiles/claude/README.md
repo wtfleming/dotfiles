@@ -694,7 +694,8 @@ to hand-roll a worktree and skip the bootstrap the script exists to do.
 Working out how to start and sign in to a project costs the same every time, so after a
 tier 2 or 3 run it offers to save what worked as a skill in that project. In one trial, two
 runs with a saved recipe took about a quarter less time and a fifth less money than two
-without, and found the same main bugs.
+without, and found the same main bugs. An agent that has only the saved file follows it before
+it is called working, because the session that wrote it would fill the gaps from memory.
 
 How to resolve a scope lives in `~/.claude/reference/scope-resolution.md`, shared with the
 review tooling rather than restated here, and is implemented by
@@ -930,6 +931,11 @@ Each reply ends with a hidden `wtf-answered` marker, so a later run, or a later
 `wtf-babysit-pr` round, skips what it has already answered unless someone has replied
 since. The marker counts only in a comment from the account the replies are posted from,
 so nobody else can use it to silence a review.
+
+Before reporting, it checks whether a mistake it fixed was also flagged on earlier PRs. One PR
+at a time cannot show that: here, checks that pass having checked nothing were flagged on six
+PRs before a rule was written against them. It names what would stop the mistake and leaves
+that change to you.
 
 ## Shipping unattended
 
