@@ -569,7 +569,7 @@ and this skill won the app screen. The skill has been reworked since: it settles
 should feel before sketching, makes a tone board for a new look, and keeps motion small or
 absent. The two have not been compared again. To go back, set the plugin to `true`.
 
-It draws on seven projects, restated in this repo's words. Most comes from
+It draws on eight projects, restated in this repo's words. Most comes from
 [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0: a mode per surface, ruling out
 the default and its opposite, the roll), [hallmark](https://github.com/Nutlope/hallmark) (MIT:
 what each kind of page is built around, first screen first),
@@ -577,9 +577,11 @@ what each kind of page is built around, first screen first),
 [uizze](https://github.com/uizze/uizze) (MIT and Apache-2.0: the critic with one finding). Smaller
 pieces come from [bencium-marketplace](https://github.com/bencium/bencium-marketplace) (MIT:
 pictures before explanations, measured apart from opinion),
-[AccessLint](https://github.com/AccessLint/skills) (MIT: "not checked" is not a pass) and
-[Vercel's agent-skills](https://github.com/vercel-labs/agent-skills) (MIT: the interface rules).
-An eighth was read and nothing kept: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill),
+[AccessLint](https://github.com/AccessLint/skills) (MIT: "not checked" is not a pass),
+[yaralahruthik/skills](https://github.com/yaralahruthik/skills) (MIT, after Robert W. Bly's
+*The Copywriter's Handbook*: headline candidates of several kinds, and each point as a gain then
+the fact behind it) and [Vercel's agent-skills](https://github.com/vercel-labs/agent-skills) (MIT:
+the interface rules). A ninth was read and nothing kept: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill),
 whose tables map a product category to a look, which is the habit this skill is meant to break.
 Not ported from any of them: theme catalogues, stock photo kits, hooks, downloaded binaries,
 telemetry and paid reference libraries.

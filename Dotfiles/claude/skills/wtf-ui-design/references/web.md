@@ -40,6 +40,11 @@ not a padded one. Let something show at the bottom edge of the first screen, so 
 ## Words
 
 - The headline says what it is, in words a stranger knows. The clever line can go second.
+- Write five or so headlines of different kinds first: direct, news, how-to, a question, a real customer's own
+  words. Keep the most specific, the one least like what rivals say. The first one written is the default.
+- On a page that persuades, the line under the headline is the one gain this reader wants most and a rival cannot
+  claim. Each point below gives the gain first, then the fact that delivers it: "You get paid without chasing
+  clients", then "Reminders go out at 7, 14 and 30 days". Cut a gain with no fact behind it.
 - Try the copy on a business in another trade. If it still fits, it says nothing: put in a fact, not a synonym.
 - Use each device once on a page: a two-fragment heading, "X, not Y", a joke at the end of a paragraph.
 - A button names its result: "Save changes", "Book a table". It keeps that name in the dialog and the toast.
@@ -127,5 +132,6 @@ It sees the page as it first loads, and it cannot see clipped artwork or drawing
 dialogs, errors, hover and the other states are yours to look at. A label over a progress bar can be reported as
 spilling: settle that from the screenshot.
 
-Adapted in part from Hallmark (the job table), taste-skill (the copy tests) and Vercel's Web Interface Guidelines
-(the interface rules), restated in this repo's words. `Dotfiles/claude/README.md` has the links.
+Adapted in part from Hallmark (the job table), taste-skill (the copy tests), yaralahruthik/skills (the headline
+candidates and gain then fact) and Vercel's Web Interface Guidelines (the interface rules), restated in this
+repo's words. `Dotfiles/claude/README.md` has the links.
