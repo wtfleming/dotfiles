@@ -373,12 +373,12 @@ that ran in this session, with the traps you hit. Under 60 lines, no secrets, no
 
 On a yes, write it, then have it followed once before saying it works. You would fill its gaps
 from memory, so dispatch one `general-purpose` agent with only the file's path, a fresh
-worktree to run in, and this: follow the file as written, reach one feature it lists, stop
+worktree to run in, and this: follow the file as written, reach every feature it lists, stop
 the app, and report each step that failed or that you had to guess; do not edit the file or
 repair the project. A guess is a gap in the file even where the app came up. Pass or fail,
 check yourself that the app is stopped and remove the worktree, so the report's **Residue**
 line stays true. If there was a failure or a gap, correct the file and have a new agent
-follow it, once; if that fails too, delete it and say why.
+follow it, once; if that run reports a failure or a guess too, delete it and say why.
 
 The unfollowed-redirect, natural-marker and loop-count checks in §7 are adapted from
 Claude-BugHunter's exploit-completion and methodology-discipline rules (CC BY 4.0, see
