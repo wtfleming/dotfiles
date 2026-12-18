@@ -33,7 +33,7 @@ Count the sentences on the rendered screen, outside tooltips and empty states. T
 - A row of insight sentences → the flag on the data plus its action (components.md → Attention and actions).
 - A chart note ("the axis starts at 60%", "October is not finished") → the axis labels and the dashed style say it;
   the rest goes in the tooltip.
-- Allowed on screen: names, numbers, units, a one- or two-word baseline ("vs Sep", "yesterday"), legend labels,
+- Allowed on screen: names, numbers, units, a one- or two-word baseline ("vs Sep", "last Mon"), legend labels,
   button verbs, status chips of one or two words.
 
 Done when the count is zero, or each remaining sentence has a written reason.
@@ -86,7 +86,8 @@ Done when the landing order matches the question and the problem list.
 - The same number agrees everywhere: tile vs tooltip, heatmap column vs tile, chart peak vs "busiest day",
   channel vs source share, list total vs ring or bar total.
 - Sparklines and the main chart cover the same days.
-- No red delta on a base under ~5; the comparison window is the same length and the same elapsed time.
+- No red delta on a base under ~5; the comparison window is the same length and the same elapsed time,
+  and a single day is compared with the same weekday.
 - No `NaN`, `Infinity`, `–$0.00`, `−0%`, `1m 60s`, `1 visitors`, `0.0%`.
 - Switch site and range quickly: old data dims, nothing flashes to zero, an older response never overwrites a newer one.
 - A failed fetch shows one note even while old data is on screen.
@@ -117,7 +118,7 @@ Done when the landing order matches the question and the problem list.
 | A rainbow of icon tiles, one colour per card | Monochrome icon squares; colour only where it means something |
 | Red and green as the only signal | Add a shape, icon or label; or blue / orange |
 | A card stretched half empty beside a tall neighbour | Restructure the row so cards hold similar content |
-| A partial period shown as a red drop | Neutral "94% yesterday" until the period closes; dashed partial bar |
+| A partial period shown as a red drop | Neutral "94% last Mon" until the period closes; dashed partial bar |
 | "Nothing urgent" on an account with no data | A setup step: no data is not good news |
 | Names truncated on phones while avatars and chips stay | Drop decorations first; fold their facts into the second line |
 | The same error text in every card | One page-level note |
