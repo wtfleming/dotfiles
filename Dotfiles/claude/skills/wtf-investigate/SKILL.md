@@ -85,7 +85,8 @@ the evidence you do have, marking every later conclusion as unreproduced.
 ## 3. Hypothesise, then eliminate
 
 List three to five causes, ranked by the evidence for each — not by how
-interesting they are. For each, write the check that would rule it **out**, and
+interesting they are. Evidence that fits every cause on the list ranks none of them.
+For each, write the check that would rule it **out**, and
 run them in rank order. A hypothesis survives only the checks that could have
 killed it. On a failure that shows one run in N, a single clean run kills nothing:
 run the check about three times N before reading the passes as a result.
@@ -140,6 +141,14 @@ only since Tuesday. A cause that explains the error but not the pattern usually
 has a second condition beside it, such as the race and the slow query that holds
 its window open. A fix for one leaves the other to bring the bug back, so name
 every condition the symptom needs.
+
+Then test it against its nearest rival. Ruling out an unlikely cause says little for the
+likely one, so name the closest other cause that would leave the same evidence — a slow
+query holding connections, beside a path that never releases them — and find the reading
+that tells the two apart. Ask too what else must be true if you are right, such as a second
+endpoint failing on the same pool, and look for it. If it is missing, explain why or go
+back to §3. A rival nothing here can separate goes under **Inconclusive**, and the
+confidence is then no higher than "strongly indicated".
 
 Then ask whether the same cause can bite anywhere else — the same pattern in
 sibling code is often the second incident. Where the mistake was copied from code
