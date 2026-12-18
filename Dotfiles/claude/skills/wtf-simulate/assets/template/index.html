@@ -160,7 +160,8 @@
        latency-bound / bandwidth-bound verdict all fall out of that arithmetic. It is all in
        <code>js/model.js</code>, about 160 lines.</p>
     <p><strong>Assumed:</strong> that the resolver sits as far away as the edge; that the
-       origin sits twice as far as the edge; that headers cost 800 bytes compressed; that one
+       origin sits twice as far as the edge; that headers cost 800 bytes compressed; that a
+       reused connection has sat idle, so it goes through slow start again; that one
        connection carries everything (a real page opens several and fetches dozens of files
        over them).</p>
     <p><strong>Indicative:</strong> parse and paint, which depends far more on the page than

@@ -341,9 +341,10 @@ Adapted from [learnscape](https://github.com/LaurentiuGabriel/learnscape)
 (MIT). The PacketPost template under `assets/template/` is vendored from
 upstream **with local fixes** where review found defects — `main.js`
 (browser-shortcut and pinch guards, fly-to that arrives, opening paused under
-reduced motion, fewer pixels on a slow device), `sim.js` (tour completion aware of the cache-hit branch),
-`ui.js` (pinned card and live plan, the reduced-motion HUD note), `index.html`
-(ledger wording) — so refreshing those files from
+reduced motion, fewer pixels on a slow device, zoom buttons clear of the phone sheet, Space after a click),
+`sim.js` (tour completion aware of the cache-hit branch, totals as charged, stops that wait while a station is
+pinned), `ui.js` (pinned card and live plan, the reduced-motion HUD note, the closing card's comparison), `index.html`
+and `model.js` (ledger wording) — so refreshing those files from
 upstream silently reverts the fixes; the skill directory's git history is
 the divergence record. The skill's build order still has projects copy the
 engine files rather than rewrite them. Local additions: a generalized

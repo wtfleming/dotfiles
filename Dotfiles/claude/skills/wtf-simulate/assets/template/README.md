@@ -41,7 +41,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 | **L** | toggle labels |
 | drag | pan · scroll: zoom · double-click: fit the whole town |
 | **+ − ⤢** | zoom controls on the left edge; **⤢** shows the whole town |
-| click a station | pin its write-up (click empty ground to resume) |
+| click a station | pin its write-up (click empty ground to resume). The tour waits at its next unread station meanwhile |
 
 The view starts zoomed in on the van and follows it, since that is where
 everything happens. Zooming out to the whole town is deliberate: the **⤢**
@@ -94,7 +94,8 @@ that arithmetic. It lives in `js/model.js`, about 160 lines, and it is worth
 reading on its own.
 
 **Assumed:** that the resolver sits as far away as the edge; that the origin
-sits twice as far as the edge; that headers cost 800 bytes compressed; that one
+sits twice as far as the edge; that headers cost 800 bytes compressed; that a
+reused connection has sat idle, so it goes through slow start again; that one
 connection carries everything. A real page opens several connections and fetches
 dozens of files over them — this is one request, deliberately.
 
@@ -124,7 +125,7 @@ js/main.js          camera, input, frame loop
 distances along them to station ids. `Sim` fires a station handler when the van
 arrives, which is where the model is charged for that stage. Moving a slider while
 the van is still at that stop charges it again. The van's gauge is
-drawn from `elapsedMs / plan.total`, so it is the actual budget spent, and the
+drawn from `elapsedMs` over `Sim.tripNow().total`, so it is the actual budget spent, and the
 crates in its bed are the actual byte count.
 
 The one branch in the whole town lives in `Sim.advanceRoute()`: on a cache hit

@@ -121,6 +121,7 @@ That gives you two distinct buttons, and they must be labelled differently:
 | **Space** / ❚❚ | Play/pause. Holds a reading stop **indefinitely** — the escape hatch for a slow reader. |
 | **S** / ⇥ | Advance exactly one station, then pause. Sets `stepMode`; the station handler pauses on arrival. Also zeroes the current dwell so it does not have to be waited out. |
 | **R** / ⟲ | Reset and replay the tour. |
+| Click a station | Pins its write-up. `state.hold` then keeps the van at its next first-visit stop, because the pinned card hides that stop's own. Clicking empty ground unpins and shows the card for where the van is. |
 | Speed | 0.4×–8×, scales everything including reading stops. Default 1. |
 
 ## Tell the reader what mode they are in

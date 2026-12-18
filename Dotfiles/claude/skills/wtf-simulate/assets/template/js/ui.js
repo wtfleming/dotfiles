@@ -13,6 +13,7 @@
 
   var el = {};
   var activeDistrict = null;
+  var activeStation = null;
   var pinnedDistrict = null;      // set when the reader clicks a district
   var lastPaint = 0;
   var flyTo = null;
@@ -47,7 +48,12 @@
 
     Sim.on(function (name, payload) {
       if (name === 'station') onStation(payload);
-      if (name === 'reset') { pinnedDistrict = null; paint(true); }
+      if (name === 'reset') {
+        activeDistrict = activeStation = null;
+        setPin(null);
+        writeCurrent();
+        paint(true);
+      }
     });
   }
 
@@ -78,9 +84,9 @@
     bindRange('dbq', 'v-dbq', function (v) { Sim.state.dbQueries = v | 0; return (v | 0) + ''; });
     bindRange('server', 'v-server', function (v) { Sim.state.serverMs = v; return v + ' ms'; });
 
-    el.tls13.addEventListener('change', function () { Sim.state.tls13 = el.tls13.checked; Sim.recharge(); paint(true); });
-    el.edgehit.addEventListener('change', function () { Sim.state.edgeHit = el.edgehit.checked; Sim.recharge(); paint(true); });
-    el.labels.addEventListener('change', function () { global.Renderer.setLabels(el.labels.checked); });
+    bindCheck('tls13', function (v) { Sim.state.tls13 = v; Sim.recharge(); paint(true); });
+    bindCheck('edgehit', function (v) { Sim.state.edgeHit = v; Sim.recharge(); paint(true); });
+    bindCheck('labels', function (v) { global.Renderer.setLabels(v); });
 
     el['btn-about'].addEventListener('click', function () { el.about.hidden = false; });
     el['about-close'].addEventListener('click', function () { el.about.hidden = true; });
@@ -136,18 +142,47 @@
     apply();
   }
 
+  /* Applied once at start-up too: a browser can restore a box on Back. */
+  function bindCheck(id, fn) {
+    var apply = function () { fn(el[id].checked); };
+    el[id].addEventListener('change', apply);
+    apply();
+  }
+
   /* -------------------------------------------------------------- narration */
 
   function onStation(station) {
     var id = station === 'done' ? null : (World.stationToDistrict[station] || station);
     activeDistrict = id;
-    if (!pinnedDistrict && id) {
-      var d = World.districtById[id];
-      if (d) writeCard(d, station);
-    }
+    activeStation = station;
     /* a pinned write-up survives the end of the run, same as any station */
-    if (station === 'done' && !pinnedDistrict) writeDone();
+    if (!pinnedDistrict) writeCurrent();
     paint(true);
+  }
+
+  function setPin(id) {
+    pinnedDistrict = id;
+    Sim.state.hold = !!id;
+  }
+
+  /* The card for where the van is now. */
+  function writeCurrent() {
+    if (activeStation === 'done') writeDone();
+    else if (World.districtById[activeDistrict]) writeCard(World.districtById[activeDistrict], activeStation);
+    else if (!activeStation) writeOpening();
+  }
+
+  function plainChip(text) {
+    el['stage-chip'].textContent = text;
+    el['stage-chip'].removeAttribute('style');
+  }
+
+  function writeOpening() {
+    plainChip('start');
+    el['stage-tag'].textContent = '';
+    el['stage-name'].textContent = 'A new request sets off';
+    el['stage-short'].textContent = 'A van leaves the browser desk carrying nothing but a URL, and comes back with a page.';
+    el['stage-body'].textContent = '';
   }
 
   function writeCard(d, station) {
@@ -163,27 +198,24 @@
 
   function writeDone() {
     var s = Sim.state;
-    el['stage-chip'].textContent = 'done';
+    plainChip('done');
     el['stage-tag'].textContent = s.requests + ' requests';
     el['stage-name'].textContent = 'Page loaded';
     el['stage-short'].textContent = 'The last request cost ' + Net.fmtMs(s.lastTotal) +
-      ', against ' + Net.fmtMs(firstTripCost()) + ' for the first one.';
+      ', against ' + Net.fmtMs(s.firstTotal) + ' for the first one.';
+    if (s.inputsMoved) {
+      el['stage-body'].textContent = 'You changed the settings during this run, so the two are not ' +
+        'a fair comparison. Press Run again and leave the sliders alone to see what warm caches save.';
+      return;
+    }
     el['stage-body'].textContent = 'Nothing about the network changed between them. ' +
-      'The difference is entirely DNS, the connection and the cache being warm the second time — ' +
+      'The difference is entirely ' + (s.edgeHit ? 'DNS and the connection' : 'DNS, the connection and the cache') +
+      ' being warm the second time — ' +
       'which is why a cold first visit is the only one worth measuring. Move a slider and press Run again.';
   }
 
-  /* What the first trip cost, recomputed cold, for the comparison above. */
-  function firstTripCost() {
-    return Net.compute({
-      rttMs: Sim.state.rttMs, mbps: Sim.state.mbps, payloadKB: Sim.state.payloadKB,
-      tls13: Sim.state.tls13, warmDns: false, reuse: false, edgeHit: false,
-      serverMs: Sim.state.serverMs, dbQueries: Sim.state.dbQueries, dbMs: Sim.state.dbMs
-    }).total;
-  }
-
   function showDistrict(d, pin) {
-    pinnedDistrict = pin ? d.id : null;
+    setPin(pin ? d.id : null);
     writeCard(d, Sim.state.station);
     if (pin) {
       el['stage-chip'].textContent = 'pinned';
@@ -222,7 +254,7 @@
     el['hud-state'].textContent = warmth(s);
     el['hud-note'].textContent = hudNote(s);
 
-    var showing = s.reading && s.dwellTotal > 0 && s.dwellLeft > 0;
+    var showing = s.reading && !s.hold && s.dwellTotal > 0 && s.dwellLeft > 0;
     el.dwell.hidden = !showing;
     if (showing) {
       el['dwell-bar'].style.width = (s.dwellLeft / s.dwellTotal * 100).toFixed(1) + '%';
@@ -243,6 +275,7 @@
 
   function hudNote(s) {
     if (s.finished) return '';
+    if (s.reading && s.hold) return '⏸ waiting here while a station is pinned';
     if (s.reading) return '⏸ holding here so you can read the panel';
     if (!s.running) return 'Press Run to send a request across the town.';
     if (s.station === 'edge' && s.hitThisTrip) return '↩ cache hit: the van turns for home without going inland';
@@ -278,8 +311,9 @@
   }
 
   function paintSummary(s, plan) {
-    el['sum-ttfb'].textContent = Net.fmtMs(plan.ttfb);
-    el['sum-total'].textContent = Net.fmtMs(plan.total);
+    var trip = Sim.tripNow(plan);
+    el['sum-ttfb'].textContent = Net.fmtMs(trip.ttfb);
+    el['sum-total'].textContent = Net.fmtMs(trip.total);
     el['sum-rt'].textContent = plan.roundTrips.toFixed(1);
     el['sum-rounds'].textContent = plan.rounds;
     /* The one sentence worth taking away, chosen from what actually binds. */
@@ -294,6 +328,9 @@
         Net.fmtMs(plan.startupMs) + ' slow start costs. A fatter pipe would help here.';
     }
     note += ' Handshakes are ' + Math.round(plan.handshakeShare * 100) + '% of the network time.';
+    if (Math.abs(trip.total - plan.total) > 0.5) {
+      note += ' The round trips, rounds and this note are for the settings as they are now, not as they were when this trip began.';
+    }
     el['sum-note'].textContent = note;
   }
 
@@ -313,11 +350,10 @@
     reducedMotion: reducedMotion,
     showDistrict: showDistrict,
     unpin: function () {
-      pinnedDistrict = null;
-      /* on a finished run no station event will re-fire, so restore the
-         done card here or the reader is stranded on the stale write-up */
-      if (Sim.state.finished) writeDone();
-      updateChips();
+      if (!pinnedDistrict) return;
+      setPin(null);
+      writeCurrent();
+      paint(true);
     },
     activeDistrict: function () { return pinnedDistrict || activeDistrict; },
     takeFlyTo: function () { var f = flyTo; flyTo = null; return f; },

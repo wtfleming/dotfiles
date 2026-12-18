@@ -10,7 +10,9 @@
  *   Genuinely computed  the whole waterfall — handshake round trips, TCP slow
  *                       start, transfer time, time to first byte, the total.
  *   Assumed             the resolver sits as far away as the edge; the origin
- *                       sits twice as far; headers cost 800 bytes.
+ *                       sits twice as far; headers cost 800 bytes;
+ *                       a reused connection has sat idle, so it goes through
+ *                       slow start again.
  *   Indicative          parse-and-paint time, which depends on the page more
  *                       than on the network.
  */
@@ -102,7 +104,7 @@
     phase('transfer', 'Response transfer', rtt / 2 + transferMs, 0.5 + (rounds - 1),
       rounds === 1
         ? 'fits in the initial window: one burst'
-        : rounds + ' slow-start rounds to open the window');
+        : rounds + ' slow-start rounds to open the window' + (p.reuse ? ' again, after sitting idle' : ''));
 
     phase('render', 'Parse and paint', 25 + p.payloadKB * 0.12, 0,
       'indicative: depends on the page, not the network');

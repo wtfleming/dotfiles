@@ -509,7 +509,8 @@ input[type="range"]::-moz-range-thumb {
 
 @media (max-width: 900px) {
   .brand-text p { display: none; }
-  .zoomer { top: auto; bottom: calc(var(--dock-h) + 130px); transform: none; }
+  .zoomer { top: auto; bottom: calc(var(--dock-h) + var(--sheet-h, 0px) + 12px); transform: none; }
+  .zoomer.no-room { visibility: hidden; }
 
   .inspector {
     top: auto;

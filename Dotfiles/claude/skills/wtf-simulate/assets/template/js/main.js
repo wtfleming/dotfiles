@@ -34,6 +34,7 @@
   var elPanel = document.getElementById('inspector');
   var elHud = document.getElementById('hud');
   var elTopbar = document.querySelector('.topbar');
+  var elZoomer = document.getElementById('zoomer');
 
   var lastVars = {};
   function setVar(name, value) {
@@ -58,10 +59,14 @@
       layout.panel = 0;
       layout.sheet = panelHidden ? 0 : (elPanel.getBoundingClientRect().height || 0);
       setVar('--dock-h', Math.round(layout.dock - 12) + 'px');
+      setVar('--sheet-h', Math.round(layout.sheet) + 'px');
     } else {
       layout.sheet = 0;
       layout.panel = panelHidden ? 0 : (elPanel.getBoundingClientRect().width + 28);
     }
+    /* an open sheet can leave no room for the zoom buttons; pinch still works */
+    if (elZoomer) elZoomer.classList.toggle('no-room', mobile &&
+      viewH - layout.top - layout.dock - layout.sheet < elZoomer.offsetHeight + 8);
   }
 
   /* The rectangle of screen not covered by panels, where the town should sit. */
@@ -301,10 +306,22 @@
 
   var followBox = document.getElementById('follow');
   followBox.addEventListener('change', function () { follow = followBox.checked; });
+  follow = followBox.checked;   /* a browser can restore the box on Back */
   function setFollow(v) { follow = v; followBox.checked = v; }
 
+  /* A button or box clicked with the pointer gives its focus back, so Space goes on
+     controlling the tour. One reached with the keyboard keeps it. */
+  var byPointer = false;
+  document.addEventListener('pointerdown', function () { byPointer = true; }, true);
+  document.addEventListener('keydown', function () { byPointer = false; }, true);
+  document.addEventListener('click', function () {
+    var a = document.activeElement;
+    if (byPointer && a && a.matches('button, input[type="checkbox"]')) a.blur();
+  });
+
   document.addEventListener('keydown', function (e) {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.matches('input:not([type="range"]):not([type="checkbox"])')) return;
+    if (e.key === ' ' && e.target.matches('button, input[type="checkbox"]')) return;   /* it presses that control */
     /* leave browser shortcuts alone: Cmd+R must reload, not reset the town */
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     switch (e.key.toLowerCase()) {

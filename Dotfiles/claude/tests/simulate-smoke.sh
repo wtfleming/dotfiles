@@ -108,6 +108,133 @@ rc=0
 out=$(node "$WORK/trip.js" "$SKILL/assets/template" 2>&1) || rc=$?
 report "the totals hold for the whole request, and a hit ticked at the depot turns the van" "$([ "$rc" = 0 ] && [ -z "$out" ] && echo 1 || echo 0)" "exit $rc: $out"
 
+# What a reader can do to a run: move a slider halfway, pin a station, step, use the keyboard or a phone.
+cat > "$WORK/reader.js" <<'JS'
+const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));
+const url = "file://" + process.argv[2] + "/index.html";
+let checks = 0;
+const want = (what, got, expected) => {
+  checks++;
+  if (JSON.stringify(got) !== JSON.stringify(expected)) console.log(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(expected)}`);
+};
+(async () => {
+  const browser = await chromium.launch();
+  const open = async (width = 1440, height = 900) => {
+    const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+    page.on("pageerror", (e) => console.log("page error:", e.message));
+    await page.goto(url);
+    await page.waitForFunction(() => window.Sim && window.UI && window.UI.el["sum-total"]);
+    // Runs the simulation by hand, so no check waits on the clock: stops when `until` holds.
+    await page.evaluate(() => {
+      window.drive = (until) => {
+        Sim.state.paused = false;
+        for (let i = 0; i < 40000 && !until(); i++) Sim.update(0.05);
+        const hit = !!until();
+        Sim.state.paused = true;
+        UI.paint(true);
+        return hit;
+      };
+      window.slide = (id, v) => { UI.el[id].value = v; UI.el[id].dispatchEvent(new Event("input", { bubbles: true })); };
+      window.text = (id) => document.getElementById(id).textContent;
+    });
+    return page;
+  };
+  const jobs = {
+    async closingCard() {
+      const page = await open();
+      const run = (cacheHit, slideAfter) => page.evaluate(([hit, after]) => {
+        if (UI.el.edgehit.checked !== hit) UI.el.edgehit.click();
+        Sim.run();
+        drive(() => Sim.state.requests === 1 && !Sim.state.station);
+        if (after) slide("rtt", 5);
+        drive(() => Sim.state.finished);
+        return [text("stage-short").match(/against (.*) for/)[1], /Nothing about the network changed/.test(text("stage-body"))];
+      }, [cacheHit, slideAfter]);
+      want("closing card, nothing touched", await run(false, false), ["725 ms", true]);
+      want("closing card, cache hit from the start", await run(true, false), ["547 ms", true]);
+      want("closing card, round trip moved after the first request", await run(false, true), ["725 ms", false]);
+    },
+    async totals() {
+      const page = await open();
+      want("Complete against Spent, round trip moved at the Return Road", await page.evaluate(() => {
+        drive(() => Sim.state.station === "transfer" && Sim.van.dwell <= 0);
+        slide("rtt", 300);
+        drive(() => Sim.state.station === "render");
+        return text("sum-total") === text("hud-elapsed");
+      }), true);
+    },
+    async pin() {
+      const page = await open();
+      const chip = (name) => page.evaluate((n) => [...UI.el["district-chips"].children].find((b) => b.textContent === n).click(), name);
+      await page.evaluate(() => drive(() => Sim.state.station === "resolve"));
+      await chip("Records Hall");
+      want("unpinned while paused", await page.evaluate(() => { UI.unpin(); return [text("stage-name"), text("stage-chip")]; }), ["Name Registry", "DNS"]);
+      await chip("Records Hall");
+      want("an unread stop waits for the unpin", await page.evaluate(() => { drive(() => Sim.state.station === "connect"); return Sim.state.station; }), "resolve");
+      want("and the tour goes on after it", await page.evaluate(() => { UI.unpin(); return drive(() => Sim.state.station === "connect"); }), true);
+      await chip("Records Hall");
+      want("Run clears the pinned card", await page.evaluate(() => { UI.run(); return text("stage-name") !== "Records Hall" && text("stage-chip") !== "pinned"; }), true);
+    },
+    async keys() {
+      const page = await open();
+      const paused = () => page.evaluate(() => Sim.state.paused);
+      await page.click("#rtt");
+      await page.keyboard.press("Space");
+      want("Space after a slider", await paused(), true);
+      await page.click("label:has(#labels)");
+      await page.keyboard.press("Space");
+      want("Space after a checkbox", [await paused(), await page.isChecked("#labels")], [false, false]);
+      await page.focus("#btn-about");
+      await page.keyboard.press("Space");
+      want("Space on a focused button", [await paused(), await page.isVisible("#about")], [false, true]);
+    },
+    async stepThenRun() {
+      const page = await open();
+      want("Run after stepping", await page.evaluate(() => {
+        while (!Sim.state.finished) { Sim.step(); for (let i = 0; i < 40000 && !Sim.state.paused; i++) Sim.update(0.05); }
+        Sim.run();
+        for (let i = 0; i < 2000 && Sim.state.station !== "resolve"; i++) Sim.update(0.05);
+        return Sim.state.paused;
+      }), false);
+    },
+    async restoredBoxes() {
+      const page = await (await browser.newContext()).newPage();
+      // Stands in for a browser that restores the boxes before the scripts run.
+      await page.route("**/js/iso.js", async (r) => r.fulfill({ contentType: "text/javascript",
+        body: `tls13.checked = false; edgehit.checked = true; follow.checked = false;\n` + require("fs").readFileSync(process.argv[2] + "/js/iso.js", "utf8") }));
+      await page.goto(url);
+      want("boxes the browser restored", await page.evaluate(() => [Sim.state.tls13, Sim.state.edgeHit]), [false, true]);
+    },
+  };
+  for (const [w, h] of [[390, 844], [360, 640], [768, 1024], [844, 390]]) jobs[`zoomer${w}x${h}`] = async () => {
+    const page = await open(w, h);
+    for (const sheet of ["closed", "open", "dismissed"]) {
+      if (sheet === "open") await page.evaluate(() => UI.el["sheet-handle"].click());
+      if (sheet === "dismissed") await page.evaluate(() => UI.el["btn-panel"].click());
+      for (const settings of ["closed", "open"]) {
+        if (settings === "open") await page.evaluate(() => UI.el["btn-tune"].click());
+        await page.waitForTimeout(400);   // the sheet slides for 180 ms
+        want(`zoom buttons at ${w}x${h}, sheet ${sheet}, settings ${settings}, cover`, await page.evaluate(() => {
+          const z = document.getElementById("zoomer"), a = z.getBoundingClientRect();
+          if (getComputedStyle(z).visibility === "hidden") return [];
+          return ["#inspector", "#hud", "#dock", ".topbar"].filter((s) => {
+            const b = document.querySelector(s).getBoundingClientRect();
+            return b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          });
+        }), []);
+        if (settings === "open") await page.evaluate(() => UI.el["btn-tune"].click());
+      }
+    }
+  };
+  await Promise.all(Object.entries(jobs).map(([name, job]) => job().catch((e) => console.log(`${name}: ${e.message}`))));
+  if (checks !== 37) console.log(`${checks} checks ran, not 37`);
+  await browser.close();
+})().catch((e) => { console.log(e.message); process.exit(1); });
+JS
+rc=0
+out=$(node "$WORK/reader.js" "$SKILL/assets/template" 2>&1) || rc=$?
+report "the page holds up when the reader slides, pins, steps, types or uses a phone" "$([ "$rc" = 0 ] && [ -z "$out" ] && echo 1 || echo 0)" "exit $rc: $out"
+
 rc=0
 out=$(node "$TESTS/keep-pace.mjs" "$SKILL/assets/template/index.html" 780 2>&1) || rc=$?
 report "the map draws fewer pixels on a slow phone" "$([ "$rc" = 0 ] && echo 1 || echo 0)" "exit $rc: $out"

@@ -1,8 +1,8 @@
 /* sim.js: the state machine that walks one request through the town.
  *
  * This is the pacing engine. Copy it into a new explainer and replace only
- * what names the domain: the model fields in `state`, planNow(), charge(),
- * recharge(), beginTrip(), reset(), OPS and advanceRoute(). The op that ends a trip (here
+ * what names the domain: the model fields in `state`, planNow(), tripNow(),
+ * inputs(), charge(), recharge(), beginTrip(), reset(), OPS and advanceRoute(). The op that ends a trip (here
  * OPS.render) is also what sets `tour.done` and `state.tourDone`; keep that
  * block in whatever replaces it. Three ideas do all the work:
  *
@@ -62,9 +62,14 @@
     hitThisTrip: false,
     requests: 0,
     lastTotal: 0,
+    firstTotal: 0,           // what the run's first trip was charged
+    firstByteMs: 0,          // when this trip's first byte arrived, once transfer is charged
+    startInputs: '',
+    inputsMoved: false,      // a model control changed since the run began
 
     /* ---- pacing ---- */
     reading: false,
+    hold: false,             // a pinned write-up hides the stop's own, so the stop waits
     dwellLeft: 0,
     dwellTotal: 0,
     fastForward: false,
@@ -114,10 +119,28 @@
     return null;
   }
 
+  /* This trip's totals: what was charged for the stages already paid, and the live
+     plan's price for the rest. */
+  function tripNow(plan) {
+    var total = 0, ttfb = 0;
+    plan.phases.forEach(function (p) {
+      var paid = state.charged && state.charged[p.id] != null;
+      if (p.id === 'transfer') ttfb = paid ? state.firstByteMs : total + state.rttMs / 2;
+      total += paid ? state.charged[p.id] : p.ms;
+    });
+    return { ttfb: ttfb, total: total };
+  }
+
+  function inputs() {
+    return [state.rttMs, state.mbps, state.payloadKB, state.tls13, state.edgeHit,
+      state.serverMs, state.dbQueries].join();
+  }
+
   function charge(id) {
     state.plan = planNow();
     var ph = phaseOf(state.plan, id);
     var ms = ph ? ph.ms : 0;
+    if (id === 'transfer') state.firstByteMs = state.elapsedMs + state.rttMs / 2;
     state.charged[id] = ms;
     state.elapsedMs += ms;
     return ph;
@@ -127,6 +150,7 @@
      so its write-up can say "drag this and watch the bar". A pause at the start of
      a new leg is not a stop: stationIdx is 0 until the leg's first station. */
   function recharge() {
+    if (inputs() !== state.startInputs) state.inputsMoved = true;
     var id = state.station;
     if (van.dwell <= 0 || van.stationIdx === 0 || !state.charged || state.charged[id] == null) return;
     if (id === 'edge') state.hitThisTrip = state.edgeHit || state.warmEdge;
@@ -134,7 +158,12 @@
     charge(id);
     if (id === 'edge') state.cargoBytes = state.hitThisTrip ? state.plan.wireBytes : 0;
     else if (state.cargoBytes) state.cargoBytes = state.plan.wireBytes;
-    if (id === 'render') state.lastTotal = state.elapsedMs;
+    if (id === 'render') chargeTotal();
+  }
+
+  function chargeTotal() {
+    state.lastTotal = state.elapsedMs;
+    if (state.requests === 1) state.firstTotal = state.elapsedMs;
   }
 
   /* ---- lifecycle --------------------------------------------------------- */
@@ -158,6 +187,10 @@
     state.finished = false;
     state.requests = 0;
     state.lastTotal = 0;
+    state.firstTotal = 0;
+    state.startInputs = inputs();
+    state.inputsMoved = false;
+    state.stepMode = false;
     state.warmDns = false;
     state.reuse = false;
     state.warmEdge = false;
@@ -213,7 +246,7 @@
     render: function () {
       charge('render');
       state.requests++;
-      state.lastTotal = state.elapsedMs;
+      chargeTotal();
       /* The tour is over once every district has been explained — not merely
          once a trip has finished, because a cache-hit trip skips Origin Works
          and Records Hall. `render` is the station firing right now; update()
@@ -288,6 +321,7 @@
     var sdt = dt * state.speed * travelBoost();
 
     if (van.dwell > 0) {
+      if (state.reading && state.hold) return;
       /* A stop is measured in reading seconds, so only the speed slider scales
          it; the travel boosts must never cut a first read short. */
       van.dwell -= dt * state.speed;
@@ -339,6 +373,7 @@
     update: update,
     vanPosition: vanPosition,
     planNow: planNow,
+    tripNow: tripNow,
     recharge: recharge,
     on: function (fn) { listeners.push(fn); },
     play: function () { if (!state.finished) { state.paused = false; state.running = true; } },
