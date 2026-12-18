@@ -118,9 +118,10 @@ That gives you two distinct buttons, and they must be labelled differently:
 
 | Control | Behaviour |
 |---|---|
-| **Space** / ❚❚ | Play/pause. Holds a reading stop **indefinitely** — the escape hatch for a slow reader. |
-| **S** / ⇥ | Advance exactly one station, then pause. Sets `stepMode`; the station handler pauses on arrival. Also zeroes the current dwell so it does not have to be waited out. |
+| **Space** / ❚❚ | Play/pause. Holds a reading stop **indefinitely** — the escape hatch for a slow reader. Once the run is over, starts another, as Run does. |
+| **S** / ⇥ | Advance exactly one station, then pause. Sets `stepMode`; the station handler pauses on arrival. Also zeroes the current dwell so it does not have to be waited out. Once the run is over, steps into a new one. |
 | **R** / ⟲ | Reset and replay the tour. |
+| About | Pauses the tour while it is open, and ignores the shortcuts except Escape. Closing it resumes a tour that was playing. |
 | Click a station | Pins its write-up. `state.hold` then keeps the van at its next first-visit stop, because the pinned card hides that stop's own. Clicking empty ground unpins and shows the card for where the van is. |
 | Speed | 0.4×–8×, scales everything including reading stops. Default 1. |
 

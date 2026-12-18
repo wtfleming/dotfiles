@@ -314,6 +314,12 @@
     }
   }
 
+  function endStop() {
+    van.dwell = 0;
+    state.reading = false;
+    state.dwellLeft = state.dwellTotal = 0;
+  }
+
   function update(dt) {
     state.stationT += dt;
     if (!state.running || state.paused || state.finished) return;
@@ -326,7 +332,7 @@
          it; the travel boosts must never cut a first read short. */
       van.dwell -= dt * state.speed;
       state.dwellLeft = Math.max(0, van.dwell);
-      if (van.dwell <= 0) { state.reading = false; state.dwellTotal = 0; }
+      if (van.dwell <= 0) endStop();
       return;
     }
 
@@ -376,15 +382,20 @@
     tripNow: tripNow,
     recharge: recharge,
     on: function (fn) { listeners.push(fn); },
-    play: function () { if (!state.finished) { state.paused = false; state.running = true; } },
+    /* once the run is over, play and step start another, as Run does */
+    play: function () {
+      if (state.finished) { run(); return; }
+      state.paused = false;
+      state.running = true;
+    },
     pause: function () { state.paused = true; },
     toggle: function () { if (state.paused) this.play(); else this.pause(); },
     step: function () {
-      if (state.finished) return;
+      if (state.finished) run();
       state.running = true;
       state.stepMode = true;
       state.paused = false;
-      if (van.dwell > 0) van.dwell = 0;
+      if (van.dwell > 0) endStop();
     }
   };
 })(window);

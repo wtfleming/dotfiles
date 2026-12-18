@@ -72,7 +72,7 @@
     phase('secure', 'TLS handshake',
       p.reuse ? 0 : (p.tls13 ? rtt : 2 * rtt),
       p.reuse ? 0 : (p.tls13 ? 1 : 2),
-      p.reuse ? 'session resumed' : (p.tls13 ? 'TLS 1.3: one round trip' : 'TLS 1.2: two round trips'));
+      p.reuse ? 'connection reused, no handshake' : (p.tls13 ? 'TLS 1.3: one round trip' : 'TLS 1.2: two round trips'));
 
     /* --- asking for the thing -------------------------------------------- */
 

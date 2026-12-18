@@ -324,6 +324,10 @@
     if (e.key === ' ' && e.target.matches('button, input[type="checkbox"]')) return;   /* it presses that control */
     /* leave browser shortcuts alone: Cmd+R must reload, not reset the town */
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!document.getElementById('about').hidden) {   /* the tour is out of sight, so only Escape acts */
+      if (e.key === 'Escape') UI.closeAbout();
+      return;
+    }
     switch (e.key.toLowerCase()) {
       case ' ': e.preventDefault(); Sim.toggle(); UI.paint(true); break;
       case 's': Sim.step(); break;
@@ -334,7 +338,6 @@
         lb.checked = !lb.checked;
         Renderer.setLabels(lb.checked);
         break;
-      case 'escape': document.getElementById('about').hidden = true; break;
     }
   });
 

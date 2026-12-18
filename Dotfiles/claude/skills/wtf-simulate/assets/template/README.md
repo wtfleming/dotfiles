@@ -34,7 +34,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 
 | | |
 |---|---|
-| **Space** | play / pause (holds a reading stop indefinitely) |
+| **Space** | play / pause (holds a reading stop indefinitely); starts a new run once the last one is over |
 | **S** | advance exactly one station |
 | **R** | reset and replay the slow tour |
 | **F** | toggle camera follow |
@@ -141,21 +141,29 @@ van you are meant to be watching.
 
 ## Verifying a change
 
-```
-# One file at a time: `node --check js/*.js` only checks the first one.
-fail=0; for f in js/*.js; do node --check "$f" || fail=1; done; test "$fail" -eq 0
+Check the syntax one file at a time, because `node --check js/*.js` only checks the
+first one:
 
-# Then serve it and run the skill's smoke test. Kill the server after: a stale
-# listener on the port makes the smoke test pass against the wrong code.
-python3 -m http.server --bind 127.0.0.1 8000 & pid=$!
-trap 'kill "$pid" 2>/dev/null' EXIT
-sleep 1
-if kill -0 "$pid" 2>/dev/null; then
-  node ~/.claude/skills/wtf-simulate/scripts/smoke.mjs http://127.0.0.1:8000/
-else
-  echo "FAIL: server did not start (port 8000 busy?)" >&2
-  false
-fi
+```
+fail=0; for f in js/*.js; do node --check "$f" || fail=1; done; test "$fail" -eq 0
+```
+
+Then serve it and run the skill's smoke test. The parentheses stop the server
+when the test ends: a stale listener on the port makes the smoke test pass
+against the wrong code.
+
+```
+(
+  python3 -m http.server --bind 127.0.0.1 8000 & pid=$!
+  trap 'kill "$pid" 2>/dev/null' EXIT
+  sleep 1
+  if kill -0 "$pid" 2>/dev/null; then
+    node ~/.claude/skills/wtf-simulate/scripts/smoke.mjs http://127.0.0.1:8000/
+  else
+    echo "FAIL: server did not start (port 8000 busy?)" >&2
+    false
+  fi
+)
 ```
 
 The smoke test fails on any console error, steps the van through every station,

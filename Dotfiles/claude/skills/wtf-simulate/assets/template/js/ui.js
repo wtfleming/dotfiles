@@ -18,6 +18,7 @@
   var lastPaint = 0;
   var flyTo = null;
   var sheetOpen = false;          // mobile bottom sheet
+  var resumeAfterAbout = false;
 
   var STATION_LABEL = {
     resolve: 'DNS', connect: 'TCP', secure: 'TLS', edge: 'cache',
@@ -88,9 +89,9 @@
     bindCheck('edgehit', function (v) { Sim.state.edgeHit = v; Sim.recharge(); paint(true); });
     bindCheck('labels', function (v) { global.Renderer.setLabels(v); });
 
-    el['btn-about'].addEventListener('click', function () { el.about.hidden = false; });
-    el['about-close'].addEventListener('click', function () { el.about.hidden = true; });
-    el.about.addEventListener('click', function (e) { if (e.target === el.about) el.about.hidden = true; });
+    el['btn-about'].addEventListener('click', openAbout);
+    el['about-close'].addEventListener('click', closeAbout);
+    el.about.addEventListener('click', function (e) { if (e.target === el.about) closeAbout(); });
 
     el['btn-panel'].addEventListener('click', function () {
       var hidden = el.inspector.classList.toggle('hidden');
@@ -108,6 +109,21 @@
       el['btn-tune'].setAttribute('aria-expanded', String(open));
       el['btn-tune'].title = open ? 'Hide settings' : 'Show settings';
     });
+  }
+
+  /* The tour waits behind the About window, and goes on only if it was going. */
+  function openAbout() {
+    if (!el.about.hidden) return;
+    el.about.hidden = false;
+    resumeAfterAbout = !Sim.state.paused;
+    Sim.pause();
+    paint(true);
+  }
+  function closeAbout() {
+    if (el.about.hidden) return;
+    el.about.hidden = true;
+    if (resumeAfterAbout) Sim.play();
+    paint(true);
   }
 
   function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
@@ -248,8 +264,9 @@
     el['play-glyph'].textContent = s.paused || s.finished ? '▶' : '❚❚';
 
     el['hud-phase'].textContent = s.station ? (STATION_LABEL[s.station] || s.station) : 'idle';
-    el['hud-trip'].textContent = Math.min(s.requests + (s.finished ? 0 : 1), s.maxRequests) +
-      ' / ' + s.maxRequests;
+    /* `requests` counts a trip as soon as it is painted, while the van is still at the desk */
+    var painted = s.charged && s.charged.render != null;
+    el['hud-trip'].textContent = (s.requests + (painted ? 0 : 1)) + ' / ' + s.maxRequests;
     el['hud-elapsed'].textContent = Net.fmtMs(s.elapsedMs);
     el['hud-state'].textContent = warmth(s);
     el['hud-note'].textContent = hudNote(s);
@@ -273,11 +290,17 @@
     return bits.length ? bits.join(' + ') + ' warm' : 'cold';
   }
 
+  /* This request hits the cache although the Cache hit box is off. */
+  function keptCopy(s) {
+    return s.warmEdge && !s.edgeHit && (s.charged.edge == null || s.hitThisTrip);
+  }
+
   function hudNote(s) {
     if (s.finished) return '';
     if (s.reading && s.hold) return '⏸ waiting here while a station is pinned';
     if (s.reading) return '⏸ holding here so you can read the panel';
     if (!s.running) return 'Press Run to send a request across the town.';
+    if (s.station === 'edge' && keptCopy(s)) return '↩ cache hit: the depot kept a copy from an earlier request, so the van turns for home';
     if (s.station === 'edge' && s.hitThisTrip) return '↩ cache hit: the van turns for home without going inland';
     if (s.fastForward) return '⏩ warm request: the handshake stations cost nothing this time';
     if (s.tourDone) return '⏩ every district explained, running the rest at speed (drag Speed down to slow it)';
@@ -331,6 +354,9 @@
     if (Math.abs(trip.total - plan.total) > 0.5) {
       note += ' The round trips, rounds and this note are for the settings as they are now, not as they were when this trip began.';
     }
+    if (keptCopy(s)) {
+      note += ' Cache hit is off, but the depot kept a copy from an earlier request, so this one hits anyway. Press Run to start with an empty depot.';
+    }
     el['sum-note'].textContent = note;
   }
 
@@ -348,6 +374,7 @@
     run: function () { Sim.run(); paint(true); },
     resetAll: function () { Sim.replayTour(); Sim.run(); paint(true); },
     reducedMotion: reducedMotion,
+    closeAbout: closeAbout,
     showDistrict: showDistrict,
     unpin: function () {
       if (!pinnedDistrict) return;

@@ -356,6 +356,7 @@ button.icon {
   background: var(--card);
 }
 button.icon:hover { border-color: var(--accent); color: var(--accent); }
+#btn-tune { display: none; }   /* only a phone hides the settings */
 
 button.primary {
   padding: 8px 18px;
@@ -554,6 +555,7 @@ input[type="range"]::-moz-range-thumb {
     color: var(--ink-faint);
   }
 
+  #btn-tune { display: grid; }
   .dock-tune {
     display: none;
     width: 100%;

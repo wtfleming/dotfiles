@@ -184,9 +184,66 @@ const want = (what, got, expected) => {
       await page.click("label:has(#labels)");
       await page.keyboard.press("Space");
       want("Space after a checkbox", [await paused(), await page.isChecked("#labels")], [false, false]);
-      await page.focus("#btn-about");
+      await page.focus("#btn-panel");
       await page.keyboard.press("Space");
-      want("Space on a focused button", [await paused(), await page.isVisible("#about")], [false, true]);
+      want("Space on a focused button", [await paused(), await page.isVisible("#inspector")], [false, false]);
+    },
+    async about() {
+      const page = await open();
+      const state = () => page.evaluate(() => [Sim.state.paused, document.getElementById("about").hidden, Sim.state.requests]);
+      await page.evaluate(() => { drive(() => Sim.state.requests === 1); Sim.play(); });
+      await page.click("#btn-about");
+      want("About pauses the tour", await state(), [true, false, 1]);
+      await page.keyboard.press("r");
+      await page.keyboard.press("Space");
+      want("shortcuts behind About", await state(), [true, false, 1]);
+      await page.keyboard.press("Escape");
+      want("closing About resumes the tour", await state(), [false, true, 1]);
+      await page.evaluate(() => Sim.pause());
+      await page.click("#btn-about");
+      await page.click("#about-close");
+      want("closing About leaves a paused tour paused", await state(), [true, true, 1]);
+    },
+    async counter() {
+      const page = await open();
+      want("request counter at the desk, on the next trip, at the end", await page.evaluate(() => {
+        const at = (until) => { drive(until); return text("hud-trip"); };
+        return [at(() => Sim.state.station === "render"), at(() => Sim.state.requests === 1 && Sim.state.station === "resolve"), at(() => Sim.state.finished)];
+      }), ["1 / 3", "2 / 3", "3 / 3"]);
+    },
+    async stepOffAStop() {
+      const page = await open();
+      want("note after stepping off a reading stop", await page.evaluate(() => {
+        drive(() => Sim.state.reading);
+        Sim.step();
+        Sim.update(0.05);
+        UI.paint(true);
+        return [/holding/.test(text("hud-note")), UI.el.dwell.hidden];
+      }), [false, true]);
+    },
+    async afterTheEnd() {
+      const page = await open();
+      const end = () => page.evaluate(() => drive(() => Sim.state.finished));
+      const going = () => page.evaluate(() => [Sim.state.finished, Sim.state.paused, Sim.state.requests]);
+      for (const [what, act] of [["Space", () => page.keyboard.press("Space")], ["the play button", () => page.click("#btn-play")], ["S", () => page.keyboard.press("s")]]) {
+        await end();
+        await act();
+        want(`${what} after the end`, await going(), [false, false, 0]);
+      }
+    },
+    async keptCopy() {
+      const page = await open();
+      want("why request 1, then request 2, hits with Cache hit off", await page.evaluate(() => {
+        const told = () => /kept a copy/.test(text("sum-note"));
+        drive(() => Sim.state.station === "records");
+        const first = told();
+        drive(() => Sim.state.requests === 1 && Sim.state.station === "edge");
+        return [first, told(), /kept a copy/.test(text("hud-note")), document.querySelector('[data-watch="secure"]').title];
+      }), [false, true, true, "connection reused, no handshake"]);
+    },
+    async gear() {
+      const [desktop, phone] = [await open(), await open(390, 844)];
+      want("gear on a desktop, on a phone", [await desktop.isVisible("#btn-tune"), await phone.isVisible("#btn-tune")], [false, true]);
     },
     async stepThenRun() {
       const page = await open();
@@ -227,7 +284,7 @@ const want = (what, got, expected) => {
     }
   };
   await Promise.all(Object.entries(jobs).map(([name, job]) => job().catch((e) => console.log(`${name}: ${e.message}`))));
-  if (checks !== 37) console.log(`${checks} checks ran, not 37`);
+  if (checks !== 48) console.log(`${checks} checks ran, not 48`);
   await browser.close();
 })().catch((e) => { console.log(e.message); process.exit(1); });
 JS
