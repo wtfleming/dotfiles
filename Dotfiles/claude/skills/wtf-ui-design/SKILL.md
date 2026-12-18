@@ -4,10 +4,11 @@ description: >-
   Design and build the look of a web page or app screen, or redesign or critique one that exists:
   landing pages, marketing sites, portfolios, docs, sign-up flows, settings and other product screens.
   Gathers the real facts, shows three different first screens to pick from, builds the chosen one,
-  measures the rendered page and has a fresh reviewer name its biggest problem. Use when asked to
+  measures the rendered page and has a fresh reviewer name its biggest problem. Also researches how
+  other products solve one control or interaction, and recommends one way. Use when asked to
   design, build, restyle or judge a page or screen: "design a landing page for", "build me a site
   for", "make this page look better", "redesign this", "this looks AI-generated", "critique this
-  page", "/wtf-ui-design". NOT for a dashboard or any screen that is mostly data
+  page", "how do the best apps do inline editing", "/wtf-ui-design". NOT for a dashboard or any screen that is mostly data
   (wtf-dashboard-design), a single chart (dataviz), the shape of code (wtf-design-review), or UI code
   changed with no question of how it should look.
 ---
@@ -33,6 +34,7 @@ drawing a picture, or adding motion. For a screen that is not on the web, such a
 |---|---|
 | **New** page or screen | Every step. If the project has a `DESIGN.md`, read *The next screen* in [design-system.md](references/design-system.md) first. |
 | **Small change** to an existing design | Read two neighbouring screens, make the change in their idiom, run the checker, look. No sketches, contract or critic. |
+| **One control** other products have solved (a command menu, undo), or a question about how they do it | [controls.md](references/controls.md). It ends in one recommendation. Build it only if asked, as a small change. |
 | **Redesign** | Agree the depth first: *polish* (same design, better made), *restyle* (same structure, new look) or *rebuild*. Write the keep list below. Polish skips steps 3 and 4. |
 | **Critique** | Only the last section of [review.md](references/review.md). Change nothing. |
 

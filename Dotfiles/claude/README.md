@@ -566,7 +566,9 @@ Five ideas carry it:
   what it could not measure as "not checked".
 
 `SKILL.md` is the steps. Each reference is read only when a step sends the agent there, so a small
-fix doesn't load how to survey competitors or draw a cutaway. The web is in `references/web.md`, so
+fix doesn't load how to survey competitors or draw a cutaway. `references/controls.md` answers a smaller
+question, how other products solve one control, and works on its own. Every finding in it says how it is
+known, because a model remembers what a famous app does with more confidence than it should. The web is in `references/web.md`, so
 a reference for game UI can sit beside it later. There isn't one yet.
 
 `recipes/` holds logic that is easy to get wrong, with tests and no styling: opening hours and the
@@ -588,7 +590,7 @@ and this skill won the app screen. The skill has been reworked since: it settles
 should feel before sketching, makes a tone board for a new look, and keeps motion small or
 absent. The two have not been compared again. To go back, set the plugin to `true`.
 
-It draws on eight projects, restated in this repo's words. Most comes from
+It draws on nine projects, restated in this repo's words. Most comes from
 [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0: a mode per surface, ruling out
 the default and its opposite, the roll), [hallmark](https://github.com/Nutlope/hallmark) (MIT:
 what each kind of page is built around, first screen first),
@@ -599,8 +601,9 @@ pictures before explanations, measured apart from opinion),
 [AccessLint](https://github.com/AccessLint/skills) (MIT: "not checked" is not a pass),
 [yaralahruthik/skills](https://github.com/yaralahruthik/skills) (MIT, after Robert W. Bly's
 *The Copywriter's Handbook*: headline candidates of several kinds, and each point as a gain then
-the fact behind it) and [Vercel's agent-skills](https://github.com/vercel-labs/agent-skills) (MIT:
-the interface rules). A ninth was read and nothing kept: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill),
+the fact behind it), [Emil Kowalski's skills](https://github.com/emilkowalski/skills) (MIT: researching one
+control, from `ui-research`, and the test content, from `break-ui`) and [Vercel's agent-skills](https://github.com/vercel-labs/agent-skills) (MIT:
+the interface rules). A tenth was read and nothing kept: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill),
 whose tables map a product category to a look, which is the habit this skill is meant to break.
 Not ported from any of them: theme catalogues, stock photo kits, hooks, downloaded binaries,
 telemetry and paid reference libraries.
