@@ -9,7 +9,8 @@ Give it the brief, the contract, the screenshot paths (the checker's, and one of
 this:
 
 > You did not build this page. Look at every screenshot before you read the contract, and start your answer with one
-> thing you see in each that the contract does not mention. If one will not open, say so and do not judge it. Then
+> thing you see in each that the contract does not mention. Where everything in it is in the contract, say so and
+> describe one detail exactly: its words, its colour, where it sits. If one will not open, say so and do not judge it. Then
 > answer in order. What is
 > this, who is it for, and what should they do next, from the first screen alone? What does the eye land on first,
 > and should it? What three words describe how it feels, and do they match the contract? Would this page suit a
