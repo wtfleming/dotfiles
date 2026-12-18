@@ -202,6 +202,22 @@ questions and the understanding has to be there. Its reading map uses
 The list of questions comes from Edward Anderson's
 [How I stopped dreading 9000-line PRs](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer).
 
+### The whole app
+
+`wtf-app-review` answers "what is wrong with this app?" and saves the answer as a Markdown file
+of tasks. The other reviews take a change or one area, and none of them leaves a list to work
+through. It came from a one-line prompt that asked for the same thing.
+
+- It writes down what the app is for and who uses it before it looks for problems, so a
+  personal tool is not told to add rate limiting.
+- It uses the app before it reads the code. A journey that dead-ends is easy to see and hard to
+  read.
+- Each task carries the block for an agent that `reference/review-posting.md` defines. The block
+  tells the agent to confirm the problem first, because the file goes out of date.
+- A hole that someone could exploit today stays out of the file unless the repo is known to be private.
+
+It runs in the main conversation, with no fan-out of agents.
+
 ### The agents
 
 | Agent | Role |

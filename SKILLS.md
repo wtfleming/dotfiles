@@ -49,6 +49,7 @@ These report and do not change your code.
 | [`wtf-design-review`](Dotfiles/claude/commands/wtf-design-review.md) *(command)* | Asks whether unfinished work is the right shape, while it is still cheap to change. | `/wtf-design-review src/sync` |
 | [`wtf-doc-review`](Dotfiles/claude/commands/wtf-doc-review.md) *(command)* | Checks a design doc's claims against the code and production data, then says whether it is ready to approve. | `/wtf-doc-review docs/rfcs/0042-sharded-queue.md` |
 | [`wtf-pr-brief`](Dotfiles/claude/commands/wtf-pr-brief.md) *(command)* | Prepares you to review a large PR: what it is for, how it works, and which lines need your eyes. | `/wtf-pr-brief 9123` |
+| [`wtf-app-review`](Dotfiles/claude/skills/wtf-app-review/SKILL.md) | Uses and reads a whole app, then saves a ranked file of its real problems. Each one has a prompt you can hand to an agent. The file is the only thing it writes. | "evaluate this app and tell me what needs fixing" |
 | [`wtf-security-audit`](Dotfiles/claude/skills/wtf-security-audit/SKILL.md) | Looks for vulnerabilities in one area of a codebase, and tries to refute each one before reporting it. | "security audit the auth module" |
 
 ## Checking and debugging
