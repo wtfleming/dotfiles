@@ -216,7 +216,9 @@ through. It came from a one-line prompt that asked for the same thing.
   tells the agent to confirm the problem first, because the file goes out of date.
 - A hole that someone could exploit today stays out of the file unless the repo is known to be private.
 
-It runs in the main conversation, with no fan-out of agents.
+It runs in the main conversation, with no fan-out of agents. `wtf-ship-it` does not call it: a
+run there may not widen its change past the spec, and most of what a whole-app review finds is
+older than the change. It works the other way, by naming the tasks risky enough for `wtf-ship-it`.
 
 ### The agents
 
@@ -967,11 +969,13 @@ hands it to `wtf-babysit-pr`.
 
 It composes by reference rather than by invoking the other skills, and replaces only the
 points where each would hand back to you — the table under *The authority this run
-carries* names them. Three choices carry the design:
+carries* names them. Four choices carry the design:
 
 - **The spec is the one independent check.** Review agents start cold and never see it,
   and verification would otherwise read its expectations off the implementation, so every
   acceptance criterion becomes at least one verify row.
+- **A change to a screen is proposed at verify tier 3**, the only tier that opens a browser.
+  At the default of 1, nothing in the run would use the screen. You confirm it at intake.
 - **Loops end on the fix round's own rules**, not just a count: only Criticals and
   Warnings drive another round, and a Critical in lines the last fix wrote — or a defect
   that comes back — means rethink, recorded for you rather than patched again.

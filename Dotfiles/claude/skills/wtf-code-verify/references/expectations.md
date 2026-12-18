@@ -145,6 +145,19 @@ to have tried by hand
 - a partial failure midway: does the write roll back, or leave half a record?
 - a request that arrives before its prerequisite
 
+**Unusual use** — for anything a person operates: a screen, a wizard, an interactive CLI.
+Each step works when tried alone, and most of these bugs are in what the step before left
+behind
+
+- a setting, filter or input changed halfway through, after part of the work used the old
+  value: do the totals, labels and summary still agree with each other?
+- undo, cancel, close or deselect: does everything the action changed go back?
+- start again after the end, after a cancel, or after the other way of running it
+- Back, Forward and reload: does what the controls show match what the code is using?
+- an action taken while the last one is still running
+- the keyboard alone, and a shortcut pressed while a control or a dialog has the focus
+- phone width, with each panel open and closed: does anything cover what it should not?
+
 **Dependencies**
 
 - the dependency down, slow, or returning garbage. Does it fail **open** or **closed**?
