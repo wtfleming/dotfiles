@@ -96,8 +96,9 @@ third counts as spam. Nothing here promises a ranking. Say so if asked.
 - **Forms**: a real label on each field, the right `type` and `autocomplete`, paste allowed, the error beside its
   field, focus on the first error. Submit stays enabled until the request starts, and then shows it is working.
 - **Touch**: main targets about 44px, 16px text in inputs so iOS does not zoom, nothing that needs hover.
-- **Content**: try the longest name, an empty list, one item and a thousand. Flex children need `min-width: 0` to
-  shrink.
+- **Content**: try the longest name, an empty list, one item and a thousand. Also try what real data does: a long
+  email with nowhere to break, a missing optional field, a count of 1 ("1 members"), a name that starts with an
+  emoji, and labels a third longer, as in translation. Flex children need `min-width: 0` to shrink.
 - **Images**: width and height set, `alt` that says what matters (empty when decorative), lazy below the first
   screen and never on it.
 - **Page**: a title, a description, `lang`, the viewport tag, `color-scheme`, `theme-color`, an icon for the tab,

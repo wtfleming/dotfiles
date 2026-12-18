@@ -155,6 +155,8 @@ behind
 - start again after the end, after a cancel, or after the other way of running it
 - Back, Forward and reload: does what the controls show match what the code is using?
 - an action taken while the last one is still running
+- something closed while it is still opening, or toggled five times fast: does it end in the state of the last click,
+  with no click lost?
 - the keyboard alone, and a shortcut pressed while a control or a dialog has the focus
 - phone width, with each panel open and closed: does anything cover what it should not?
 
@@ -392,5 +394,6 @@ An honest three-of-six is useful; a silent three-of-six is misleading.
 
 The "valid input whose answer is a choice" cases and the circular-golden rule are
 adapted from GSD Core's edge-probe and verifier references (MIT, see
-`~/.claude/reference/LICENSE-gsd`). The one-fault rule is adapted from Claude-BugHunter's
+`~/.claude/reference/LICENSE-gsd`). The interrupted open and close comes from Emil
+Kowalski's `interrupt-ui` (MIT, github.com/emilkowalski/skills). The one-fault rule is adapted from Claude-BugHunter's
 layer-ordering trap (CC BY 4.0, see `~/.claude/reference/LICENSE-bughunter`).

@@ -29,7 +29,8 @@ competes with what the visitor came for, the visitor's answer goes first and the
 
 Look at what else this visitor will have open: about six sites that do the same job, four at the client's size, one
 larger and well made, one chain. It tells you what they expect to find and what tone the trade speaks in. It is not
-where the layout comes from. Skip it for a screen inside an app, and when there is no network.
+where the layout comes from. Skip it when there is no network. For a screen inside an
+app, look at how others solve its main control instead: [controls.md](controls.md).
 
 - **Find real ones.** A search for a trade returns directories, lead sellers and template sites first. Search instead
   for the trade plus a trait or a local problem ("father daughter electricians", "knob and tube Portland"), one place
