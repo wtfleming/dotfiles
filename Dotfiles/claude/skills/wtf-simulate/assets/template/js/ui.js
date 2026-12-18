@@ -64,6 +64,7 @@
       b.textContent = d.name;
       b.dataset.id = d.id;
       b.addEventListener('click', function () {
+        if (pinnedDistrict === d.id) { unpin(); return; }
         showDistrict(d, true);
         flyTo = { x: d.x, y: d.y };
       });
@@ -90,8 +91,9 @@
     bindCheck('labels', function (v) { global.Renderer.setLabels(v); });
 
     el['btn-about'].addEventListener('click', openAbout);
-    el['about-close'].addEventListener('click', closeAbout);
-    el.about.addEventListener('click', function (e) { if (e.target === el.about) closeAbout(); });
+    el['about-close'].addEventListener('click', function () { el.about.close(); });
+    el.about.addEventListener('click', function (e) { if (e.target === el.about) el.about.close(); });
+    el.about.addEventListener('close', afterAbout);   /* Escape closes it too */
 
     el['btn-panel'].addEventListener('click', function () {
       var hidden = el.inspector.classList.toggle('hidden');
@@ -112,16 +114,15 @@
   }
 
   /* The tour waits behind the About window, and goes on only if it was going. */
-  function openAbout() {
-    if (!el.about.hidden) return;
-    el.about.hidden = false;
+  function openAbout(e) {
+    /* closing gives focus back: after a mouse click, Space should go to the tour */
+    if (e.detail) el['btn-about'].blur();
+    el.about.showModal();
     resumeAfterAbout = !Sim.state.paused;
     Sim.pause();
     paint(true);
   }
-  function closeAbout() {
-    if (el.about.hidden) return;
-    el.about.hidden = true;
+  function afterAbout() {
     if (resumeAfterAbout) Sim.play();
     paint(true);
   }
@@ -181,6 +182,13 @@
     Sim.state.hold = !!id;
   }
 
+  function unpin() {
+    if (!pinnedDistrict) return;
+    setPin(null);
+    writeCurrent();
+    paint(true);
+  }
+
   /* The card for where the van is now. */
   function writeCurrent() {
     if (activeStation === 'done') writeDone();
@@ -225,7 +233,7 @@
       return;
     }
     el['stage-body'].textContent = 'Nothing about the network changed between them. ' +
-      'The difference is entirely ' + (s.edgeHit ? 'DNS and the connection' : 'DNS, the connection and the cache') +
+      'The difference is entirely ' + (s.startInputs.edgeHit ? 'DNS and the connection' : 'DNS, the connection and the cache') +
       ' being warm the second time — ' +
       'which is why a cold first visit is the only one worth measuring. Move a slider and press Run again.';
   }
@@ -235,7 +243,7 @@
     writeCard(d, Sim.state.station);
     if (pin) {
       el['stage-chip'].textContent = 'pinned';
-      el['stage-tag'].textContent = d.tag + ' · tap empty ground to resume';
+      el['stage-tag'].textContent = d.tag + (isMobile() ? ' · tap its name under Stations to resume' : ' · press Esc to resume');
       if (isMobile()) setSheet(true);
     }
     updateChips();
@@ -374,14 +382,8 @@
     run: function () { Sim.run(); paint(true); },
     resetAll: function () { Sim.replayTour(); Sim.run(); paint(true); },
     reducedMotion: reducedMotion,
-    closeAbout: closeAbout,
     showDistrict: showDistrict,
-    unpin: function () {
-      if (!pinnedDistrict) return;
-      setPin(null);
-      writeCurrent();
-      paint(true);
-    },
+    unpin: unpin,
     activeDistrict: function () { return pinnedDistrict || activeDistrict; },
     takeFlyTo: function () { var f = flyTo; flyTo = null; return f; },
     el: el

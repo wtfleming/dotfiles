@@ -106,14 +106,16 @@
         ? 'fits in the initial window: one burst'
         : rounds + ' slow-start rounds to open the window' + (p.reuse ? ' again, after sitting idle' : ''));
 
+    /* the first byte lands this far into the transfer */
+    phases[phases.length - 1].firstByteMs = rtt / 2;
+
     phase('render', 'Parse and paint', 25 + p.payloadKB * 0.12, 0,
       'indicative: depends on the page, not the network');
 
     /* --- derived ---------------------------------------------------------- */
 
-    var total = 0, ttfb = 0, i;
+    var total = 0, i;
     for (i = 0; i < phases.length; i++) {
-      if (phases[i].id === 'transfer') ttfb = total + rtt / 2;
       if (phases[i].id === 'render') break;
       total += phases[i].ms;
     }
@@ -122,7 +124,6 @@
 
     return {
       phases: phases,
-      ttfb: ttfb,
       total: total + renderMs,
       network: total,
       handshake: handshake,

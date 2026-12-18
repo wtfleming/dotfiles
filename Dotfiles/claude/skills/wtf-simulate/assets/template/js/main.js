@@ -59,6 +59,8 @@
       layout.panel = 0;
       layout.sheet = panelHidden ? 0 : (elPanel.getBoundingClientRect().height || 0);
       setVar('--dock-h', Math.round(layout.dock - 12) + 'px');
+      /* a short screen has less room under the HUD than the sheet asks for */
+      setVar('--sheet-room', Math.max(0, Math.floor(viewH - layout.top - layout.dock + 12)) + 'px');
       setVar('--sheet-h', Math.round(layout.sheet) + 'px');
     } else {
       layout.sheet = 0;
@@ -324,15 +326,13 @@
     if (e.key === ' ' && e.target.matches('button, input[type="checkbox"]')) return;   /* it presses that control */
     /* leave browser shortcuts alone: Cmd+R must reload, not reset the town */
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!document.getElementById('about').hidden) {   /* the tour is out of sight, so only Escape acts */
-      if (e.key === 'Escape') UI.closeAbout();
-      return;
-    }
+    if (document.getElementById('about').open) return;   /* the tour is out of sight */
     switch (e.key.toLowerCase()) {
       case ' ': e.preventDefault(); Sim.toggle(); UI.paint(true); break;
       case 's': Sim.step(); break;
       case 'r': UI.resetAll(); break;
       case 'f': setFollow(!follow); break;
+      case 'escape': UI.unpin(); break;
       case 'l':
         var lb = document.getElementById('labels');
         lb.checked = !lb.checked;

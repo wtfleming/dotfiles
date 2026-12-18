@@ -64,7 +64,7 @@
     lastTotal: 0,
     firstTotal: 0,           // what the run's first trip was charged
     firstByteMs: 0,          // when this trip's first byte arrived, once transfer is charged
-    startInputs: '',
+    startInputs: null,       // the model controls as the run began
     inputsMoved: false,      // a model control changed since the run began
 
     /* ---- pacing ---- */
@@ -97,19 +97,12 @@
      This prices the trip under way, so it must not read what that trip has
      warmed for the next one. */
   function planNow() {
-    return Net.compute({
-      rttMs: state.rttMs,
-      mbps: state.mbps,
-      payloadKB: state.payloadKB,
-      tls13: state.tls13,
-      warmDns: state.trip.warmDns,
-      reuse: state.trip.reuse,
-      edgeHit: state.charged && state.charged.edge != null
-        ? state.hitThisTrip : state.edgeHit || state.warmEdge,
-      serverMs: state.serverMs,
-      dbQueries: state.dbQueries,
-      dbMs: state.dbMs
-    });
+    var p = inputs();
+    p.warmDns = state.trip.warmDns;
+    p.reuse = state.trip.reuse;
+    if (state.charged && state.charged.edge != null) p.edgeHit = state.hitThisTrip;
+    else p.edgeHit = state.edgeHit || state.warmEdge;
+    return Net.compute(p);
   }
 
   function phaseOf(plan, id) {
@@ -125,22 +118,31 @@
     var total = 0, ttfb = 0;
     plan.phases.forEach(function (p) {
       var paid = state.charged && state.charged[p.id] != null;
-      if (p.id === 'transfer') ttfb = paid ? state.firstByteMs : total + state.rttMs / 2;
+      if (p.id === 'transfer') ttfb = paid ? state.firstByteMs : total + p.firstByteMs;
       total += paid ? state.charged[p.id] : p.ms;
     });
     return { ttfb: ttfb, total: total };
   }
 
+  /* What the controls feed the model: planNow() prices it, recharge() watches it. */
   function inputs() {
-    return [state.rttMs, state.mbps, state.payloadKB, state.tls13, state.edgeHit,
-      state.serverMs, state.dbQueries].join();
+    return {
+      rttMs: state.rttMs,
+      mbps: state.mbps,
+      payloadKB: state.payloadKB,
+      tls13: state.tls13,
+      edgeHit: state.edgeHit,
+      serverMs: state.serverMs,
+      dbQueries: state.dbQueries,
+      dbMs: state.dbMs
+    };
   }
 
   function charge(id) {
     state.plan = planNow();
     var ph = phaseOf(state.plan, id);
     var ms = ph ? ph.ms : 0;
-    if (id === 'transfer') state.firstByteMs = state.elapsedMs + state.rttMs / 2;
+    if (id === 'transfer') state.firstByteMs = state.elapsedMs + ph.firstByteMs;
     state.charged[id] = ms;
     state.elapsedMs += ms;
     return ph;
@@ -150,7 +152,7 @@
      so its write-up can say "drag this and watch the bar". A pause at the start of
      a new leg is not a stop: stationIdx is 0 until the leg's first station. */
   function recharge() {
-    if (inputs() !== state.startInputs) state.inputsMoved = true;
+    if (!state.finished && JSON.stringify(inputs()) !== JSON.stringify(state.startInputs)) state.inputsMoved = true;
     var id = state.station;
     if (van.dwell <= 0 || van.stationIdx === 0 || !state.charged || state.charged[id] == null) return;
     if (id === 'edge') state.hitThisTrip = state.edgeHit || state.warmEdge;

@@ -41,7 +41,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 | **L** | toggle labels |
 | drag | pan · scroll: zoom · double-click: fit the whole town |
 | **+ − ⤢** | zoom controls on the left edge; **⤢** shows the whole town |
-| click a station | pin its write-up (click empty ground to resume). The tour waits at its next unread station meanwhile |
+| click a station | pin its write-up (**Esc**, its name in the panel again, or empty ground to resume). The tour waits at its next unread station meanwhile |
 
 The view starts zoomed in on the van and follows it, since that is where
 everything happens. Zooming out to the whole town is deliberate: the **⤢**

@@ -125,7 +125,9 @@ const want = (what, got, expected) => {
     await page.goto(url);
     await page.waitForFunction(() => window.Sim && window.UI && window.UI.el["sum-total"]);
     // Runs the simulation by hand, so no check waits on the clock: stops when `until` holds.
+    // No check here looks at the map, and drawing fourteen of them at once starves the rest.
     await page.evaluate(() => {
+      Renderer.draw = () => {};
       window.drive = (until) => {
         Sim.state.paused = false;
         for (let i = 0; i < 40000 && !until(); i++) Sim.update(0.05);
@@ -148,20 +150,34 @@ const want = (what, got, expected) => {
         drive(() => Sim.state.requests === 1 && !Sim.state.station);
         if (after) slide("rtt", 5);
         drive(() => Sim.state.finished);
-        return [text("stage-short").match(/against (.*) for/)[1], /Nothing about the network changed/.test(text("stage-body"))];
+        return [text("stage-short").match(/against (.*) for/)[1], /Nothing about the network changed/.test(text("stage-body")),
+          /entirely DNS and the connection being warm/.test(text("stage-body"))];
       }, [cacheHit, slideAfter]);
-      want("closing card, nothing touched", await run(false, false), ["725 ms", true]);
-      want("closing card, cache hit from the start", await run(true, false), ["547 ms", true]);
-      want("closing card, round trip moved after the first request", await run(false, true), ["725 ms", false]);
+      want("closing card, nothing touched", await run(false, false), ["725 ms", true, false]);
+      want("closing card, cache hit from the start", await run(true, false), ["547 ms", true, true]);
+      want("closing card, round trip moved after the first request", await run(false, true), ["725 ms", false, false]);
+    },
+    async closingCardLater() {
+      const page = await open();
+      want("closing card, controls moved after the end", await page.evaluate(() => {
+        drive(() => Sim.state.finished);
+        slide("rtt", 5);
+        UI.el.edgehit.click();
+        UI.showDistrict(World.districts[2], true);
+        UI.unpin();
+        return /Nothing about the network changed.*the connection and the cache being warm/.test(text("stage-body"));
+      }), true);
     },
     async totals() {
       const page = await open();
-      want("Complete against Spent, round trip moved at the Return Road", await page.evaluate(() => {
+      want("round trip moved after the Return Road: note before, note after, First byte, Complete is Spent", await page.evaluate(() => {
+        const noted = () => /for the settings as they are now/.test(text("sum-note"));
         drive(() => Sim.state.station === "transfer" && Sim.van.dwell <= 0);
+        const before = noted();
         slide("rtt", 300);
         drive(() => Sim.state.station === "render");
-        return text("sum-total") === text("hud-elapsed");
-      }), true);
+        return [before, noted(), text("sum-ttfb"), text("sum-total") === text("hud-elapsed")];
+      }), [false, true, "418 ms", true]);
     },
     async pin() {
       const page = await open();
@@ -174,6 +190,17 @@ const want = (what, got, expected) => {
       want("and the tour goes on after it", await page.evaluate(() => { UI.unpin(); return drive(() => Sim.state.station === "connect"); }), true);
       await chip("Records Hall");
       want("Run clears the pinned card", await page.evaluate(() => { UI.run(); return text("stage-name") !== "Records Hall" && text("stage-chip") !== "pinned"; }), true);
+    },
+    async pinByKeyboard() {
+      const page = await open();
+      const held = () => page.evaluate(() => Sim.state.hold);
+      for (const key of ["Enter", "Escape"]) {
+        await page.focus("#district-chips button:nth-child(3)");
+        await page.keyboard.press("Enter");
+        const pinned = await held();
+        await page.keyboard.press(key);
+        want(`pinned with Enter, released with ${key}`, [pinned, await held()], [true, false]);
+      }
     },
     async keys() {
       const page = await open();
@@ -190,7 +217,9 @@ const want = (what, got, expected) => {
     },
     async about() {
       const page = await open();
-      const state = () => page.evaluate(() => [Sim.state.paused, document.getElementById("about").hidden, Sim.state.requests]);
+      // The dialog's close event comes a task after it closes, so let two frames pass.
+      const state = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() =>
+        done([Sim.state.paused, !document.getElementById("about").open, Sim.state.requests])))));
       await page.evaluate(() => { drive(() => Sim.state.requests === 1); Sim.play(); });
       await page.click("#btn-about");
       want("About pauses the tour", await state(), [true, false, 1]);
@@ -199,7 +228,17 @@ const want = (what, got, expected) => {
       want("shortcuts behind About", await state(), [true, false, 1]);
       await page.keyboard.press("Escape");
       want("closing About resumes the tour", await state(), [false, true, 1]);
-      await page.evaluate(() => Sim.pause());
+      await page.keyboard.press("Space");
+      want("Space after About was clicked open", await state(), [true, true, 1]);
+      await page.focus("#btn-about");
+      await page.keyboard.press("Enter");
+      const focus = [];
+      for (let i = 0; i < 4; i++) {
+        focus.push(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest("#about")));
+        await page.keyboard.press("Tab");
+      }
+      want("focus stays in About", focus, [true, true, true, true]);
+      await page.keyboard.press("Escape");
       await page.click("#btn-about");
       await page.click("#about-close");
       want("closing About leaves a paused tour paused", await state(), [true, true, 1]);
@@ -224,11 +263,11 @@ const want = (what, got, expected) => {
     async afterTheEnd() {
       const page = await open();
       const end = () => page.evaluate(() => drive(() => Sim.state.finished));
-      const going = () => page.evaluate(() => [Sim.state.finished, Sim.state.paused, Sim.state.requests]);
+      const going = () => page.evaluate(() => [Sim.state.finished, Sim.state.requests]);   // S pauses again at the first station
       for (const [what, act] of [["Space", () => page.keyboard.press("Space")], ["the play button", () => page.click("#btn-play")], ["S", () => page.keyboard.press("s")]]) {
         await end();
         await act();
-        want(`${what} after the end`, await going(), [false, false, 0]);
+        want(`${what} after the end`, await going(), [false, 0]);
       }
     },
     async keptCopy() {
@@ -248,7 +287,8 @@ const want = (what, got, expected) => {
     async stepThenRun() {
       const page = await open();
       want("Run after stepping", await page.evaluate(() => {
-        while (!Sim.state.finished) { Sim.step(); for (let i = 0; i < 40000 && !Sim.state.paused; i++) Sim.update(0.05); }
+        for (let n = 0; n < 100 && !Sim.state.finished; n++) { Sim.step(); for (let i = 0; i < 40000 && !Sim.state.paused; i++) Sim.update(0.05); }
+        if (!Sim.state.finished) return "never finished";
         Sim.run();
         for (let i = 0; i < 2000 && Sim.state.station !== "resolve"; i++) Sim.update(0.05);
         return Sim.state.paused;
@@ -261,6 +301,8 @@ const want = (what, got, expected) => {
         body: `tls13.checked = false; edgehit.checked = true; follow.checked = false;\n` + require("fs").readFileSync(process.argv[2] + "/js/iso.js", "utf8") }));
       await page.goto(url);
       want("boxes the browser restored", await page.evaluate(() => [Sim.state.tls13, Sim.state.edgeHit]), [false, true]);
+      await page.keyboard.press("f");   // turns Follow on only if the camera had it off
+      want("Follow after F, restored unticked", await page.isChecked("#follow"), true);
     },
   };
   for (const [w, h] of [[390, 844], [360, 640], [768, 1024], [844, 390]]) jobs[`zoomer${w}x${h}`] = async () => {
@@ -270,7 +312,21 @@ const want = (what, got, expected) => {
       if (sheet === "dismissed") await page.evaluate(() => UI.el["btn-panel"].click());
       for (const settings of ["closed", "open"]) {
         if (settings === "open") await page.evaluate(() => UI.el["btn-tune"].click());
-        await page.waitForTimeout(400);   // the sheet slides for 180 ms
+        // The sheet slides, and the page measures it again as it does: wait until nothing has moved for five frames.
+        await page.evaluate(() => new Promise((done) => {
+          let last = "", still = 0;
+          const look = () => {
+            const now = ["inspector", "dock", "hud", "zoomer"].map((id) => JSON.stringify(document.getElementById(id).getBoundingClientRect())).join();
+            still = now === last && !document.getElementById("inspector").getAnimations().length ? still + 1 : 0;
+            last = now;
+            if (still < 5) requestAnimationFrame(look); else done();
+          };
+          look();
+        }));
+        want(`sheet at ${w}x${h}, ${sheet}, settings ${settings}, covered by the HUD`, await page.evaluate(() => {
+          const sheet = document.getElementById("inspector").getBoundingClientRect();
+          return sheet.height > 0 && sheet.top < document.getElementById("hud").getBoundingClientRect().bottom;
+        }), false);
         want(`zoom buttons at ${w}x${h}, sheet ${sheet}, settings ${settings}, cover`, await page.evaluate(() => {
           const z = document.getElementById("zoomer"), a = z.getBoundingClientRect();
           if (getComputedStyle(z).visibility === "hidden") return [];
@@ -279,12 +335,14 @@ const want = (what, got, expected) => {
             return b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
           });
         }), []);
+        // Hidden buttons cover nothing, so check that they show where there is room.
+        if (sheet === "closed" && settings === "closed") want(`zoom buttons shown at ${w}x${h}`, await page.isVisible("#zoomer"), h > 400);
         if (settings === "open") await page.evaluate(() => UI.el["btn-tune"].click());
       }
     }
   };
   await Promise.all(Object.entries(jobs).map(([name, job]) => job().catch((e) => console.log(`${name}: ${e.message}`))));
-  if (checks !== 48) console.log(`${checks} checks ran, not 48`);
+  if (checks !== 82) console.log(`${checks} checks ran, not 82`);
   await browser.close();
 })().catch((e) => { console.log(e.message); process.exit(1); });
 JS
