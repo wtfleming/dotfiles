@@ -42,7 +42,8 @@ In a monorepo with several apps and none named, ask which one.
 
 ## 2. Use it
 
-Start the app the way its own docs say, following them exactly. A step that fails or that you
+Work in a copy of the app in a scratch directory, uncommitted edits included, so an install or a
+build leaves nothing in the user's tree. Start it the way its own docs say, following them exactly. A step that fails or that you
 had to guess is the first finding. If the project has a skill that starts it, use that. Then
 do each journey as a user would, and write down what you saw:
 
@@ -57,8 +58,8 @@ Skip what the app cannot have: a static page has no saved data to lose.
 
 Run it locally, with made-up data and a throwaway database. Never point it at production, a
 shared service or a real account, and make sure nothing can send an email, a message or a
-payment. Starting an app runs its code and its install scripts: if the user did not write it,
-ask first.
+payment. Starting an app, its tests or its tools runs its code and its install scripts: if the user did
+not write it, ask first, and run none of it if they decline.
 
 If it cannot be run here, say why, carry on from the code, and mark each finding **read, not
 seen**.
@@ -72,7 +73,7 @@ Follow each journey through the code, then look at what using the app does not s
 - **Failure:** what the user sees when something the app depends on is slow, down or wrong
 - **Trust:** where outside input enters, and what guards it. Note what you see in passing. A
   proper hunt is `wtf-security-audit`.
-- **Tests:** run them. A check the docs name counts, wherever it lives. Which
+- **Tests:** run them in the copy, if step 2 allows running this code. A check the docs name counts, wherever it lives. Which
   journeys from step 1 would break without one failing?
 - **Upkeep:** dependencies that are abandoned or have known holes, from the ecosystem's own
   audit command; the code each change has to fight
@@ -115,7 +116,8 @@ keep the numbers and anything the user wrote, and add what is new.
 
 **Keep holes out of a public file.** Never write a secret's value anywhere: name the key. If
 someone outside could exploit a problem today, leave it out of the file and tell the user in
-chat, unless `gh repo view --json visibility` says the repo is private. Put one line in the
+chat, unless `gh repo view <owner>/<name> --json visibility`, with the reviewed app's own remote,
+says it is private. No answer counts as public. Put one line in the
 file: "N security problems reported separately."
 
 Write for a person, per `~/.claude/skills/wtf-humanize-text/SKILL.md`, except inside the
@@ -175,7 +177,7 @@ hours.
 
 Open every `path:line` in the file again and confirm it says what the task claims. Read each
 prompt as an agent that knows nothing else: could it find the problem and tell when it is
-fixed? Last of all, stop what you started and remove the test data you made.
+fixed? Last of all, stop what you started and remove the copy.
 
 In chat, give the path, the overall verdict, the three worst problems in a line each, anything
 kept out of the file, and what you could not run. Say which tasks are risky enough for
