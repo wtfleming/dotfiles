@@ -448,7 +448,8 @@
        It goes on whichever flank faces the camera — in this projection both +x
        and +y lean toward it, so the side whose perpendicular has px + py > 0 is
        the visible one, and painting on the other is painting on the far wall. */
-    var frac = s.plan && s.plan.total ? Math.min(1, s.elapsedMs / s.plan.total) : 0;
+    var total = s.plan ? Sim.tripNow(Sim.planNow()).total : 0;
+    var frac = total ? Math.min(1, s.elapsedMs / total) : 0;
     var px = -hy, py = hx;
     var side = (px + py) > 0 ? 1 : -1;
     var gx = v.x - hx * 0.35 + px * side * 0.63;

@@ -21,8 +21,8 @@ For: the 3–7 headline numbers; clicking one picks the metric the main chart sh
 - Button with `aria-pressed`, visible `focus-visible` ring on the inner fill.
 - Exact value in `title`/tooltip when the tile shows a compact number.
 - Trap: an underline or left edge to mark selection reads as a heavy marker. Use the fill.
-- Trap: a partial period compared with a full one ("today so far" vs "yesterday") as a red delta. Show the
-  comparison value neutrally ("94% yesterday") until the period closes.
+- Trap: a partial period compared with a full one ("today so far" vs all of last Monday) as a red delta. Show the
+  comparison value neutrally ("94% last Mon") until the period closes.
 
 ## Target tiles: nested card and tick bar
 

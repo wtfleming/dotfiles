@@ -44,7 +44,7 @@ export function Delta({ cur, prev, format = int, min = 5, tone = 'up', vs }: { c
   return (
     <span className="inline-flex items-center gap-1.5 text-[12px] tabular-nums" data-tip={`${vs ?? 'Previous period'}: ${format(prev)}`}>
       <span className={`font-medium ${tone === 'neutral' ? 'text-muted' : good ? 'text-up' : 'text-down'}`}>{text}</span>
-      {vs && <span className="text-muted">{vs}</span>}{/* one or two words: "vs Sep", "yesterday" */}
+      {vs && <span className="text-muted">{vs}</span>}{/* one or two words: "vs Sep", "last Mon" */}
     </span>
   );
 }
@@ -54,10 +54,12 @@ export function Delta({ cur, prev, format = int, min = 5, tone = 'up', vs }: { c
 
 ```ts
 /** Previous window for a range starting at local midnight `start` and ending at `end` (now, for "last N days"):
- *  the same number of days right before it, cut at the same elapsed time. Today 00:00–15:00 → yesterday 00:00–15:00. */
+ *  the same number of days right before it, cut at the same elapsed time. One day goes back a week instead, to the
+ *  same weekday: Monday 00:00–15:00 → last Monday 00:00–15:00. */
 export function previousWindow(start: number, end: number, days: number, midnightOf: (daysBefore: number) => number) {
-  const prevStart = midnightOf(days);                       // local midnight `days` days before `start` (DST-safe)
-  return { start: prevStart, end: Math.min(start, prevStart + (end - start) + 1) };
+  const back = days === 1 ? 7 : days;
+  const prevStart = midnightOf(back);                       // local midnight `back` days before `start` (DST-safe)
+  return { start: prevStart, end: Math.min(midnightOf(back - days), prevStart + (end - start) + 1) };
 }
 ```
 

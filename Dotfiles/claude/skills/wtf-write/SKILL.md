@@ -65,6 +65,8 @@ Then hold to these:
   would accept needs no source. A number, date, quote, version, price or product behaviour
   always does, even when you are sure of it. Arithmetic on sourced numbers is fine if the
   text shows it. An article carries no gap markers: ask in the hand-over.
+- **A code sample claims that it runs.** Run each one as printed, in a scratch directory, when
+  that is safe, and fix the text from what happens. List any you did not run in the hand-over.
 - **Code shows what is written, not what happens in production.** Traffic, latency and how
   often something fails need a measurement or the user's word.
 - **Experience and opinion belong to the user.** Never write "I tested" or "we found", or
@@ -131,6 +133,7 @@ Otherwise return the text. After it, in a few lines and only where there is some
 - **Assumed:** the reader and the job, if you chose them.
 - **Needs you:** each open question, and where its answer goes.
 - **Left out:** what was asked for and has no source.
+- **Not run:** each command or code sample you did not run, and why.
 
 ---
 

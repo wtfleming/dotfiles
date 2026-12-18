@@ -110,7 +110,8 @@ jobs:
 
       # wtf-simulate's smoke.mjs does what each write-up tells the reader to do, so its failure
       # modes are a slider that does not move the number the text says it will, and a page that
-      # rolls dice, passed as fine.
+      # rolls dice, passed as fine. The template is copied into every new explainer, so it is also
+      # driven as a reader would: sliders moved halfway, stations pinned, keys, phone widths.
       - name: simulate smoke test
         run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" Dotfiles/claude/tests/simulate-smoke.sh
 

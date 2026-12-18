@@ -86,7 +86,8 @@ request is read and before step 3, since the ledger that holds `spec.md` is keye
    its expectations off the implementation.
 
    Walk each criterion against the input-boundary and choice rows of verify's negative-case
-   catalogue (`~/.claude/skills/wtf-code-verify/references/expectations.md`). An edge
+   catalogue (`~/.claude/skills/wtf-code-verify/references/expectations.md`), and against its
+   unusual-use rows where the change is something a person operates. An edge
    where the request, an existing test, a type or a documented contract already settles
    the answer needs nothing; what the code happens to do today does not settle it. Where two
    answers are defensible — ranges that touch, which duplicate wins, a rounding tie —
@@ -105,7 +106,7 @@ request is read and before step 3, since the ledger that holds `spec.md` is keye
    | Budget | Default |
    | ------ | ------- |
    | review fix rounds | 3 |
-   | highest verify tier | 1 — tiers 2–3 boot services or a browser unattended |
+   | highest verify tier | 1, or 3 where the change alters what a user sees or does on a screen — tiers 2–3 boot services or a browser unattended, so say why when proposing 3 |
    | verify fix rounds | 2 |
    | babysit rounds | 3 |
    | PR state | ready, or draft with `--draft` |

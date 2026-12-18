@@ -164,6 +164,10 @@ current number; thirty days at daily rollup tells you whether it is climbing. A 
 window and a look at the trend gets most of the way, and anomaly functions in the vendor's
 own query language get the rest. Do not reach for a forecasting model.
 
+**Compare like hours with like.** Most traffic has a daily and a weekly cycle, which a daily
+rollup hides. Set a reading beside the same hour a week earlier before calling it a rise, a
+drop or a normal range: a Monday morning climb looks like a regression next to Sunday night.
+
 **Prefer the narrowest series that still answers the question.** Service-wide request rate
 does not tell you about the one endpoint the diff touched, and a trajectory built on it
 will be refuted by the first person who reads it.
@@ -210,6 +214,10 @@ opposite consequences. Treat them as opposite:
 
 - **A reading that contradicts the chain** refutes it. Say which reading, with its query
   and window.
+- **An empty result is not a zero.** A mistyped filter, an uninstrumented path and an expired
+  retention window all look like "no traffic". Before one refutes anything, run the same
+  query on a path known to be busy, and check the filter's value exists. If you cannot show
+  the query would have seen traffic, it is no reading.
 - **No reading available** leaves the chain unsettled. It stays in the report as unsettled,
   and it names which of the four questions went unanswered and why — vendor not reachable,
   path not instrumented, or service not mapped.

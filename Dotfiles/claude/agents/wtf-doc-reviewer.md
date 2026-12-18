@@ -48,6 +48,9 @@ much traffic or data there is, what already exists or does not. Check each:
 Each claim ends **holds**, **false** (with the evidence), or **not checked
 here** (with why). Do not grade one you did not check.
 
+For each false claim, find what in the proposal rests on it and say so in the finding. One
+the design depends on is **Blocking**; one nothing rests on is a correction to the text.
+
 ## 3. Judge the proposal
 
 Only where the proposal has the surface — a checklist filled in for its own
@@ -93,7 +96,7 @@ sake is the shape of a review with nothing to say.
 ## Claims checked
 | Claim | Verdict | Evidence |
 |---|---|---|
-| "<quoted>" | false | `path:line` — <what it actually does> |
+| "<quoted>" | false | `path:line` — <what it actually does>; <what in the proposal rests on it, or "nothing does"> |
 
 ## Coverage
 - **Code read:** <files and areas>

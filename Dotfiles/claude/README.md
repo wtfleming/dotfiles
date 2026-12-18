@@ -202,6 +202,24 @@ questions and the understanding has to be there. Its reading map uses
 The list of questions comes from Edward Anderson's
 [How I stopped dreading 9000-line PRs](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer).
 
+### The whole app
+
+`wtf-app-review` answers "what is wrong with this app?" and saves the answer as a Markdown file
+of tasks. The other reviews take a change or one area, and none of them leaves a list to work
+through. It came from a one-line prompt that asked for the same thing.
+
+- It writes down what the app is for and who uses it before it looks for problems, so a
+  personal tool is not told to add rate limiting.
+- It uses the app before it reads the code. A journey that dead-ends is easy to see and hard to
+  read.
+- Each task carries the block for an agent that `reference/review-posting.md` defines. The block
+  tells the agent to confirm the problem first, because the file goes out of date.
+- A hole that someone could exploit today stays out of the file unless the repo is known to be private.
+
+It runs in the main conversation, with no fan-out of agents. `wtf-ship-it` does not call it: a
+run there may not widen its change past the spec, and most of what a whole-app review finds is
+older than the change. It works the other way, by naming the tasks risky enough for `wtf-ship-it`.
+
 ### The agents
 
 | Agent | Role |
@@ -325,9 +343,10 @@ Adapted from [learnscape](https://github.com/LaurentiuGabriel/learnscape)
 (MIT). The PacketPost template under `assets/template/` is vendored from
 upstream **with local fixes** where review found defects — `main.js`
 (browser-shortcut and pinch guards, fly-to that arrives, opening paused under
-reduced motion, fewer pixels on a slow device), `sim.js` (tour completion aware of the cache-hit branch),
-`ui.js` (pinned card and live plan, the reduced-motion HUD note), `index.html`
-(ledger wording) — so refreshing those files from
+reduced motion, fewer pixels on a slow device, zoom buttons and status strip clear of the phone sheet, Space after a click, shortcuts off behind the About window),
+`sim.js` (tour completion aware of the cache-hit branch, totals as charged, stops that wait while a station is
+pinned, play and step after the end, one list of model inputs), `ui.js` (pinned card and live plan, the reduced-motion HUD note, the closing card's comparison, the request counter, the tour paused behind About, why a request still hits the cache), `index.html`
+and `model.js` (ledger wording, About as a real dialog, the first-byte rule in one place), `styles.css` (the gear on phones only) — so refreshing those files from
 upstream silently reverts the fixes; the skill directory's git history is
 the divergence record. The skill's build order still has projects copy the
 engine files rather than rewrite them. Local additions: a generalized
@@ -950,11 +969,13 @@ hands it to `wtf-babysit-pr`.
 
 It composes by reference rather than by invoking the other skills, and replaces only the
 points where each would hand back to you — the table under *The authority this run
-carries* names them. Three choices carry the design:
+carries* names them. Four choices carry the design:
 
 - **The spec is the one independent check.** Review agents start cold and never see it,
   and verification would otherwise read its expectations off the implementation, so every
   acceptance criterion becomes at least one verify row.
+- **A change to a screen is proposed at verify tier 3**, the only tier that opens a browser.
+  At the default of 1, nothing in the run would use the screen. You confirm it at intake.
 - **Loops end on the fix round's own rules**, not just a count: only Criticals and
   Warnings drive another round, and a Critical in lines the last fix wrote — or a defect
   that comes back — means rethink, recorded for you rather than patched again.

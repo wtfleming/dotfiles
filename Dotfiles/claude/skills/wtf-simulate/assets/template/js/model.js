@@ -10,7 +10,9 @@
  *   Genuinely computed  the whole waterfall — handshake round trips, TCP slow
  *                       start, transfer time, time to first byte, the total.
  *   Assumed             the resolver sits as far away as the edge; the origin
- *                       sits twice as far; headers cost 800 bytes.
+ *                       sits twice as far; headers cost 800 bytes;
+ *                       a reused connection has sat idle, so it goes through
+ *                       slow start again.
  *   Indicative          parse-and-paint time, which depends on the page more
  *                       than on the network.
  */
@@ -70,7 +72,7 @@
     phase('secure', 'TLS handshake',
       p.reuse ? 0 : (p.tls13 ? rtt : 2 * rtt),
       p.reuse ? 0 : (p.tls13 ? 1 : 2),
-      p.reuse ? 'session resumed' : (p.tls13 ? 'TLS 1.3: one round trip' : 'TLS 1.2: two round trips'));
+      p.reuse ? 'connection reused, no handshake' : (p.tls13 ? 'TLS 1.3: one round trip' : 'TLS 1.2: two round trips'));
 
     /* --- asking for the thing -------------------------------------------- */
 
@@ -102,16 +104,18 @@
     phase('transfer', 'Response transfer', rtt / 2 + transferMs, 0.5 + (rounds - 1),
       rounds === 1
         ? 'fits in the initial window: one burst'
-        : rounds + ' slow-start rounds to open the window');
+        : rounds + ' slow-start rounds to open the window' + (p.reuse ? ' again, after sitting idle' : ''));
+
+    /* the first byte lands this far into the transfer */
+    phases[phases.length - 1].firstByteMs = rtt / 2;
 
     phase('render', 'Parse and paint', 25 + p.payloadKB * 0.12, 0,
       'indicative: depends on the page, not the network');
 
     /* --- derived ---------------------------------------------------------- */
 
-    var total = 0, ttfb = 0, i;
+    var total = 0, i;
     for (i = 0; i < phases.length; i++) {
-      if (phases[i].id === 'transfer') ttfb = total + rtt / 2;
       if (phases[i].id === 'render') break;
       total += phases[i].ms;
     }
@@ -120,7 +124,6 @@
 
     return {
       phases: phases,
-      ttfb: ttfb,
       total: total + renderMs,
       network: total,
       handshake: handshake,

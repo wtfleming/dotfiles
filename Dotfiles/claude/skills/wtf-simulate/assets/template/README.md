@@ -34,14 +34,14 @@ python3 -m http.server --bind 127.0.0.1 8000
 
 | | |
 |---|---|
-| **Space** | play / pause (holds a reading stop indefinitely) |
+| **Space** | play / pause (holds a reading stop indefinitely); starts a new run once the last one is over |
 | **S** | advance exactly one station |
 | **R** | reset and replay the slow tour |
 | **F** | toggle camera follow |
 | **L** | toggle labels |
 | drag | pan · scroll: zoom · double-click: fit the whole town |
 | **+ − ⤢** | zoom controls on the left edge; **⤢** shows the whole town |
-| click a station | pin its write-up (click empty ground to resume) |
+| click a station | pin its write-up (**Esc**, its name in the panel again, or empty ground to resume). The tour waits at its next unread station meanwhile |
 
 The view starts zoomed in on the van and follows it, since that is where
 everything happens. Zooming out to the whole town is deliberate: the **⤢**
@@ -94,7 +94,8 @@ that arithmetic. It lives in `js/model.js`, about 160 lines, and it is worth
 reading on its own.
 
 **Assumed:** that the resolver sits as far away as the edge; that the origin
-sits twice as far as the edge; that headers cost 800 bytes compressed; that one
+sits twice as far as the edge; that headers cost 800 bytes compressed; that a
+reused connection has sat idle, so it goes through slow start again; that one
 connection carries everything. A real page opens several connections and fetches
 dozens of files over them — this is one request, deliberately.
 
@@ -124,7 +125,7 @@ js/main.js          camera, input, frame loop
 distances along them to station ids. `Sim` fires a station handler when the van
 arrives, which is where the model is charged for that stage. Moving a slider while
 the van is still at that stop charges it again. The van's gauge is
-drawn from `elapsedMs / plan.total`, so it is the actual budget spent, and the
+drawn from `elapsedMs` over `Sim.tripNow().total`, so it is the actual budget spent, and the
 crates in its bed are the actual byte count.
 
 The one branch in the whole town lives in `Sim.advanceRoute()`: on a cache hit
@@ -140,21 +141,29 @@ van you are meant to be watching.
 
 ## Verifying a change
 
-```
-# One file at a time: `node --check js/*.js` only checks the first one.
-fail=0; for f in js/*.js; do node --check "$f" || fail=1; done; test "$fail" -eq 0
+Check the syntax one file at a time, because `node --check js/*.js` only checks the
+first one:
 
-# Then serve it and run the skill's smoke test. Kill the server after: a stale
-# listener on the port makes the smoke test pass against the wrong code.
-python3 -m http.server --bind 127.0.0.1 8000 & pid=$!
-trap 'kill "$pid" 2>/dev/null' EXIT
-sleep 1
-if kill -0 "$pid" 2>/dev/null; then
-  node ~/.claude/skills/wtf-simulate/scripts/smoke.mjs http://127.0.0.1:8000/
-else
-  echo "FAIL: server did not start (port 8000 busy?)" >&2
-  false
-fi
+```
+fail=0; for f in js/*.js; do node --check "$f" || fail=1; done; test "$fail" -eq 0
+```
+
+Then serve it and run the skill's smoke test. The parentheses stop the server
+when the test ends: a stale listener on the port makes the smoke test pass
+against the wrong code.
+
+```
+(
+  python3 -m http.server --bind 127.0.0.1 8000 & pid=$!
+  trap 'kill "$pid" 2>/dev/null' EXIT
+  sleep 1
+  if kill -0 "$pid" 2>/dev/null; then
+    node ~/.claude/skills/wtf-simulate/scripts/smoke.mjs http://127.0.0.1:8000/
+  else
+    echo "FAIL: server did not start (port 8000 busy?)" >&2
+    false
+  fi
+)
 ```
 
 The smoke test fails on any console error, steps the van through every station,

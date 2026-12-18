@@ -116,6 +116,8 @@ Also, from `references/expectations.md`:
 
 - **What a run leaves behind is an observable.** Snapshot the state, run, diff it — a
   handler that validates after it writes returns the same 400 either way.
+- **Where a person operates it, take rows from the catalogue's unusual-use group**: a setting
+  changed halfway, Back, a second run. Nothing is refused there, so the kinds above miss them.
 - **One row per independently checkable clause.** Rows that share a command are not
   one row.
 - **Where the change states an invariant, the row is the property**, over generated input.

@@ -136,10 +136,10 @@
   </div>
 </footer>
 
-<div class="modal" id="about" hidden>
+<dialog class="modal" id="about" aria-labelledby="about-title">
   <div class="modal-card">
     <button class="modal-close" id="about-close" aria-label="Close">×</button>
-    <h2>What this is</h2>
+    <h2 id="about-title">What this is</h2>
     <p>PacketPost is an isometric town where every station is one stage of a single web request.
        A van leaves the browser desk with nothing but a URL: it gets an address at the
        Name Registry, a connection at the Handshake Yard and keys at the Certificate Vault,
@@ -160,7 +160,8 @@
        latency-bound / bandwidth-bound verdict all fall out of that arithmetic. It is all in
        <code>js/model.js</code>, about 160 lines.</p>
     <p><strong>Assumed:</strong> that the resolver sits as far away as the edge; that the
-       origin sits twice as far as the edge; that headers cost 800 bytes compressed; that one
+       origin sits twice as far as the edge; that headers cost 800 bytes compressed; that a
+       reused connection has sat idle, so it goes through slow start again; that one
        connection carries everything (a real page opens several and fetches dozens of files
        over them).</p>
     <p><strong>Indicative:</strong> parse and paint, which depends far more on the page than
@@ -185,13 +186,13 @@
     <h2>Controls</h2>
     <ul>
       <li><b>Space</b> play / pause · <b>S</b> advance one station · <b>R</b> reset and replay the tour · <b>F</b> follow camera · <b>L</b> labels</li>
-      <li>Drag to pan, scroll to zoom, click any station for its write-up.</li>
+      <li>Drag to pan, scroll to zoom, click any station to pin its write-up, and press <b>Esc</b> to let the tour go on.</li>
       <li>The view starts close on the van and rides with it. The <b>⤢</b> button on the left,
           or a double-click on the map, pulls back to the whole town.</li>
     </ul>
     <p class="fine">Built from the isometric-explainer skill. All code and copy original.</p>
   </div>
-</div>
+</dialog>
 
 <script src="js/iso.js"></script>
 <script src="js/model.js"></script>
