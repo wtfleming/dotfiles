@@ -395,5 +395,6 @@ An honest three-of-six is useful; a silent three-of-six is misleading.
 The "valid input whose answer is a choice" cases and the circular-golden rule are
 adapted from GSD Core's edge-probe and verifier references (MIT, see
 `~/.claude/reference/LICENSE-gsd`). The interrupted open and close comes from Emil
-Kowalski's `interrupt-ui` (MIT, github.com/emilkowalski/skills). The one-fault rule is adapted from Claude-BugHunter's
-layer-ordering trap (CC BY 4.0, see `~/.claude/reference/LICENSE-bughunter`).
+Kowalski's `interrupt-ui` (MIT, see `~/.claude/skills/wtf-ui-design/LICENSE`). The
+one-fault rule is adapted from Claude-BugHunter's layer-ordering trap (CC BY 4.0, see
+`~/.claude/reference/LICENSE-bughunter`).

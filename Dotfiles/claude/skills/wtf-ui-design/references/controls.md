@@ -13,14 +13,16 @@ you type, and how should it rank results?" Then read the project: what exists, w
 uses this piece and how often. Those decide which findings fit. With no project to read, write down what you assume.
 Ask only if two readings would send you to different products.
 
-## 2. Pick 4 to 6 to look at
+## 2. Pick 4 to 6 to look at, and a guideline
 
 - two or three products known for doing this well
 - one from somewhere else with the same problem: the operating system, a native app, a game, a physical object
 - one open-source implementation, for exact values and the edge cases someone already hit
-- the accessibility pattern (WAI-ARIA APG) or the platform's guideline, for the keys and focus people expect
 
-One can fill two of these. Many well-known products sit behind a login. The public demo of a component library is a
+On top of those, read the accessibility pattern (WAI-ARIA APG) or the platform's guideline, for the keys and focus
+people expect.
+
+One product can fill two of these, but count it once. Many well-known products sit behind a login. The public demo of a component library is a
 fair stand-in, and the answer says that is what it was. Stop when another one would change nothing.
 
 ## 3. Use each one
@@ -54,6 +56,10 @@ Only look: no accounts or payments, and nothing sent to anyone. Typing into a pu
 command they offer gets run. When something is behind a login, use its maker's docs or videos. When there is nothing,
 swap in another and list it as not checked. Screenshots and notes go in the scratch directory.
 
+With no browser, work from source and docs, and list what you could not use yourself under *Not checked*. With no
+network either, don't keep swapping: say so first, give the recommendation as **my judgement**, and list every product
+you would have opened under *Not checked*.
+
 ## 4. Compare
 
 - **Everyone does it:** a habit people already have. Follow it, unless you can give the reason not to in a sentence.
@@ -74,5 +80,12 @@ Give one recommendation, not a list of options:
 3. **Skip:** what looks good there and does not fit here, with the reason.
 4. **Not checked:** what you could not see for yourself.
 
-Name the one thing only a prototype, or watching people use it, would settle, if there is one. If the user only asked the question, stop here and
-leave their code alone. Otherwise build it, and check that it does what the recommendation says.
+Name the one thing only a prototype, or watching people use it, would settle, if there is one.
+
+Then, by how you got here:
+
+- **discovery.md sent you:** build nothing yet. Keep the recommendation for the contract and carry on from there.
+- **the user only asked the question:** stop, and leave their code alone.
+- **the user asked for this control to be built:** build it, and check that it does what the recommendation says.
+
+Adapted from Emil Kowalski's `ui-research` (MIT, see `LICENSE` in this skill).
