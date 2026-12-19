@@ -22,6 +22,8 @@
  *
  * 1366 is a small laptop, 768px tall: its first screenshot shows what falls below the first screen there.
  *
+ * Where a scene stays put while the page scrolls under it, it stops every half screen, and measures each caption where it showed.
+ *
  * What it could not measure is listed as "not checked", and is not a pass: text over a video, or inside an
  * svg or a shadow root, for example. It does not see hover, open menus, other states, placeholders or canvas text.
  *
@@ -39,6 +41,8 @@ const PHONE = 600;      // widths up to this are emulated as a touch phone
 const TAB = process.platform === 'darwin' && process.argv.includes('webkit') ? 'Alt+Tab' : 'Tab';   // Safari's Tab skips links and buttons
 const MAX_STOPS = 80;   // Tab stops before the focus walk gives up
 const MAX_LOOKS = 40;   // places to stop and photograph what is behind text, at each width
+const MAX_SCREENS = 60; // screenshots of one page at one width
+const SETTLE = 1200;    // ms for a scene that eases after the scrollbar to arrive
 const MAX_PARTS = 12;   // Tab presses inside one control, such as a date's day, month and year, before it counts as a trap
 
 const usage = (why) => {
@@ -85,18 +89,50 @@ function sideways() {
   return /^(hidden|clip)$/.test(own === 'visible' ? body : own) ? 0 : root.scrollWidth - root.clientWidth;
 }
 
-/* Runs in the page at each screenful. Remembers which text showed, as some hides again when scrolled past. */
+/* Runs in the page. The boxes that fill most of the window and stay put while the page scrolls. An empty one is only a backdrop,
+ * and so is a fixed one with only a background picture. */
+function stages() {
+  return [...document.body.querySelectorAll('*')].filter((el) => {
+    const { position } = getComputedStyle(el);
+    if (!/^(sticky|fixed)$/.test(position) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const r = el.getBoundingClientRect();
+    if (r.height < innerHeight / 2 || r.width < innerWidth / 2 || r.top >= innerHeight / 2 || r.bottom <= innerHeight / 2) return false;
+    return el.innerText?.trim() || [el, ...el.querySelectorAll('*')].some((e) => e.matches('canvas,svg,img,video,iframe') || e.shadowRoot
+      || (position === 'sticky' && getComputedStyle(e).backgroundImage.includes('url(')));
+  });
+}
+
+/* Runs in the page at each stop. Remembers which text showed and where it was clearest, as some hides again when scrolled past.
+ * One element can hold a scene's captions in turn, so each has its own note. A number that counts up is one caption, until its colour changes. */
 function noteText() {
-  window.checkSeen ??= new Set();
+  window.checkSeen ??= new Map();
+  const pinned = window.checkStages();
+  // Text in a box that scrolls by itself is reached by scrolling that box, so the page's own scroll position says nothing.
+  const heldBy = (stage, el) => {
+    if (!stage.contains(el)) return false;
+    for (let a = el; a !== stage.parentElement; a = a.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(a).overflow) && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1)) return false;
+    }
+    return true;
+  };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (n.textContent.trim() && n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) window.checkSeen.add(n.parentElement);
+    const el = n.parentElement;
+    if (!n.textContent.trim() || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    let shows = 1;
+    for (let a = el; a; a = a.parentElement) shows *= Number(getComputedStyle(a).opacity);
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) shows = 0;
+    if (!window.checkSeen.has(el)) window.checkSeen.set(el, new Map());
+    const notes = window.checkSeen.get(el), caption = n.textContent.trim().replace(/\d+/g, getComputedStyle(el).color), note = notes.get(caption);
+    if (shows > (note?.shows ?? -1) + 0.01) notes.set(caption, { shows, y: scrollY, pinned: pinned.some((s) => heldBy(s, el)) });
+    else if (note.shows - shows < 0.01 && note.y !== scrollY) note.steady = true;   // as clear as it gets, not caught part way through a fade
   }
 }
 
-/* Runs in the page. */
-function measure({ phone, extra, first: firstWidth }) {
-  const found = [], skipped = {};
+/* Runs in the page. With here, it measures only the contrast of the text set aside for this scroll position, and does not scroll. */
+function measure({ phone, extra, first: firstWidth, here }) {
+  const found = [], skipped = {}, later = new Set();
   const skip = (why, what) => { (skipped[why] ??= []).push(what); };
   const words = (el) => (el.innerText ?? el.textContent).trim();   // an svg's elements have no innerText
   const isButton = (el) => el.matches('input[type=submit],input[type=reset],input[type=button]');
@@ -107,24 +143,6 @@ function measure({ phone, extra, first: firstWidth }) {
   };
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const root = document.documentElement;
-
-  if (extra > 1) {
-    const clipped = (el) => {
-      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true;
-      return false;
-    };
-    const edge = (el) => el.getBoundingClientRect().right + scrollX;
-    const wide = [...document.body.querySelectorAll('*')].filter((el) => shown(el) && edge(el) > root.clientWidth + 1 && !clipped(el));
-    const worst = wide.sort((a, b) => edge(b) - edge(a))[0];
-    found.push(['overflow', `the page scrolls ${extra}px sideways${worst ? `; furthest out is ${name(worst)}` : ''}`]);
-  }
-
-  for (const img of document.images) {
-    const src = img.getAttribute('src') || '(no src)';
-    if (!shown(img) || (img.complete && img.naturalWidth)) continue;   // a picture half sent already has a width
-    if (img.complete) found.push(['image', `did not load: ${src}`]);
-    else skip('an image that was still loading', src);
-  }
 
   // A canvas pixel turns any colour the browser can print, oklch() included, into 0-255 RGB and 0-1 alpha.
   const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
@@ -173,14 +191,15 @@ function measure({ phone, extra, first: firstWidth }) {
     return over([...whole, Number(getComputedStyle(group).opacity)], below);
   };
 
-  const seeThrough = (el) => { for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) return true; return false; };
+  const fades = (a) => Number(getComputedStyle(a).opacity) < 0.99;   // an eased fade stops just short of 1
+  const seeThrough = (el) => { for (let a = el; a; a = a.parentElement) if (fades(a)) return true; return false; };
   const pairs = {}, pictured = [];
   const judge = (el, first) => {
     const box = el.getBoundingClientRect();
     if (!first() || box.width < 2 || box.height < 2) return;
     // Centring a box wider than the window can leave its text outside.
-    let r;
-    for (const inline of ['center', 'start', 'end']) {
+    let r = first();
+    if (here === undefined) for (const inline of ['center', 'start', 'end']) {
       el.scrollIntoView({ block: 'center', inline });
       r = first();
       const mid = r.left + r.width / 2;
@@ -192,7 +211,7 @@ function measure({ phone, extra, first: firstWidth }) {
     }
     const cs = getComputedStyle(el);
     const faded = [];   // outermost first
-    for (let a = el; a; a = a.parentElement) if (Number(getComputedStyle(a).opacity) < 1) faded.unshift(a);
+    for (let a = el; a; a = a.parentElement) if (fades(a)) faded.unshift(a);
     const layers = behind(el, r.left + r.width / 2, r.top + r.height / 2, faded);
     const ink = rgba(cs.webkitTextFillColor || cs.color);
     const size = parseFloat(cs.fontSize), need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
@@ -225,20 +244,52 @@ function measure({ phone, extra, first: firstWidth }) {
     const el = n.parentElement;
     if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,:disabled,[aria-disabled=true]') || window.textFit.forReaders(el)) continue;
     seen.add(el);
-    if (!shown(el)) { if (window.checkSeen.has(el)) skip('contrast of text that had hidden again', name(el)); continue; }
+    const notes = [...window.checkSeen.get(el)?.values() ?? []], came = notes.filter((note) => note.shows);
+    if (here === undefined) {
+      if ((came.length ? came : notes).some((note) => note.pinned || !shown(el))) {
+        for (const note of came) { later.add(note.y); note.later = true; }
+        if (!came.length) skip('contrast of text that never came into the window', name(el));
+        continue;
+      }
+    } else {
+      const note = came.find((one) => one.later && one.y === here);
+      if (!note) continue;
+      const r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+      if (!shown(el) || y < 0 || y > innerHeight) { skip('contrast of text that had hidden again', name(el)); continue; }
+      if (note.shows < 0.99 && !note.steady) { skip('contrast of text only seen part way through a fade', name(el)); continue; }
+    }
+    if (!shown(el)) continue;
     if (el.closest('svg')) { skip('contrast of text in an svg', name(el)); continue; }
     const range = document.createRange();
     range.selectNodeContents(n);
     judge(el, () => [...range.getClientRects()].find((r) => r.width > 2 && r.height > 2));
   }
   // What a field holds is not a text node.
-  for (const el of document.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea,select')) {
+  for (const el of here !== undefined ? [] : document.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea,select')) {
     if ((isButton(el) || el.value) && !el.matches(':disabled,[aria-disabled=true]') && shown(el)) judge(el, () => el.getBoundingClientRect());
   }
-  for (const [k, p] of Object.entries(pairs)) found.push(['contrast', `${k} is ${p.ratio.toFixed(2)}:1, needs ${p.need}:1, in ${p.n} place${p.n > 1 ? 's' : ''}, such as ${p.sample}`]);
+
+  if (here !== undefined) { style.remove(); return { pairs, skipped, pictured }; }
 
   const TARGETS = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem]';
   scrollTo(0, 0);
+  if (extra > 1) {
+    const clipped = (el) => {
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true;
+      return false;
+    };
+    const edge = (el) => el.getBoundingClientRect().right + scrollX;
+    const wide = [...document.body.querySelectorAll('*')].filter((el) => shown(el) && edge(el) > root.clientWidth + 1 && !clipped(el));
+    const worst = wide.sort((a, b) => edge(b) - edge(a))[0];
+    found.push(['overflow', `the page scrolls ${extra}px sideways${worst ? `; furthest out is ${name(worst)}` : ''}`]);
+  }
+
+  for (const img of document.images) {
+    const src = img.getAttribute('src') || '(no src)';
+    if (!shown(img) || (img.complete && img.naturalWidth)) continue;   // a picture half sent already has a width
+    if (img.complete) found.push(['image', `did not load: ${src}`]);
+    else skip('an image that was still loading', src);
+  }
   if (phone) {
     const targets = [...document.querySelectorAll(TARGETS)].filter((el) => !el.matches(':disabled')).map((el) => {
       // A label is part of its control's target, and all of it when the control itself is hidden.
@@ -268,17 +319,17 @@ function measure({ phone, extra, first: firstWidth }) {
   style.remove();
   for (const el of document.querySelectorAll('iframe')) skip('the contents of an iframe', name(el));
   for (const el of document.querySelectorAll('*')) if (el.shadowRoot) skip('the contents of a shadow root', name(el));
-  return { found, skipped, pictured };
+  return { found, pairs, skipped, pictured, later: [...later].sort((a, b) => a - b) };
 }
 
 /* Contrast of text over a picture or gradient, from screenshots. Two with the text in different loud colours differ only
  * where the letters are, and one without it shows what is behind them there. Two with its box filled show whether
- * anything in front dims it: the soft edges of thin letters would look dimmed by themselves. */
-async function overPictures(page, list) {
-  const found = [], skipped = {}, groups = {};
+ * anything in front dims it: the soft edges of thin letters would look dimmed by themselves. budget is shared by every call at one width. */
+async function overPictures(page, list, budget, stay = false) {
+  const skipped = {}, groups = {};
   const skip = (why, i) => { (skipped[why] ??= []).push(list[i].name); };
   let left = list.map((_, i) => i);
-  if (!left.length) return { found, skipped };
+  if (!left.length) return { groups, skipped };
   const reader = await page.context().newPage();   // the page's own scripts cannot get at this one
   const style = await page.addStyleTag({ content: '/**/' });
   const shoot = async (ink, box) => {
@@ -287,13 +338,13 @@ async function overPictures(page, list) {
     }, [ink, box]);
     return (await page.screenshot({ animations: 'disabled' })).toString('base64');
   };
-  for (let look = 0; left.length && look < MAX_LOOKS; look++) {
+  for (; left.length && budget.looks > 0; budget.looks--) {
     // One that overlaps another waits for a later look, or a cover with words of its own would be filled as well.
-    const boxes = await page.evaluate((ids, now = []) => ids.map((i, k) => {
+    const boxes = await page.evaluate(({ ids, stay }, now = []) => ids.map((i, k) => {
       if (!k) for (const old of document.querySelectorAll('[data-check-now]')) delete old.dataset.checkNow;
       const el = document.querySelector(`[data-check-pictured="${i}"]`);
       if (!el) return { i, rects: [] };
-      if (!k) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      if (!k && !stay) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((n) => {
         const range = document.createRange();
         range.selectNodeContents(n);
@@ -306,7 +357,7 @@ async function overPictures(page, list) {
       now.push(a);
       el.dataset.checkNow = '';
       return { i, rects };
-    }).filter(Boolean), left);
+    }).filter(Boolean), { ids: left, stay });
     const first = left[0], shots = [];
     for (const ink of ['transparent', '#f0f', '#0f0', 'transparent']) shots.push(await shoot(ink));
     for (const box of ['#f0f', '#0f0']) shots.push(await shoot('transparent', box));
@@ -364,10 +415,12 @@ async function overPictures(page, list) {
     }
   }
   for (const i of left) skip(`contrast over a picture, past the first ${MAX_LOOKS} places`, i);
-  for (const g of Object.values(groups)) found.push(['contrast', `${g.hex} over a picture or gradient is below ${g.need}:1 in ${g.n} place${g.n > 1 ? 's' : ''}, worst in ${g.name}: ${Math.round(g.low * 100)}% of the lettering, down to ${g.worst.toFixed(2)}:1`]);
-  await style.evaluate((el) => el.remove());
+  await style.evaluate((el) => {
+    el.remove();
+    for (const old of document.querySelectorAll('[data-check-pictured]')) { delete old.dataset.checkPictured; delete old.dataset.checkNow; }
+  });
   await reader.close();
-  return { found, skipped };
+  return { groups, skipped };
 }
 
 /* Runs in the page. Names what is moving now by itself. Scroll-driven animation is the reader's doing. */
@@ -459,6 +512,13 @@ const answered = (response) => {
   return response;
 };
 const open = async (page) => answered(await page.goto(url, { waitUntil: 'load', timeout: 30000 }));
+/* A script can add words or a scene well after the load event, and some drop the scene once the reader scrolls.
+ * A page that never goes quiet is read as it is after 5 seconds. */
+const quiet = async (page) => {
+  if (!await page.evaluate(() => document.scripts.length)) return;
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+};
 
 try { mkdirSync(opts.out, { recursive: true }); } catch (e) { usage(`cannot use --out ${opts.out}: ${e.message}`); }
 // macOS 27 stops Playwright's Firefox reading ~/Library/Application Support, and Firefox then will not start.
@@ -468,17 +528,34 @@ process.on('exit', () => {
 });
 let browser;
 try { browser = await engine.launch(home ? { env: { ...process.env, CFFIXED_USER_HOME: home } } : {}); } catch (e) { cannot(`${opts.browser} did not start: ${e.message.split('\n')[0]}\nrun: npx playwright install ${opts.browser}`); }
-/* Scrolls the page a screenful at a time, with a screenshot of each. */
+/* Scrolls the page a screenful at a time, or half of one past a scene that stays put, with a screenshot at each stop. */
 async function sweep(page, tag, height, look = () => {}) {
-  let shots = 0;
-  for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight) && shots < 30; y += height) {
+  await page.evaluate(`window.checkStages = ${stages}`);
+  let shots = 0, pinned = false;
+  for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += pinned ? height / 2 : height) {
+    if (shots && await page.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 1)) break;
+    if (shots === MAX_SCREENS) return { shots, skipped: { [`the page past its first ${MAX_SCREENS} screenshots`]: [] } };
     await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
     await page.waitForTimeout(400);   // lazy images and scroll-triggered reveals
+    pinned = await page.evaluate(() => window.checkStages().length > 0);
+    if (pinned) await page.waitForTimeout(SETTLE - 400);
     await page.evaluate(noteText);
     await look();
     await page.screenshot({ path: join(opts.out, `${tag}-${String(++shots).padStart(2, '0')}.png`), animations: 'disabled' });
   }
-  return shots;
+  return { shots, skipped: {} };
+}
+
+/* Looks again, either side of its best stop, for text in a scene that was only ever seen part way through a fade. */
+async function lookAgain(page, height) {
+  const tries = await page.evaluate((step) => [...new Set([...window.checkSeen.values()].flatMap((notes) => [...notes.values()])
+    .filter((note) => note.pinned && note.shows > 0 && note.shows < 0.99)
+    .flatMap((note) => [-2, -1, 1, 2].map((n) => Math.max(0, Math.round(note.y + n * step)))))].sort((a, b) => a - b), height / 8);
+  for (const y of tries) {
+    await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
+    await page.waitForTimeout(SETTLE);
+    await page.evaluate(noteText);
+  }
 }
 
 /* The page as it is for someone whose system asks for less motion. texts: what the ordinary page showed. */
@@ -509,13 +586,15 @@ async function lessMotion(settings, tag, height, texts, known) {
     }, true);
   });
   await open(page);
+  await quiet(page);
   let changes = false;
-  await sweep(page, `${tag}-less-motion`, height, async () => {
+  const { skipped: past } = await sweep(page, `${tag}-less-motion`, height, async () => {
     for (const n of await page.evaluate(moving)) names.add(n);
     const before = await page.screenshot();
     await page.waitForTimeout(300);
     changes ||= !before.equals(await page.screenshot());
   });
+  Object.assign(skipped, past);
   const wait = await page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); return window.checkTimer; });
   if (wait) {
     await page.waitForTimeout(700);   // what the scrolling itself set off is the reader's doing
@@ -562,10 +641,12 @@ try {
     await open(page);
     await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 30000 })
       .catch(() => { throw new Error('a font was still loading after 30 seconds'); });
+    await quiet(page);
 
     const tag = `${opts.browser === 'chromium' ? '' : `${opts.browser}-`}${width}${opts.dark ? '-dark' : ''}`;
-    const shots = await sweep(page, tag, height);
-    const texts = await page.evaluate(() => [...new Set([...window.checkSeen].flatMap((el) => [...el.childNodes])
+    const { shots, skipped: past } = await sweep(page, tag, height);
+    await lookAgain(page, height);
+    const texts = await page.evaluate(() => [...new Set([...window.checkSeen.keys()].flatMap((el) => [...el.childNodes])
       .filter((n) => n.nodeType === 3).map((n) => n.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean))]);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(600);
@@ -574,14 +655,42 @@ try {
     const layout = await page.evaluate(() => document.documentElement.clientWidth);
     const found = phone && layout > width + 1 && !await page.$('meta[name=viewport]') ? [['overflow', 'no viewport meta tag, so a phone draws the desktop page, shrunk']] : [];
     await page.addScriptTag({ path: textFit });
-    found.push(...(await page.evaluate(() => window.textFit())).map((f) => ['text', f.message]));
+    const fits = new Set();   // by what each is about: the distance in the message changes as a scene moves
+    const fit = async () => {
+      const all = (await page.evaluate(() => window.textFit())).map((f) => [JSON.stringify([f.kind, f.text, f.where, f.with]), f.message]);
+      found.push(...all.filter(([key]) => !fits.has(key)).map(([, message]) => ['text', message]));
+      for (const [key] of all) fits.add(key);
+    };
+    await fit();
     const m = await page.evaluate(measure, { phone, extra: await page.evaluate(sideways), first: i === 0 });
     found.push(...m.found);
     const focus = i === 0 ? await walkFocus(page, width, height) : { found: [], skipped: {} };
-    const pictures = await overPictures(page, m.pictured);
-    found.push(...pictures.found, ...focus.found, ...errors);
-    const skipped = { ...m.skipped, ...focus.skipped };
-    for (const [why, what] of Object.entries(pictures.skipped)) skipped[why] = [...(skipped[why] ?? []), ...what];
+    const budget = { looks: MAX_LOOKS }, pictures = await overPictures(page, m.pictured, budget);
+    const skipped = { ...m.skipped, ...focus.skipped, ...past };
+    const add = (more) => { for (const [why, what] of Object.entries(more)) skipped[why] = [...(skipped[why] ?? []), ...what]; };
+    add(pictures.skipped);
+    for (const y of m.later) {
+      await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
+      await page.waitForTimeout(SETTLE);
+      await fit();
+      const there = await page.evaluate(measure, { here: y }), behind = await overPictures(page, there.pictured, budget, true);
+      for (const [key, p] of Object.entries(there.pairs)) {
+        const pair = m.pairs[key] ??= { ...p, n: 0 };
+        pair.n += p.n;
+        pair.need = Math.max(pair.need, p.need);
+      }
+      for (const [key, g] of Object.entries(behind.groups)) {
+        const group = pictures.groups[key] ??= { ...g, n: 0 };
+        group.n += g.n;
+        if (g.low > group.low) Object.assign(group, { low: g.low, worst: g.worst, name: g.name });
+      }
+      add(there.skipped);
+      add(behind.skipped);
+    }
+    const places = (n) => `${n} place${n > 1 ? 's' : ''}`;
+    for (const [k, p] of Object.entries(m.pairs)) found.push(['contrast', `${k} is ${p.ratio.toFixed(2)}:1, needs ${p.need}:1, in ${places(p.n)}, such as ${p.sample}`]);
+    for (const g of Object.values(pictures.groups)) found.push(['contrast', `${g.hex} over a picture or gradient is below ${g.need}:1 in ${places(g.n)}, worst in ${g.name}: ${Math.round(g.low * 100)}% of the lettering, down to ${g.worst.toFixed(2)}:1`]);
+    found.push(...focus.found, ...errors);
     report(`${tag}px`, found, skipped, `${i === 0 ? `, ${focus.stops} Tab stops` : ''}, ${shots} screens`);
     await context.close();
     if (i === 0) {
@@ -593,6 +702,7 @@ try {
     const words = async (javaScriptEnabled) => {
       const page = await browser.newPage({ javaScriptEnabled, bypassCSP: true });
       const response = await open(page);
+      if (javaScriptEnabled) await quiet(page);
       const n = (await page.locator('body').innerText()).split(/\s+/).filter(Boolean).length;
       const headers = (await response?.headersArray() ?? []).filter((h) => h.name.toLowerCase() === 'x-robots-tag').map((h) => h.value);
       return { n, headers, ...await page.evaluate(searchBasics) };

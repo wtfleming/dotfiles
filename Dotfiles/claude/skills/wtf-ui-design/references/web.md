@@ -129,6 +129,7 @@ a second run when the page has a dark theme. Exit 1 means findings, and exit 2 m
 what it printed was checked. Width 1366 stands for a small laptop, 768px tall: look at `1366-01.png` for a headline
 or button that fell below the first screen. Use a server for anything that loads modules or data.
 
+Where a scene stays put while the page scrolls, it stops every half screen and measures each caption where it showed.
 It sees the page as it first loads, and it cannot see clipped artwork or drawings that collide. Open menus,
 dialogs, errors, hover and the other states are yours to look at. A label over a progress bar can be reported as
 spilling: settle that from the screenshot.
