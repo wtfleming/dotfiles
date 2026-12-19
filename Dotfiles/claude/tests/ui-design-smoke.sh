@@ -216,11 +216,18 @@ check "one pale colour at several stops is one finding" 1 "#445566 on #112233 is
 check "a caption out of its box at a later stop" 1 '"Second stop" spills' "$SCENE" "$(scene ' style="width:60px;white-space:nowrap;border:1px solid"')" --widths 390
 fading=$(scene ''); fading=${fading/2.2-/1.4-}
 check "a caption that is clearest between two photographs" 0 "nothing found" "$SCENE.gap{height:125vh}" "<div class='gap'></div>$fading" --widths 390
+check "a caption equally faded in the photographs either side of its best" 0 "nothing found" "$SCENE.tall{position:absolute;top:125vh;left:0;right:0}" "$fading" --widths 390
+check "a pale caption in an element that held another" 1 "#cccccc on #ffffff" ".tall{height:400vh}.stage{position:sticky;top:0;height:100vh;background:#fff}" \
+  '<div class="tall"><div class="stage"><p id="said">First</p></div></div><script>onscroll=()=>{const n=Math.round(scrollY/innerHeight);said.textContent=["First","Second","Third","Last"][n]??"Last";said.style.color=n===2?"#ccc":"#000"}</script>' --widths 390
+check "a pale caption that differs only by its number" 1 "#cccccc on #ffffff" ".tall{height:400vh}.stage{position:sticky;top:0;height:100vh;background:#fff}" \
+  '<div class="tall"><div class="stage"><p id="said">Step 0</p></div></div><script>onscroll=()=>{const n=Math.round(scrollY/innerHeight);said.textContent="Step "+n;said.style.color=n===2?"#ccc":"#000"}</script>' --widths 390
+check "a scene that is only a picture behind" 0 "8 screens" ".tall{height:400vh}.stage{position:sticky;top:0;height:100vh;background:$WHITE}" '<div class="tall"><div class="stage"></div></div>' --widths 390
 moving=$(scene ''); moving=${moving/<p>First/<div class=slide>Wider than its box</div><p>First}
 check "text that moves with a scene is reported once" 1 "390px: 1 found" "$SCENE.slide{position:absolute;top:10vh;width:60px;border:1px solid;white-space:nowrap}" \
   "$moving<script>onscroll=()=>{document.querySelector('.slide').style.width=60+scrollY/100+'px'}</script>" --widths 390
 check "pale text further down a box that scrolls by itself" 1 "#bbbbbb on #ffffff" ".app{position:fixed;inset:0;overflow:auto;background:#fff}" '<div class="app"><p>Top</p><p style="margin-top:1500px;color:#bbb">Low</p></div>' --widths 390
 check "an empty backdrop is not a scene" 0 "4 screens" ".bg{position:fixed;inset:0;z-index:-1;background:#fff}.t{height:2700px}" '<div class="bg"></div><div class="t"></div>' --widths 390
+check "nor is a fixed picture behind the page" 0 "4 screens" ".bg{position:fixed;inset:0;z-index:-1;background:$WHITE}.t{height:2700px}" '<div class="bg"></div><div class="t"></div>' --widths 390
 check "a scene that comes late, and not at all once the page scrolls" 1 "#445566 on #112233" ".t{height:3000px}" \
   '<div id="s"></div><div class="t"></div><script>let moved=false;onscroll=()=>{moved=true};setTimeout(()=>{if(!moved)s.innerHTML="<p style=\"color:#456;background:#123\">Late</p>"},1200)</script>' --widths 390
 check "a page too long to finish is not a pass" 0 "not checked: the page past its first 60 screenshots" "@media(prefers-reduced-motion:no-preference){.t{height:70000px}}" '<div class="t"></div>' --widths 390

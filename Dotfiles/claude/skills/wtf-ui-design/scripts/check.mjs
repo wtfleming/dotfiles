@@ -89,18 +89,21 @@ function sideways() {
   return /^(hidden|clip)$/.test(own === 'visible' ? body : own) ? 0 : root.scrollWidth - root.clientWidth;
 }
 
-/* Runs in the page. The boxes that fill most of the window and stay put while the page scrolls. An empty one is only a backdrop. */
+/* Runs in the page. The boxes that fill most of the window and stay put while the page scrolls. An empty one is only a backdrop,
+ * and so is a fixed one with only a background picture. */
 function stages() {
   return [...document.body.querySelectorAll('*')].filter((el) => {
-    if (!/^(sticky|fixed)$/.test(getComputedStyle(el).position) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const { position } = getComputedStyle(el);
+    if (!/^(sticky|fixed)$/.test(position) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
     const r = el.getBoundingClientRect();
     if (r.height < innerHeight / 2 || r.width < innerWidth / 2 || r.top >= innerHeight / 2 || r.bottom <= innerHeight / 2) return false;
-    const picture = 'canvas,svg,img,video';
-    return el.matches(picture) || el.querySelector(picture) || el.innerText?.trim();
+    return el.innerText?.trim() || [el, ...el.querySelectorAll('*')].some((e) => e.matches('canvas,svg,img,video,iframe') || e.shadowRoot
+      || (position === 'sticky' && getComputedStyle(e).backgroundImage.includes('url(')));
   });
 }
 
-/* Runs in the page at each stop. Remembers which text showed and where it was clearest, as some hides again when scrolled past. */
+/* Runs in the page at each stop. Remembers which text showed and where it was clearest, as some hides again when scrolled past.
+ * One element can hold a scene's captions in turn, so each has its own note. A number that counts up is one caption, until its colour changes. */
 function noteText() {
   window.checkSeen ??= new Map();
   const pinned = window.checkStages();
@@ -120,8 +123,9 @@ function noteText() {
     for (let a = el; a; a = a.parentElement) shows *= Number(getComputedStyle(a).opacity);
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) shows = 0;
-    const note = window.checkSeen.get(el);
-    if (shows > (note?.shows ?? -1) + 0.01) window.checkSeen.set(el, { shows, y: scrollY, pinned: pinned.some((s) => heldBy(s, el)) });
+    if (!window.checkSeen.has(el)) window.checkSeen.set(el, new Map());
+    const notes = window.checkSeen.get(el), caption = n.textContent.trim().replace(/\d+/g, getComputedStyle(el).color), note = notes.get(caption);
+    if (shows > (note?.shows ?? -1) + 0.01) notes.set(caption, { shows, y: scrollY, pinned: pinned.some((s) => heldBy(s, el)) });
     else if (note.shows - shows < 0.01 && note.y !== scrollY) note.steady = true;   // as clear as it gets, not caught part way through a fade
   }
 }
@@ -240,14 +244,16 @@ function measure({ phone, extra, first: firstWidth, here }) {
     const el = n.parentElement;
     if (!n.textContent.trim() || seen.has(el) || el.closest('script,style,noscript,:disabled,[aria-disabled=true]') || window.textFit.forReaders(el)) continue;
     seen.add(el);
-    const note = window.checkSeen.get(el);
+    const notes = [...window.checkSeen.get(el)?.values() ?? []], came = notes.filter((note) => note.shows);
     if (here === undefined) {
-      if (note && (note.pinned || !shown(el))) {
-        if (note.shows) { later.add(note.y); note.later = true; } else skip('contrast of text that never came into the window', name(el));
+      if ((came.length ? came : notes).some((note) => note.pinned || !shown(el))) {
+        for (const note of came) { later.add(note.y); note.later = true; }
+        if (!came.length) skip('contrast of text that never came into the window', name(el));
         continue;
       }
     } else {
-      if (!note?.later || note.y !== here) continue;
+      const note = came.find((one) => one.later && one.y === here);
+      if (!note) continue;
       const r = el.getBoundingClientRect(), y = r.top + r.height / 2;
       if (!shown(el) || y < 0 || y > innerHeight) { skip('contrast of text that had hidden again', name(el)); continue; }
       if (note.shows < 0.99 && !note.steady) { skip('contrast of text only seen part way through a fade', name(el)); continue; }
@@ -542,8 +548,8 @@ async function sweep(page, tag, height, look = () => {}) {
 
 /* Looks again, either side of its best stop, for text in a scene that was only ever seen part way through a fade. */
 async function lookAgain(page, height) {
-  const tries = await page.evaluate((step) => [...new Set([...window.checkSeen.values()]
-    .filter((note) => note.pinned && note.shows > 0 && note.shows < 0.99 && !note.steady)
+  const tries = await page.evaluate((step) => [...new Set([...window.checkSeen.values()].flatMap((notes) => [...notes.values()])
+    .filter((note) => note.pinned && note.shows > 0 && note.shows < 0.99)
     .flatMap((note) => [-2, -1, 1, 2].map((n) => Math.max(0, Math.round(note.y + n * step)))))].sort((a, b) => a - b), height / 8);
   for (const y of tries) {
     await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);

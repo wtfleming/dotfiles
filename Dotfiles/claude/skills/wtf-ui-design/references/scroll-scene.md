@@ -90,8 +90,9 @@ failure is silent otherwise, and the page looks finished.
 
 Look at a screenshot of every stop and of the middle of every move, wide and phone. The checker takes one every half
 window from the top, so take the exact stops yourself. Make sure its pictures show the scene: it cannot tell when the
-plain page stayed, and reports on that instead. Then load the page with JavaScript off, and with the library's address blocked. Look for a black or empty window, things passing
-through each other, a subject cut off on the phone, and an event that nobody would notice.
+plain page stayed, and reports on that instead. Then load the page with JavaScript off, and with the library's address
+blocked. Look for a black or empty window, things passing through each other, a subject cut off on the phone, and an
+event that nobody would notice.
 
 Some of these ideas are adapted from Immersive Section by Oversight Supply
 (<https://github.com/DanteboIz420/immersive-section-skill>), restated in this repo's words.
