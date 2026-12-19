@@ -199,6 +199,17 @@ check "outlined text is not a fault" 0 'not checked: contrast of outlined text o
 check "text faded with its gradient is not a pass" 0 'not checked: contrast over a picture, a gradient or another element: p "x"' "" '<div style="opacity:.9;background:linear-gradient(#000,#fff)"><p>x</p></div>' --widths 390
 check "more pictures than it looks at is not a pass" 0 "not checked: contrast over a picture, past the first 40 places: p#last" ".far{display:flex;overflow-x:auto}.far p{flex:0 0 400px;color:#fff;background:linear-gradient(#000,#123)}" \
   "<div class='far'>$(for _ in $(seq 40); do printf '<p>x</p>'; done)<p id='last'>x</p></div>" --widths 390
+# A scene that stays put for three screens. It eases after the scrollbar, and each caption shows only near its own stop.
+SCENE='.tall{height:400vh}.stage{position:sticky;top:0;height:100vh;background:#123;color:#fff;overflow:hidden}.stage p{position:absolute;left:20px;top:40vh;opacity:0}'
+scene() {
+  printf '%s' '<div class="tall"><div class="stage"><p>First stop</p><p'"$1"'>Second stop</p><p>Third stop</p><p>Last stop</p></div></div><script>
+let at=0;const wrap=document.querySelector(".tall"),said=[...document.querySelectorAll(".stage p")];
+(function go(){const r=wrap.getBoundingClientRect();at+=(Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)))-at)*.1;
+said.forEach((p,i)=>{p.style.opacity=Math.max(0,Math.min(1,2.2-Math.abs(at*3-i)*4))});requestAnimationFrame(go)})()</script>'
+}
+check "a pale caption in a scene that stays put" 1 "#445566 on #112233" "$SCENE" "$(scene ' style="color:#456"')" --widths 390
+check "a scene with captions that can be read" 0 "nothing found" "$SCENE" "$(scene '')" --widths 390
+check "a scene is photographed between its stops" 0 "8 screens" "$SCENE" "$(scene '')" --widths 390
 check "a crash only with less motion" 1 "error     with less motion asked for: still broken" "" '<script>if(matchMedia("(prefers-reduced-motion: reduce)").matches)throw new Error("still broken")</script>' --widths 390
 check "text over something that moves is not a pass" 0 "not checked: contrast over something that moves: p#v" "" \
   '<div style="position:relative;height:60px"><canvas id="c" width="300" height="60" style="position:absolute"></canvas><p id="v" style="position:relative;color:#fff">x</p></div><script>const g=c.getContext("2d");let n=0;setInterval(()=>{g.fillStyle="hsl("+(n+=47)+" 90% 30%)";g.fillRect(0,0,300,60)},9)</script>'
@@ -233,6 +244,7 @@ check "a link that says nothing" 1 'do not say where they go: "Read more"' "" "$
 check "a picture with no alt" 1 "no alt attribute: data:" "" "$FOUND<img src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%229%22 height=%229%22/>'>" --widths 390 --search
 check "broken structured data" 1 "not valid JSON" "" "$FOUND<script type='application/ld+json'>{name:1}</script>" --widths 390 --search
 check "words that need JavaScript" 1 "without JavaScript" "" "$FOUND<script>document.body.insertAdjacentHTML('beforeend','<p>'+'word '.repeat(90)+'</p>')</script>" --widths 390 --search
+check "words a script adds after the page has loaded" 1 "without JavaScript" "" "$FOUND<script>setTimeout(()=>document.body.insertAdjacentHTML('beforeend','<p>'+'word '.repeat(90)+'</p>'),700)</script>" --widths 390 --search
 check "search is only checked when asked" 0 "nothing found" "" "" --widths 390
 for b in webkit firefox; do
   check "a clean page in $b" 0 "nothing found, 4 Tab stops" "" "" --browser "$b"
