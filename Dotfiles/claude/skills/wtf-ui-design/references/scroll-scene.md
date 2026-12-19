@@ -52,7 +52,8 @@ On the phone, where most people will see it:
    event and not the paint.
 3. **The camera**, stop to stop, on wide and phone.
 4. **Light and materials.**
-5. **Words over the scene.** Move the same HTML into place instead of writing it a second time in a script.
+5. **Words over the scene.** Move the same HTML into place instead of writing it a second time in a script. A caption
+   that is not showing takes no taps (`pointer-events: none`), and when a link in one gets focus, scroll to its stop.
 
 ## Make it look real
 
@@ -65,11 +66,13 @@ On the phone, where most people will see it:
 
 ## The loop
 
-- A tall wrapper with a `position: sticky; top: 0; height: 100svh` stage inside. Read the scroll position, and never
-  take over the wheel.
+- A tall wrapper with a `position: sticky; top: 0; height: 100lvh` stage inside, and the words and the action within its
+  top `100svh`. A phone's toolbars fold away as the reader scrolls, and a shorter stage then leaves a strip below it.
+- Read the scroll position, and never take over the wheel.
 - Ease towards the target by time, not by frame: `p += (target - p) * (1 - Math.exp(-6 * dt))`. Jump straight there
   on the first frame, so a reload half way down is right.
-- Stop the loop when the stage leaves the window, and start it again with an `IntersectionObserver`.
+- Stop the loop when the stage leaves the window, and start it again with an `IntersectionObserver`. Stop drawing too once
+  the scene has reached its target and nothing in it moves by itself, until the next scroll or resize.
 - With `prefers-reduced-motion`, round the target to the nearest stop and do not ease.
 - Pixel ratio 2 at most, 1.5 on a phone. Draw fewer pixels when frames come slowly.
 
@@ -80,10 +83,14 @@ only then swap it in. A plain `import` at the top cannot be caught. Give it abou
 scrolls, whichever is first. After that the plain page stays for good, because swapping under someone who is reading
 loses their place. On `webglcontextlost`, go back to the plain page. Pin the library's version.
 
+Each time the plain page stays or comes back, write one `console.warn` with the reason and any error's message. A caught
+failure is silent otherwise, and the page looks finished.
+
 ## Check
 
-Look at a screenshot of every stop and of the middle of every move, wide and phone. The checker takes both. Then load
-the page with JavaScript off, and with the library's address blocked. Look for a black or empty window, things passing
+Look at a screenshot of every stop and of the middle of every move, wide and phone. The checker takes one every half
+window from the top, so take the exact stops yourself. Make sure its pictures show the scene: it cannot tell when the
+plain page stayed, and reports on that instead. Then load the page with JavaScript off, and with the library's address blocked. Look for a black or empty window, things passing
 through each other, a subject cut off on the phone, and an event that nobody would notice.
 
 Some of these ideas are adapted from Immersive Section by Oversight Supply

@@ -210,6 +210,21 @@ said.forEach((p,i)=>{p.style.opacity=Math.max(0,Math.min(1,2.2-Math.abs(at*3-i)*
 check "a pale caption in a scene that stays put" 1 "#445566 on #112233" "$SCENE" "$(scene ' style="color:#456"')" --widths 390
 check "a scene with captions that can be read" 0 "nothing found" "$SCENE" "$(scene '')" --widths 390
 check "a scene is photographed between its stops" 0 "8 screens" "$SCENE" "$(scene '')" --widths 390
+check "a pale caption over a picture in a scene" 1 "#445566 over a picture or gradient" "${SCENE/background:#123/background:linear-gradient(#123,#234)}" \
+  "<p style='color:#fff;background:linear-gradient(#000,#123)'>Plain</p>$(scene ' style="color:#456"')" --widths 390
+check "one pale colour at several stops is one finding" 1 "#445566 on #112233 is 2.10:1, needs 4.5:1, in 4 places" "${SCENE/color:#fff/color:#456}" "$(scene '')" --widths 390
+check "a caption out of its box at a later stop" 1 '"Second stop" spills' "$SCENE" "$(scene ' style="width:60px;white-space:nowrap;border:1px solid"')" --widths 390
+fading=$(scene ''); fading=${fading/2.2-/1.4-}
+check "a caption that is clearest between two photographs" 0 "nothing found" "$SCENE.gap{height:125vh}" "<div class='gap'></div>$fading" --widths 390
+moving=$(scene ''); moving=${moving/<p>First/<div class=slide>Wider than its box</div><p>First}
+check "text that moves with a scene is reported once" 1 "390px: 1 found" "$SCENE.slide{position:absolute;top:10vh;width:60px;border:1px solid;white-space:nowrap}" \
+  "$moving<script>onscroll=()=>{document.querySelector('.slide').style.width=60+scrollY/100+'px'}</script>" --widths 390
+check "pale text further down a box that scrolls by itself" 1 "#bbbbbb on #ffffff" ".app{position:fixed;inset:0;overflow:auto;background:#fff}" '<div class="app"><p>Top</p><p style="margin-top:1500px;color:#bbb">Low</p></div>' --widths 390
+check "an empty backdrop is not a scene" 0 "4 screens" ".bg{position:fixed;inset:0;z-index:-1;background:#fff}.t{height:2700px}" '<div class="bg"></div><div class="t"></div>' --widths 390
+check "a scene that comes late, and not at all once the page scrolls" 1 "#445566 on #112233" ".t{height:3000px}" \
+  '<div id="s"></div><div class="t"></div><script>let moved=false;onscroll=()=>{moved=true};setTimeout(()=>{if(!moved)s.innerHTML="<p style=\"color:#456;background:#123\">Late</p>"},1200)</script>' --widths 390
+check "a page too long to finish is not a pass" 0 "not checked: the page past its first 60 screenshots" "@media(prefers-reduced-motion:no-preference){.t{height:70000px}}" '<div class="t"></div>' --widths 390
+check "nor one too long only with less motion" 0 "not checked: the page past its first 60 screenshots" "@media(prefers-reduced-motion:reduce){.t{height:70000px}}" '<div class="t"></div>' --widths 390
 check "a crash only with less motion" 1 "error     with less motion asked for: still broken" "" '<script>if(matchMedia("(prefers-reduced-motion: reduce)").matches)throw new Error("still broken")</script>' --widths 390
 check "text over something that moves is not a pass" 0 "not checked: contrast over something that moves: p#v" "" \
   '<div style="position:relative;height:60px"><canvas id="c" width="300" height="60" style="position:absolute"></canvas><p id="v" style="position:relative;color:#fff">x</p></div><script>const g=c.getContext("2d");let n=0;setInterval(()=>{g.fillStyle="hsl("+(n+=47)+" 90% 30%)";g.fillRect(0,0,300,60)},9)</script>'
