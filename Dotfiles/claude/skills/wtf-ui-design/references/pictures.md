@@ -71,6 +71,9 @@ crosses words, bounces or hides the headline or the button until it has finished
 is reading. Content is visible without it: no section waits on a scroll to appear, and the page reads with
 JavaScript off. Name the properties in a transition, and honour `prefers-reduced-motion`.
 
+A scene that the reader's scrolling drives has its own rules, in [scroll-scene.md](scroll-scene.md), and is built only
+when the user asks for one.
+
 Pick by what the page has, and use one on a page, or none:
 
 | Technique | Good for | How |

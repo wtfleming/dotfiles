@@ -8,7 +8,7 @@ description: >-
   other products solve one control or interaction, and recommends one way. Use when asked to
   design, build, restyle or judge a page or screen: "design a landing page for", "build me a site
   for", "make this page look better", "redesign this", "this looks AI-generated", "critique this
-  page", "how do the best apps do inline editing", "/wtf-ui-design". NOT for a dashboard or any screen that is mostly data
+  page", "how do the best apps do inline editing", "a 3D page that builds it as you scroll", "/wtf-ui-design". NOT for a dashboard or any screen that is mostly data
   (wtf-dashboard-design), a single chart (dataviz), the shape of code (wtf-design-review), or UI code
   changed with no question of how it should look.
 ---
@@ -35,6 +35,7 @@ drawing a picture, or adding motion. For a screen that is not on the web, such a
 | **New** page or screen | Every step. If the project has a `DESIGN.md`, read *The next screen* in [design-system.md](references/design-system.md) first. |
 | **Small change** to an existing design | Read two neighbouring screens, make the change in their idiom, run the checker, look. No sketches, contract or critic. |
 | **One control** other products have solved (a command menu, undo), or a question about how they do it | [controls.md](references/controls.md). It ends in one recommendation. Build it only if asked, as a small change. |
+| **A 3D or illustrated scene the reader scrolls through**, when the user asks for one | Every step, with [scroll-scene.md](references/scroll-scene.md) read before step 3. Its rules replace the limits on motion in pictures.md. |
 | **Redesign** | Agree the depth first: *polish* (same design, better made), *restyle* (same structure, new look) or *rebuild*. Write the keep list below. Polish skips steps 3 and 4. |
 | **Critique** | Only the last section of [review.md](references/review.md). Change nothing. |
 

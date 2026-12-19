@@ -565,6 +565,13 @@ Five ideas carry it:
 - **Measured and judged stay apart.** `scripts/check.mjs` reports what can be measured and lists
   what it could not measure as "not checked".
 
+A 3D scene driven by scrolling is built only on request, from `references/scroll-scene.md`. In December 2026 it was
+tried against a plain prompt on three briefs, with Opus 5.5 and two blind reviewers each. All six preferred its pages
+overall and found they explained the work better. All six preferred the plain pages on a phone, mostly for length, so
+its phone rules were added afterwards and have not been tested. An earlier version that capped the number of stops
+lost one brief of two, because the page no longer showed how the work is done. The plain page that shows first matters
+most: without it, one plain-prompt page piled its headings on top of each other until the 3D library arrived.
+
 `SKILL.md` is the steps. Each reference is read only when a step sends the agent there, so a small
 fix doesn't load how to survey competitors or draw a cutaway. `references/controls.md` answers a smaller
 question, how other products solve one control, and works on its own. Every finding in it says how it is
