@@ -132,40 +132,18 @@ if [ ! -d ~/.codex ]; then
 fi
 run cp ~/src/dotfiles/Dotfiles/codex/config.toml ~/.codex/config.toml
 
-# claude code
+# claude code. The skills, commands and agents are in ~/src/skills, which has its own
+# sync-skills.sh and also copies into ~/.claude/scripts.
 if [ ! -d ~/.claude ]; then
     run mkdir ~/.claude
-fi
-if [ ! -d ~/.claude/skills ]; then
-    run mkdir ~/.claude/skills
 fi
 if [ ! -d ~/.claude/scripts ]; then
     run mkdir ~/.claude/scripts
 fi
-if [ ! -d ~/.claude/reference ]; then
-    run mkdir ~/.claude/reference
-fi
-if [ ! -d ~/.claude/agents ]; then
-    run mkdir ~/.claude/agents
-fi
-if [ ! -d ~/.claude/commands ]; then
-    run mkdir ~/.claude/commands
-fi
 
 run cp ~/src/dotfiles/Dotfiles/claude/settings.json ~/.claude/settings.json
-run cp -R ~/src/dotfiles/Dotfiles/claude/skills/. ~/.claude/skills/
-run cp -R ~/src/dotfiles/Dotfiles/claude/scripts/. ~/.claude/scripts/
+run cp ~/src/dotfiles/Dotfiles/claude/scripts/status-line.sh ~/.claude/scripts/status-line.sh
 run cp ~/src/dotfiles/Dotfiles/claude/CLAUDE.global.md ~/.claude/CLAUDE.md
-run cp -R ~/src/dotfiles/Dotfiles/claude/reference/. ~/.claude/reference/
-run cp -R ~/src/dotfiles/Dotfiles/claude/agents/. ~/.claude/agents/
-run cp -R ~/src/dotfiles/Dotfiles/claude/commands/. ~/.claude/commands/
-
-# Tombstone: wtf-verify-fix was absorbed into wtf-code-verify. The sweeps only ever add,
-# so a machine that synced before the rename would keep the old skill registered beside
-# the new one, with trigger phrases that overlap verbatim. This runs after the sweeps so
-# a failed copy leaves the old skill in place rather than neither. Remove the line once
-# every machine has run it.
-run rm -rf ~/.claude/skills/wtf-verify-fix
 
 
 if [ "$quiet" -eq 0 ]; then

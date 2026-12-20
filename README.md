@@ -11,6 +11,10 @@ git clone git@github.com:wtfleming/dotfiles.git ~/src/dotfiles
 cd ~/src/dotfiles
 ./install-dependencies-macos.sh   # Homebrew packages (assumes brew is installed)
 ./sync-dotfiles.sh                # copy configs into $HOME
+
+# Claude Code skills, which the global CLAUDE.md refers to
+git clone git@github.com:wtfleming/skills.git ~/src/skills
+~/src/skills/sync-skills.sh
 ```
 
 The Emacs config also expects the `wtf-wiki` repo at `~/src/wtf-wiki` — that is
@@ -26,21 +30,16 @@ no symlinks. The repo is the source of truth: edits made to the deployed
 copies in `$HOME` do not flow back. Change the file under `Dotfiles/` and
 re-run the sync.
 
-It prints each command as it runs. The recursive copies into `~/.claude/` print
-as a single line each, so the output is a trace of commands rather than a
-per-file listing. Pass `-q` / `--quiet` to silence it and print only errors.
+It prints each command as it runs. Pass `-q` / `--quiet` to silence it and print only
+errors.
 
 If you add a new config file under `Dotfiles/`, it usually needs a copy step in
-`sync-dotfiles.sh` or it will never be deployed — but not always. The five directories
-under `Dotfiles/claude/` (`agents/`, `commands/`, `skills/`, `scripts/`, `reference/`)
-are swept recursively, so new files and whole new subdirectories deploy
-with no edit at all. `CLAUDE.md` has the three copy patterns and which one applies
-where.
+`sync-dotfiles.sh` or it will never be deployed. `CLAUDE.md` has the two copy patterns and
+which one applies where.
 
 The sync only ever copies; it never deletes. Renaming or removing a file here
 leaves the old copy deployed in `$HOME`, so delete that by hand in the same
-change — for `commands/`, `agents/` and `skills/` the stale copy stays
-registered under its old name and goes on working.
+change.
 
 ## Work machines
 
@@ -137,9 +136,9 @@ socket: it is wasted work in any Emacs `emacsclient` cannot reach.
 
 ## Claude Code
 
-`Dotfiles/claude/` deploys to `~/.claude/` and includes `/wtf-code-review`, a
-fresh-context code review. [`SKILLS.md`](SKILLS.md) lists every skill and command with an
-example, and [`Dotfiles/claude/README.md`](Dotfiles/claude/README.md) explains how they work.
+`Dotfiles/claude/` holds `settings.json`, the global `CLAUDE.md` and the status line, and
+deploys to `~/.claude/`. The skills, commands and review agents are in their own repo,
+[skills](https://github.com/wtfleming/skills), with their own `sync-skills.sh`.
 
 ## Codex CLI
 
