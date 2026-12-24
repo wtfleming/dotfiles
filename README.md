@@ -11,6 +11,7 @@ git clone git@github.com:wtfleming/dotfiles.git ~/src/dotfiles
 cd ~/src/dotfiles
 ./install-dependencies-macos.sh   # Homebrew, if missing, and its packages
 ./sync-dotfiles.sh                # copy configs into $HOME
+eval "$(/opt/homebrew/bin/brew shellenv)"  # new terminals do this themselves
 gh auth login                     # the pull request skills and Emacs use gh
 
 # Claude Code skills, which the global CLAUDE.md refers to
