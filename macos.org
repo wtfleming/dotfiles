@@ -12,20 +12,6 @@ Install FiraGO font
 https://github.com/bBoxType/FiraGO
 https://bboxtype.com/typefaces/FiraGO/
 
-#+begin_src
-brew install tmux wget htop watchman coreutils p7zip tree ncdu ripgrep cmake imagemagick
-#+end_src
-
-#+begin_src
-brew install terminal-notifier
-#+end_src
-
-lld is a linker from llvm for Rust that is faster, sccache is a compiler cache for rust
-#+begin_src
-brew install lld sccache
-#+end_src
-
-
 1. Open System Settings → Notifications
 2. Scroll down and look for terminal-notifier in the app list
 3. Make sure Allow Notifications is turned ON and set to Banners or Alerts
