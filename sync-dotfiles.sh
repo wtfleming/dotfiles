@@ -40,17 +40,15 @@ run() {
 # is not inherited by `run`, which is where every copy actually executes.
 trap '[ $? -eq 0 ] || echo "sync-dotfiles: ABORTED after the last command above -- everything below it was NOT copied" >&2' EXIT
 
-if [ ! -d ~/bin ]; then
-    echo "Error: ~/bin directory does not exist" >&2
-    exit 1
-fi
-
 if [ ! -d ~/src/dotfiles ]; then
     echo "Error: ~/src/dotfiles directory does not exist" >&2
     exit 1
 fi
 
 # Shell scripts
+if [ ! -d ~/bin ]; then
+    run mkdir ~/bin
+fi
 run cp ~/src/dotfiles/bin/* ~/bin/.
 
 

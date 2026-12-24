@@ -1,63 +1,55 @@
+* Setting up a new Mac
+1. Set up the SSH key (next section), then run the commands under "Setting up a new Mac"
+   in the README: https://github.com/wtfleming/dotfiles#setting-up-a-new-mac
+2. Stay nearby for two parts of install-dependencies-macos.sh. Homebrew asks for a password
+   and a confirmation at the start. Docker and MacTeX each ask for a password at the end. If
+   one is missed the script stops there, and it is safe to run again.
+3. Log out and back in, so the keyboard shortcut changes take effect.
+4. Build emacs with the verified recipe below. Until then =git commit= without =-m= fails,
+   because the synced config makes emacs the editor.
+5. Run =claude= to sign in, then check in =/plugin= that the plugins enabled in
+   Dotfiles/claude/settings.json are installed.
+
 * Misc
-Install homebrew
-https://brew.sh/
+** SSH key for GitHub, then clone the dotfiles
+Make a new key on each machine rather than copying one over. If ~/.ssh/id_ecdsa.pub
+already exists, skip the ssh-keygen step, which would offer to overwrite it.
 
-Install dotfiles
-https://github.com/wtfleming/dotfiles
+Use ECDSA P-384, not Ed25519. OpenSSH and GitHub's docs both moved their default for new
+keys to it in December 2026, amid doubts about 256-bit curves. It is a stopgap until GitHub
+accepts post-quantum keys. Dotfiles/ssh/config still tries ~/.ssh/id_ed25519 second, for
+machines whose key has not been replaced yet.
 
-Install Fira code font
-https://github.com/tonsky/FiraCode/wiki/Installing
+#+begin_src sh
+# Accept the default path, and set a passphrase
+ssh-keygen -t ecdsa -b 384 -C "your GitHub email"
 
-Install FiraGO font
-https://github.com/bBoxType/FiraGO
-https://bboxtype.com/typefaces/FiraGO/
+# Save the passphrase in the keychain. After the sync, ~/.ssh/config does this by itself
+ssh-add --apple-use-keychain ~/.ssh/id_ecdsa
 
-#+begin_src
-brew install tmux wget htop watchman coreutils p7zip tree ncdu ripgrep cmake imagemagick
+# Copy the public key (the .pub file, never the other one)
+pbcopy < ~/.ssh/id_ecdsa.pub
 #+end_src
 
-#+begin_src
-brew install terminal-notifier
+Paste it in at https://github.com/settings/ssh/new as an authentication key, titled with
+the machine's name. Then test it:
+#+begin_src sh
+ssh -T git@github.com
 #+end_src
+The first connection asks whether to trust the host. Say yes only if the fingerprint is on
+https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+It works if it prints "Hi wtfleming! You've successfully authenticated".
 
-lld is a linker from llvm for Rust that is faster, sccache is a compiler cache for rust
-#+begin_src
-brew install lld sccache
-#+end_src
+Then follow "Setting up a new Mac" in the README, which starts with the clone:
+https://github.com/wtfleming/dotfiles#setting-up-a-new-mac
 
+If git asks to install the developer tools, accept, then run the clone again.
 
+** Notifications
 1. Open System Settings → Notifications
 2. Scroll down and look for terminal-notifier in the app list
 3. Make sure Allow Notifications is turned ON and set to Banners or Alerts
 
-
-* Claude Code
-/plugin marketplace add anthropics/claude-code
-/plugin install frontend-design@claude-code-plugins
-
-
-** ast-grep
-https://github.com/ast-grep/claude-skill
-brew install ast-grep
-
-/plugin marketplace add ast-grep/claude-skill
-/plugin install ast-grep
-
-** Docker Sandboxes (sbx)
-Runs coding agents in isolated microVMs. Needs Apple silicon and macOS 14+, but not
-Docker Desktop.
-https://docs.docker.com/ai/sandboxes/install/
-
-#+begin_src sh
-brew trust docker/tap
-brew install docker/tap/sbx
-#+end_src
-
-install-dependencies-macos.sh does the above; signing in is a browser OAuth flow, so
-run it by hand once:
-#+begin_src sh
-sbx login
-#+end_src
 
 * emacs
 ** Verified build recipe (emacs 31.1, Apple Silicon)
@@ -598,190 +590,31 @@ machine api.anthropic.com login apikey password <api key goes here>
 #+end_src
 
 
-* Misc homebrew
-#+begin_src sh
-  # Python
-  brew install uv
-
-  # Clojure things
-  brew install borkdude/brew/clj-kondo
-  brew install clojure-lsp/brew/clojure-lsp-native
-  brew install borkdude/brew/babashka
-
-  # Shell scripts linter
-  brew install shellcheck
-
-  # YAML language server
-  brew install yaml-language-server
-
-  # TypeScript language server
-  # Claude Code's typescript-lsp plugin needs this binary on PATH and does not install it
-  brew install typescript-language-server
-
-  # Glow is a terminal based markdown reader
-  brew install glow
-
-  # Terraform language server
-  brew install hashicorp/tap/terraform-ls
-
-  # For erlang installed with mise or asdf
-  brew install autoconf
-  # For Erlang built with wxWidgets (start observer or debugger!)
-  # Formerly the wxmac formula, which is now just an old name for this one.
-  brew install wxwidgets
-
-  # For exporting LaTex from emacs
-  brew install mactex
-
-#+end_src
-
 * Git
 Install dev tools - this is one way to prompt it:
 #+begin_src
 git --version
-
-brew install git-lfs
-git lfs install
-git config --global core.excludesfile ~/.gitexcludes
 #+end_src
 
 
 
 * Mission Control
-Disable mission control since I use those keyboard shortcuts in emacs
+Some default macOS shortcuts collide with ones I use in emacs.
+install-dependencies-macos.sh turns these off; log out and back in afterwards.
 
-
-Go to System Settings > Keyboard > Keyboard Shortcuts > Mission Control and change the settings for "Move left a space" and "Move right a space" or disable them completely.
-http://apple.stackexchange.com/questions/18043/how-can-i-make-ctrlright-left-arrow-stop-changing-desktops-in-lion
-
-If a japanese keyboard is installed, need to disable Control-space since I use that in emacs a bunch
-Go to System Settings > Keyboard > Keyboard Shortcuts > Input Sources
-  Disable the 2 select an input source shortcuts
-
-Go to System Settings > Keyboard > Dictation > Shortcut
-  And change it to not be pressing control twice
-
-* Java
-** Current recipe
-The old notes below are broken: they install =openjdk@21= but every path that
-follows points at the *unversioned* =openjdk= keg. Those caveats came from
-=brew info openjdk=, not =brew info openjdk@21=, and the two are different
-prefixes. Following them symlinks a different JDK than the one you installed,
-or nothing at all.
-
-Symptom, and the state of this machine as of <2026-07-30>: java is not working.
-=/Library/Java/JavaVirtualMachines/= is empty, =/usr/libexec/java_home= reports
-"Unable to locate a Java Runtime", and =java -version= fails -- even though
-openjdk plus @23, @24, @25 and @26 are all installed. They are keg-only, so
-installing them registers nothing with macOS on its own.
-
-*** Install
-Pick the version deliberately and use it consistently. Substitute for NN below
-(the machine currently has 23, 24, 25, 26; there is no 21 despite what the old
-notes say):
-
-#+begin_src sh
-brew install openjdk@NN
-
-# Everything after this must use the SAME @NN. Get the prefix from brew rather
-# than typing it, so the two cannot drift apart:
-JDK="$(brew --prefix openjdk@NN)"
-
-# Register it with macOS so /usr/libexec/java_home and the system wrappers see it
-sudo ln -sfn "$JDK/libexec/openjdk.jdk" /Library/Java/JavaVirtualMachines/openjdk-NN.jdk
-#+end_src
-
-Naming the symlink openjdk-NN.jdk rather than openjdk.jdk lets several JDKs be
-registered at once and selected with =/usr/libexec/java_home -v NN=.
-
-openjdk is keg-only -- homebrew does not symlink it into /opt/homebrew, because
-macOS ships similar software and installing in parallel causes trouble. That is
-why the registration step above is required and not optional.
-
-*** PATH
-The old notes say to =echo ... >> ~/.zshrc=. Do not: sync-dotfiles.sh copies
-Dotfiles/zshrc over ~/.zshrc, so that gets wiped on the next sync. Put it in
-=Dotfiles/zshrc= and re-sync.
-
-Note Dotfiles/zshrc:49 currently reads
-=export PATH="/usr/local/opt/openjdk/bin:$PATH"=. /usr/local is the *Intel*
-homebrew prefix; on Apple Silicon it is /opt/homebrew, and /usr/local/opt/openjdk
-does not exist here. The line is a harmless no-op rather than the cause of the
-breakage above, but it has never done anything on this machine. Replace it with
-the versioned path when you decide which JDK should be the default:
-
-#+begin_src sh
-export PATH="/opt/homebrew/opt/openjdk@NN/bin:$PATH"
-#+end_src
-
-Or leave PATH alone and select per-shell with =export JAVA_HOME="$(/usr/libexec/java_home -v NN)"=.
-
-For compilers to find the headers:
-#+begin_src sh
-export CPPFLAGS="-I/opt/homebrew/opt/openjdk@NN/include"
-#+end_src
-
-*** Verify
-#+begin_src sh
-java -version                    # should print the version, not an error
-/usr/libexec/java_home -V        # should list the JDK you registered
-ls /Library/Java/JavaVirtualMachines/
-#+end_src
-
-An empty /Library/Java/JavaVirtualMachines means the =ln -sfn= step above did not
-happen. That is the current state, and it is what "Unable to locate a Java
-Runtime" is telling you -- the JDK is installed, macOS just cannot see it.
-
-** Original notes (kept for reference -- paths do not match the install)
-
-$ brew install openjdk@21
-For the system Java wrappers to find this JDK, symlink it with
-  sudo ln -sfn /opt/homebrew/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk
-
-openjdk is keg-only, which means it was not symlinked into /opt/homebrew,
-because macOS provides similar software and installing this software in
-parallel can cause all kinds of trouble.
-
-If you need to have openjdk first in your PATH, run:
-  echo 'export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"' >> ~/.zshrc
-
-For compilers to find openjdk you may need to set:
-  export CPPFLAGS="-I/opt/homebrew/opt/openjdk/include"
-
-Verify installation
-  java -version
-
-** Install Clojure CLI tools
-#+begin_src
-$ brew install clojure/tools/clojure
-
-$ clj
-user=> (+ 1 2)
-3
-
-#+end_src
-
-*** Install leiningen
-#+begin_src
-$ curl https://raw.githubusercontent.com/technomancy/leiningen/stable/bin/lein > ~/bin/lein
-$ chmod a+x ~/bin/lein
-
-# Verify installation
-$ lein version
-
-#+end_src
-
+To check or change them, go to System Settings > Keyboard:
+- Keyboard Shortcuts > Mission Control: "Mission Control" (C-up), "Application windows"
+  (C-down), "Move left a space" (C-left), "Move right a space" (C-right) and "Switch to
+  Desktop 1" (C-1)
+- Keyboard Shortcuts > Input Sources: both shortcuts. They matter once a second input
+  source, such as the Japanese keyboard, is installed (C-SPC, C-M-SPC)
+- Dictation > Shortcut: pressing Control twice
 
 * Docker
 https://docs.docker.com/desktop/mac/install/
 
 $ docker login
 Username is not the default email displayed, look it up by logging into https://hub.docker.com
-
-* awscli
-brew install awscli
-$ aws configure
-
 
 * mise
 ** Current recipe
@@ -833,12 +666,18 @@ which erl elixir
 #+end_src
 
 *** Erlang-specific environment
-Already set in Dotfiles/zshrc, and it applies to mise too despite the comment
-there saying asdf:
+Already set in Dotfiles/zshrc:
 - =KERL_BUILD_DOCS="yes"= :: builds the Erlang docs so iex =h= works on Erlang
-  modules, e.g. =h :unicode.bom_to_encoding=. mise builds Erlang with kerl, same
-  as the asdf plugin did, so the variable is read either way.
+  modules, e.g. =h :unicode.bom_to_encoding=. It is read by kerl,
+  which mise uses when it builds Erlang from source.
 - =ERL_AFLAGS= :: shell history in iex and erl.
+
+After installing Elixir:
+#+begin_src sh
+mix local.rebar --if-missing --force
+mix local.hex --if-missing --force
+mix archive.install hex phx_new
+#+end_src
 
 For observer/debugger you need wxWidgets:
 #+begin_src sh
@@ -866,150 +705,11 @@ echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
 source ~/.zshrc
   
 #+end_src
-* asdf
-** Current recipe (asdf 0.16+, the Go rewrite)
-Also not verified on this machine: asdf is not installed, and the activation line
-in Dotfiles/zshrc:52 is commented out. From upstream docs.
-
-asdf was rewritten in Go in v0.16.0 (2025-01-30). The notes below pin
-=--branch v0.14.0=, the old shell implementation, and every shell-integration
-instruction in them is obsolete. If you have moved to mise (see that section)
-you probably do not need asdf at all -- this is here for projects that require it.
-
-*** What changed in 0.16
-| old (0.14, shell)         | new (0.16+, Go binary)     |
-|---------------------------+----------------------------|
-| . "$HOME/.asdf/asdf.sh"   | removed; put shims on PATH |
-| asdf global <tool> <ver>  | asdf set --home <tool> <ver> |
-| asdf local <tool> <ver>   | asdf set <tool> <ver>      |
-| asdf plugin-add           | asdf plugin add            |
-| git clone a tagged branch | brew install asdf          |
-
-All hyphenated subcommands lost their hyphen, not just plugin-add.
-
-*** Install
-#+begin_src sh
-brew install asdf
-#+end_src
-
-The old =brew install coreutils curl git= line was for the shell implementation.
-The Go binary does not need coreutils.
-
-*** Shell setup
-In =Dotfiles/zshrc= -- not ~/.zshrc, which sync-dotfiles.sh overwrites -- replace
-the commented-out asdf.sh line with:
-
-#+begin_src sh
-export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
-#+end_src
-
-ASDF_DATA_DIR defaults to $HOME/.asdf, so setting it explicitly is optional; the
-shims directory on PATH is the part that matters. Confirm with =asdf info=.
-
-The completions advice below references =$ASDF_DIR/completions=. ASDF_DIR belonged
-to the shell implementation. Use =asdf completion zsh= instead, but check
-=asdf completion --help= against the installed version before wiring it into zshrc
--- I have not verified the exact invocation.
-
-The old notes also warn that compinit must come *below* the asdf sourcing. In
-Dotfiles/zshrc compinit is at line 44 and the asdf line at 52, i.e. already the
-opposite order, so that advice was being violated anyway. Moot under 0.16, which
-has no asdf.sh to source, but relevant if you ever go back to 0.14.
-
-*** Erlang/Elixir under 0.16
-The Erlang/Elixir subsection below still uses 0.14 syntax. Translated, with
-versions bumped to match the mise section:
-#+begin_src sh
-asdf plugin add erlang
-asdf plugin add elixir
-
-asdf list all erlang
-asdf list all elixir
-
-asdf install erlang 28.4.1
-asdf set --home erlang 28.4.1
-asdf install elixir 1.19.5-otp-28
-asdf set --home elixir 1.19.5-otp-28
-
-mix local.rebar --if-missing --force
-mix local.hex --if-missing --force
-mix archive.install hex phx_new
-#+end_src
-
-Elixir builds from the asdf plugin are suffixed with the OTP major they were
-compiled against, so the =-otp-NN= has to track the erlang version. Run
-=asdf list all elixir= for the suffix that actually exists -- I have not confirmed
-1.19.5-otp-28 is published.
-
-The wxwidgets note in the old subsection is correct and still applies: Erlang's
-observer and debugger are wxWidgets apps.
-
-Reference: https://asdf-vm.com/guide/upgrading-to-v0-16.html
-
-** Original notes (kept for reference -- asdf 0.14, superseded)
-See https://asdf-vm.com/guide/getting-started.html
-
-brew install coreutils curl git
-
-git clone https://github.com/asdf-vm/asdf.git ~/.asdf --branch v0.14.0
-
-Add the following to ~/.zshrc:
-
-. "$HOME/.asdf/asdf.sh"
-
-Completions are configured by either a ZSH Framework asdf plugin or by adding the following to your .zshrc:
-
-#+begin_src
-# append completions to fpath
-fpath=(${ASDF_DIR}/completions $fpath)
-# initialise completions with ZSH's compinit
-autoload -Uz compinit && compinit
-
-#+end_src
-
-if you are using a custom compinit setup, ensure compinit is below your sourcing of asdf.sh
-if you are using a custom compinit setup with a ZSH Framework, ensure compinit is below your sourcing of the framework
-
-** Erlang/Elixir
-#+begin_src
-asdf plugin-add erlang
-asdf plugin-add elixir
-
-asdf list all elixir
-asdf list all erlang
-
-
-asdf install erlang 25.3.2
-asdf global erlang 25.3.2
-asdf install elixir 1.14.4-otp-25
-asdf global elixir 1.14.4-otp-25
-
-
-For building with wxWidgets (start observer or debugger!)
-brew install wxwidgets
-
-You can test that it worked with
-iex> :observer.start()
-
-mix local.rebar --if-missing --force
-mix local.hex --if-missing --force
-
-mix archive.install hex phx_new
-
-#+end_src
 
 * Japanese keyboard
 System Settings->Keyboard->Text input
   Add Japanese - Romaji source
   Enable "Use Caps Lock key to switch to and from U.S."
-
-* Rust
-https://rustup.rs/
-https://github.com/rust-lang/rust-analyzer
-#+begin_src
-$ brew install rust-analyzer
-#+end_src
-
 
 * Tailwind CSS CLI tool
 #+begin_src
@@ -1017,8 +717,3 @@ curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/latest/download/t
 chmod +x tailwindcss-macos-arm64
 mv tailwindcss-macos-arm64 tailwindcss
 #+end_src
-
-* aider
-brew install aider
-
-Add api keys to .env see https://aider.chat/docs/config/dotenv.html
