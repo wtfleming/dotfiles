@@ -582,43 +582,6 @@ machine api.anthropic.com login apikey password <api key goes here>
 #+end_src
 
 
-* Misc homebrew
-#+begin_src sh
-  # Python
-  brew install uv
-
-  # Clojure things
-  brew install borkdude/brew/clj-kondo
-  brew install clojure-lsp/brew/clojure-lsp-native
-  brew install borkdude/brew/babashka
-
-  # Shell scripts linter
-  brew install shellcheck
-
-  # YAML language server
-  brew install yaml-language-server
-
-  # TypeScript language server
-  # Claude Code's typescript-lsp plugin needs this binary on PATH and does not install it
-  brew install typescript-language-server
-
-  # Glow is a terminal based markdown reader
-  brew install glow
-
-  # Terraform language server
-  brew install hashicorp/tap/terraform-ls
-
-  # For erlang installed with mise or asdf
-  brew install autoconf
-  # For Erlang built with wxWidgets (start observer or debugger!)
-  # Formerly the wxmac formula, which is now just an old name for this one.
-  brew install wxwidgets
-
-  # For exporting LaTex from emacs
-  brew install mactex
-
-#+end_src
-
 * Git
 Install dev tools - this is one way to prompt it:
 #+begin_src
