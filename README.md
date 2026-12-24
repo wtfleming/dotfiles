@@ -9,15 +9,16 @@ scripts under `bin/`, and both are deployed to `$HOME` by `sync-dotfiles.sh`.
 ```sh
 git clone git@github.com:wtfleming/dotfiles.git ~/src/dotfiles
 cd ~/src/dotfiles
-./install-dependencies-macos.sh   # Homebrew, if missing, and its packages
+./install-dependencies-macos.sh   # Homebrew, its packages, Claude Code and its skills
 ./sync-dotfiles.sh                # copy configs into $HOME
 eval "$(/opt/homebrew/bin/brew shellenv)"  # new terminals do this themselves
 gh auth login                     # the pull request skills and Emacs use gh
-
-# Claude Code skills, which the global CLAUDE.md refers to
-git clone git@github.com:wtfleming/skills.git ~/src/skills
-~/src/skills/sync-skills.sh
 ```
+
+The clone needs a GitHub SSH key, which `macos.org` explains how to make. Afterwards, log
+out and back in so the keyboard shortcut changes take effect, and build Emacs with the
+recipe in `macos.org`. Until then `git commit` without `-m` fails, because the synced
+config makes Emacs its editor.
 
 The Emacs config also expects the `wtf-wiki` repo at `~/src/wtf-wiki` — that is
 org-roam's default graph (see [Emacs server](#emacs-server) below). Clone it
@@ -141,6 +142,8 @@ socket: it is wasted work in any Emacs `emacsclient` cannot reach.
 `Dotfiles/claude/` holds `settings.json`, the global `CLAUDE.md` and the status line, and
 deploys to `~/.claude/`. The skills, commands and review agents are in their own repo,
 [skills](https://github.com/wtfleming/skills), with their own `sync-skills.sh`.
+`install-dependencies-macos.sh` clones that repo to `~/src/skills` and runs the script when
+the clone is missing. After that, pull and re-run `sync-skills.sh` by hand.
 
 ## Codex CLI
 

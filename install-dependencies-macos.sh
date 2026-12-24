@@ -12,6 +12,8 @@ if ! grep -qs '^[^#]*brew shellenv' "$HOME/.zprofile"; then
     printf '\n%s\n' 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
 fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
+# Otherwise brew stops for a y/n at every install that brings in dependencies
+export HOMEBREW_NO_ASK=1
 
 brew install tmux wget htop watchman coreutils p7zip tree ncdu ripgrep cmake
 
@@ -36,6 +38,13 @@ brew install uv
 # needed: ~/.local/bin is only on PATH once zshrc is synced, and brew or npm put it elsewhere.
 if [ ! -x "$HOME/.local/bin/claude" ] && ! command -v claude >/dev/null; then
     curl -fsSL https://claude.ai/install.sh | bash
+fi
+
+# Claude Code skills. Only when missing, so a re-run can't deploy work in progress there.
+# The repo is private, so this needs the GitHub SSH key that macos.org describes.
+if [ ! -d "$HOME/src/skills" ]; then
+    git clone git@github.com:wtfleming/skills.git "$HOME/src/skills"
+    "$HOME/src/skills/sync-skills.sh"
 fi
 
 # Codex CLI
@@ -108,12 +117,6 @@ if [ ! -d /Applications/Blender.app ]; then
     brew install --cask blender
 fi
 
-# Docker Desktop (provides the docker CLI). Guarded so re-running the script
-# doesn't fail on a machine where Docker.app was installed manually.
-if [ ! -d /Applications/Docker.app ]; then
-    brew install --cask docker
-fi
-
 # Fonts Dotfiles/emacs.d/init.el uses. Guarded because brew won't overwrite a font
 # that was installed by hand.
 if ! compgen -G "$HOME/Library/Fonts/FiraCode-*" >/dev/null; then
@@ -122,9 +125,6 @@ fi
 if ! compgen -G "$HOME/Library/Fonts/FiraGO-*" >/dev/null; then
     brew install --cask font-firago
 fi
-
-# For exporting LaTeX from emacs. Several GB, and its installer asks for a password.
-brew install --cask mactex
 
 # Stop macOS popping its input-source bubble beside the cursor. With a second
 # input source enabled it fires whenever the cursor jumps, which a redrawing TUI
@@ -142,3 +142,14 @@ for id in 32 33 79 81 118 60 61 164; do
     defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
         '<dict><key>enabled</key><false/></dict>'
 done
+
+# These two are last because both ask for a password, and sudo gives up if nobody answers.
+
+# Docker Desktop (provides the docker CLI). Guarded so re-running the script
+# doesn't fail on a machine where Docker.app was installed manually.
+if [ ! -d /Applications/Docker.app ]; then
+    brew install --cask docker
+fi
+
+# For exporting LaTeX from emacs. Several GB.
+brew install --cask mactex
