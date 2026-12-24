@@ -550,8 +550,6 @@ machine api.anthropic.com login apikey password <api key goes here>
 Install dev tools - this is one way to prompt it:
 #+begin_src
 git --version
-
-git config --global core.excludesfile ~/.gitexcludes
 #+end_src
 
 
