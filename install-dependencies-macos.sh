@@ -56,6 +56,10 @@ brew install awscli
 
 brew install curl git
 
+# Its filter settings are in Dotfiles/gitconfig, because the sync overwrites the
+# ~/.gitconfig that `git lfs install` would write them to.
+brew install git-lfs
+
 # Rust. Dotfiles/zshrc already puts ~/.cargo/bin on PATH, so rustup needn't.
 if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path

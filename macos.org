@@ -551,8 +551,6 @@ Install dev tools - this is one way to prompt it:
 #+begin_src
 git --version
 
-brew install git-lfs
-git lfs install
 git config --global core.excludesfile ~/.gitexcludes
 #+end_src
 
