@@ -41,8 +41,13 @@ brew install awscli
 
 brew install curl git
 
-# Rust
-brew install rust-analyzer
+# Rust. Dotfiles/zshrc already puts ~/.cargo/bin on PATH, so rustup needn't.
+if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+fi
+# rust-analyzer comes from rustup so that it matches the compiler. Components are
+# per toolchain: a project pinned to another one needs them added there too.
+"$HOME/.cargo/bin/rustup" component add rust-analyzer rust-src
 
 # Runtime version manager; Dotfiles/zshrc activates it when it is present
 brew install mise

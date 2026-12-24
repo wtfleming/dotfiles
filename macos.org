@@ -991,7 +991,12 @@ System Settings->Keyboard->Text input
 https://rustup.rs/
 https://github.com/rust-lang/rust-analyzer
 #+begin_src
-$ brew install rust-analyzer
+$ rustup component add rust-analyzer rust-src
+#+end_src
+
+Components are per toolchain, so add them again for a project pinned to another one:
+#+begin_src
+$ rustup component add --toolchain 1.88.0 rust-analyzer rust-src
 #+end_src
 
 

@@ -1850,10 +1850,7 @@ both; the caller can retitle or edit the existing page."
 
 ;; ------- Rust -------
 ;; Install a language server. Run this command in a terminal
-;; $ rustup component add rust-src
-
-;; Next, install rust-analyzer, download a binary from https://github.com/rust-analyzer/rust-analyzer/releases
-;; brew install rust-analyzer
+;; $ rustup component add rust-analyzer rust-src
 
 (use-package rust-mode
   :ensure t
