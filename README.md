@@ -142,8 +142,8 @@ socket: it is wasted work in any Emacs `emacsclient` cannot reach.
 `Dotfiles/claude/` holds `settings.json`, the global `CLAUDE.md` and the status line, and
 deploys to `~/.claude/`. The skills, commands and review agents are in their own repo,
 [skills](https://github.com/wtfleming/skills), with their own `sync-skills.sh`.
-`install-dependencies-macos.sh` clones that repo to `~/src/skills` and runs the script when
-the clone is missing. After that, pull and re-run `sync-skills.sh` by hand.
+`install-dependencies-macos.sh` clones that repo to `~/src/skills` when it is missing, and
+runs the script when nothing is deployed yet. After that, pull and re-run `sync-skills.sh` by hand.
 
 ## Codex CLI
 

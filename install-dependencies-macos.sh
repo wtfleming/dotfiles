@@ -40,10 +40,14 @@ if [ ! -x "$HOME/.local/bin/claude" ] && ! command -v claude >/dev/null; then
     curl -fsSL https://claude.ai/install.sh | bash
 fi
 
-# Claude Code skills. Only when missing, so a re-run can't deploy work in progress there.
-# The repo is private, so this needs the GitHub SSH key that macos.org describes.
+# Claude Code skills. The repo is private, so this needs the GitHub SSH key that macos.org
+# describes.
 if [ ! -d "$HOME/src/skills" ]; then
     git clone git@github.com:wtfleming/skills.git "$HOME/src/skills"
+fi
+# Only when not deployed yet, so a re-run can't deploy work in progress. commands is the
+# last directory the sync makes, so a sync that failed before it is retried.
+if [ ! -d "$HOME/.claude/commands" ]; then
     "$HOME/src/skills/sync-skills.sh"
 fi
 
