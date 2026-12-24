@@ -1,20 +1,22 @@
 * Misc
 ** SSH key for GitHub, then clone the dotfiles
-Make a new key on each machine rather than copying one over. If ~/.ssh/id_ed25519.pub
+Make a new key on each machine rather than copying one over. If ~/.ssh/id_ecdsa.pub
 already exists, skip the ssh-keygen step, which would offer to overwrite it.
 
-GitHub's docs now suggest an ECDSA key. Use Ed25519 anyway, because
-Dotfiles/ssh/config points at ~/.ssh/id_ed25519.
+Use ECDSA P-384, not Ed25519. OpenSSH and GitHub's docs both moved their default for new
+keys to it in December 2026, amid doubts about 256-bit curves. It is a stopgap until GitHub
+accepts post-quantum keys. Dotfiles/ssh/config still tries ~/.ssh/id_ed25519 second, for
+machines whose key has not been replaced yet.
 
 #+begin_src sh
 # Accept the default path, and set a passphrase
-ssh-keygen -t ed25519 -C "your GitHub email"
+ssh-keygen -t ecdsa -b 384 -C "your GitHub email"
 
 # Save the passphrase in the keychain. After the sync, ~/.ssh/config does this by itself
-ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+ssh-add --apple-use-keychain ~/.ssh/id_ecdsa
 
 # Copy the public key (the .pub file, never the other one)
-pbcopy < ~/.ssh/id_ed25519.pub
+pbcopy < ~/.ssh/id_ecdsa.pub
 #+end_src
 
 Paste it in at https://github.com/settings/ssh/new as an authentication key, titled with
