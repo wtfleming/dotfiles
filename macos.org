@@ -31,18 +31,6 @@ brew install lld sccache
 3. Make sure Allow Notifications is turned ON and set to Banners or Alerts
 
 
-* Claude Code
-/plugin marketplace add anthropics/claude-code
-/plugin install frontend-design@claude-code-plugins
-
-
-** ast-grep
-https://github.com/ast-grep/claude-skill
-brew install ast-grep
-
-/plugin marketplace add ast-grep/claude-skill
-/plugin install ast-grep
-
 * emacs
 ** Verified build recipe (emacs 31.1, Apple Silicon)
 Verified <2026-10-13> on macOS 26 (Darwin 25.6), Apple clang 21, first against
