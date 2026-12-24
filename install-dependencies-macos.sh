@@ -30,6 +30,12 @@ brew install graphviz
 
 brew install uv
 
+# Claude Code, by the native installer because that one updates itself. Both checks are
+# needed: ~/.local/bin is only on PATH once zshrc is synced, and brew or npm put it elsewhere.
+if [ ! -x "$HOME/.local/bin/claude" ] && ! command -v claude >/dev/null; then
+    curl -fsSL https://claude.ai/install.sh | bash
+fi
+
 # Codex CLI
 brew install --cask codex
 
