@@ -566,8 +566,9 @@ Some default macOS shortcuts collide with ones I use in emacs.
 install-dependencies-macos.sh turns these off; log out and back in afterwards.
 
 To check or change them, go to System Settings > Keyboard:
-- Keyboard Shortcuts > Mission Control: "Move left a space" and "Move right a space"
-  (C-left, C-right)
+- Keyboard Shortcuts > Mission Control: "Mission Control" (C-up), "Application windows"
+  (C-down), "Move left a space" (C-left), "Move right a space" (C-right) and "Switch to
+  Desktop 1" (C-1)
 - Keyboard Shortcuts > Input Sources: both shortcuts. They matter once a second input
   source, such as the Japanese keyboard, is installed (C-SPC, C-M-SPC)
 - Dictation > Shortcut: pressing Control twice

@@ -109,10 +109,12 @@ defaults write kCFPreferencesAnyApplication TSMLanguageIndicatorEnabled 0
 
 # Turn off the shortcuts that collide with emacs. macos.org says where each one is in
 # System Settings. Takes effect after logging out and back in.
+#   32, 33: Mission Control, application windows (C-up, C-down)
 #   79, 81: move left / right a space (C-left, C-right)
+#   118: switch to desktop 1 (C-1)
 #   60, 61: select the previous / next input source (C-SPC, C-M-SPC)
 #   164: start dictation (Control twice)
-for id in 79 81 60 61 164; do
+for id in 32 33 79 81 118 60 61 164; do
     defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
         '<dict><key>enabled</key><false/></dict>'
 done
