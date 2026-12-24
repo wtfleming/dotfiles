@@ -20,12 +20,6 @@ out and back in so the keyboard shortcut changes take effect, and build Emacs wi
 recipe in `macos.org`. Until then `git commit` without `-m` fails, because the synced
 config makes Emacs its editor.
 
-The Emacs config also expects the `wtf-wiki` repo at `~/src/wtf-wiki` — that is
-org-roam's default graph (see [Emacs server](#emacs-server) below). Clone it
-there too. Without it org-roam comes up pointing at a directory that does not
-exist, which reports nothing and simply looks like an empty graph; `C-c n s`
-switches to the personal notes graph in the meantime.
-
 ## How the sync works
 
 `sync-dotfiles.sh` **copies** files from this repo into the home directory —
@@ -82,8 +76,7 @@ can reach a running Emacs:
 ```elisp
 (defun wtf-claim-emacs-server ()
   (unless (server-running-p)
-    (server-start)
-    (run-with-idle-timer 2 nil (lambda () (require 'org-roam)))))
+    (server-start)))
 
 (wtf-claim-emacs-server)
 (run-with-idle-timer 30 t #'wtf-claim-emacs-server)
@@ -129,13 +122,6 @@ emacsclient --eval '(org-roam-db-sync)'
 Without `-n`, `emacsclient` waits — that is what makes it usable as an `$EDITOR`.
 `Dotfiles/zshrc` sets `GIT_EDITOR=emacs`, which still launches a fresh Emacs per
 commit; point it at `emacsclient` if you would rather reuse the running one.
-
-The server is a prerequisite for `~/src/wtf-wiki/bin/sync-emacs`, which refreshes
-org-roam's database after files are edited outside Emacs. Because org-roam is
-lazy-loaded, claiming the server also pulls it in on a 2-second idle timer —
-otherwise `org-roam-directory` is unbound in a fresh session and `sync-emacs`
-skips rather than syncing. That preload is deliberately tied to claiming the
-socket: it is wasted work in any Emacs `emacsclient` cannot reach.
 
 ## Claude Code
 
