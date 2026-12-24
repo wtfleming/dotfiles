@@ -562,18 +562,15 @@ git config --global core.excludesfile ~/.gitexcludes
 
 
 * Mission Control
-Disable mission control since I use those keyboard shortcuts in emacs
+Some default macOS shortcuts collide with ones I use in emacs.
+install-dependencies-macos.sh turns these off; log out and back in afterwards.
 
-
-Go to System Settings > Keyboard > Keyboard Shortcuts > Mission Control and change the settings for "Move left a space" and "Move right a space" or disable them completely.
-http://apple.stackexchange.com/questions/18043/how-can-i-make-ctrlright-left-arrow-stop-changing-desktops-in-lion
-
-If a japanese keyboard is installed, need to disable Control-space since I use that in emacs a bunch
-Go to System Settings > Keyboard > Keyboard Shortcuts > Input Sources
-  Disable the 2 select an input source shortcuts
-
-Go to System Settings > Keyboard > Dictation > Shortcut
-  And change it to not be pressing control twice
+To check or change them, go to System Settings > Keyboard:
+- Keyboard Shortcuts > Mission Control: "Move left a space" and "Move right a space"
+  (C-left, C-right)
+- Keyboard Shortcuts > Input Sources: both shortcuts. They matter once a second input
+  source, such as the Japanese keyboard, is installed (C-SPC, C-M-SPC)
+- Dictation > Shortcut: pressing Control twice
 
 * Java
 ** Current recipe
