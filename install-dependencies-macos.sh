@@ -6,8 +6,10 @@ set -euo pipefail
 if [ ! -x /opt/homebrew/bin/brew ]; then
     installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     /bin/bash -c "$installer"
+fi
+if ! grep -qs '^[^#]*brew shellenv' "$HOME/.zprofile"; then
     # shellcheck disable=SC2016  # written literally, for the new shell to expand
-    echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
+    printf '\n%s\n' 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
 fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
