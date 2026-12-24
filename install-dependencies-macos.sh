@@ -25,6 +25,9 @@ brew install ispell
 # Emacs markdown-mode uses this to preview markdown
 brew install pandoc
 
+# org-roam-graph (C-c n g in emacs) draws with its dot command
+brew install graphviz
+
 brew install uv
 
 # Codex CLI
