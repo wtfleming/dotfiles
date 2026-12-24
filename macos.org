@@ -1,7 +1,4 @@
 * Misc
-Install homebrew
-https://brew.sh/
-
 Install dotfiles
 https://github.com/wtfleming/dotfiles
 
@@ -578,11 +575,6 @@ https://docs.docker.com/desktop/mac/install/
 
 $ docker login
 Username is not the default email displayed, look it up by logging into https://hub.docker.com
-
-* awscli
-brew install awscli
-$ aws configure
-
 
 * mise
 ** Current recipe

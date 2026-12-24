@@ -9,7 +9,7 @@ scripts under `bin/`, and both are deployed to `$HOME` by `sync-dotfiles.sh`.
 ```sh
 git clone git@github.com:wtfleming/dotfiles.git ~/src/dotfiles
 cd ~/src/dotfiles
-./install-dependencies-macos.sh   # Homebrew packages (assumes brew is installed)
+./install-dependencies-macos.sh   # Homebrew, if missing, and its packages
 ./sync-dotfiles.sh                # copy configs into $HOME
 
 # Claude Code skills, which the global CLAUDE.md refers to
