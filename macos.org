@@ -4,7 +4,7 @@
 2. Stay nearby for two parts of install-dependencies-macos.sh. Homebrew asks for a password
    and a confirmation at the start. Docker and MacTeX each ask for a password at the end. If
    one is missed the script stops there, and it is safe to run again.
-3. Log out and back in, so the keyboard shortcut changes take effect.
+3. Log out and back in, so the input-source bubble setting takes effect.
 4. Build emacs with the verified recipe below. Until then =git commit= without =-m= fails,
    because the synced config makes emacs the editor.
 5. Run =claude= to sign in, then check in =/plugin= that the plugins enabled in
@@ -600,7 +600,7 @@ git --version
 
 * Mission Control
 Some default macOS shortcuts collide with ones I use in emacs.
-install-dependencies-macos.sh turns these off; log out and back in afterwards.
+install-dependencies-macos.sh turns these off.
 
 To check or change them, go to System Settings > Keyboard:
 - Keyboard Shortcuts > Mission Control: "Mission Control" (C-up), "Application windows"

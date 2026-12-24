@@ -136,7 +136,7 @@ fi
 defaults write kCFPreferencesAnyApplication TSMLanguageIndicatorEnabled 0
 
 # Turn off the shortcuts that collide with emacs. macos.org says where each one is in
-# System Settings. Takes effect after logging out and back in.
+# System Settings.
 #   32, 33: Mission Control, application windows (C-up, C-down)
 #   79, 81: move left / right a space (C-left, C-right)
 #   118: switch to desktop 1 (C-1)
@@ -146,6 +146,9 @@ for id in 32 33 79 81 118 60 61 164; do
     defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
         '<dict><key>enabled</key><false/></dict>'
 done
+# Without this the shortcuts stay on until the next login.
+/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u ||
+    echo "Log out and back in to turn off the macOS shortcuts that collide with emacs."
 
 # These two are last because both ask for a password, and sudo gives up if nobody answers.
 
