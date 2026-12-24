@@ -1,3 +1,15 @@
+* Setting up a new Mac
+1. Set up the SSH key (next section), then run the commands under "Setting up a new Mac"
+   in the README: https://github.com/wtfleming/dotfiles#setting-up-a-new-mac
+2. Stay nearby for two parts of install-dependencies-macos.sh. Homebrew asks for a password
+   and a confirmation at the start. Docker and MacTeX each ask for a password at the end. If
+   one is missed the script stops there, and it is safe to run again.
+3. Log out and back in, so the keyboard shortcut changes take effect.
+4. Build emacs with the verified recipe below. Until then =git commit= without =-m= fails,
+   because the synced config makes emacs the editor.
+5. Run =claude= to sign in, then check in =/plugin= that the plugins enabled in
+   Dotfiles/claude/settings.json are installed.
+
 * Misc
 ** SSH key for GitHub, then clone the dotfiles
 Make a new key on each machine rather than copying one over. If ~/.ssh/id_ecdsa.pub
