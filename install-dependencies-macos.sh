@@ -58,9 +58,6 @@ brew install terminal-notifier
 # Used by the Claude Code status line (Dotfiles/claude/scripts/status-line.sh)
 brew install jq
 
-# Used by bin/wtf-llm-summarize and bin/wtf-llm-mindmap
-brew install ollama
-
 # Hugging Face Hub CLI, for pulling models and datasets. The binary is `hf`;
 # `huggingface-cli` is the old name and is not installed.
 brew install hf

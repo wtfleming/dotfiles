@@ -2073,8 +2073,6 @@ Can be used with the `gptel-post-response-functions' hook."
   :config (require 'mcp-hub)
   )
 
-;; For Ollama, You should have at least 8 GB of RAM available to run the 7B models,
-;; 16 GB to run the 13B models, and 32 GB to run the 33B models.
 (use-package gptel
   :ensure t
   ;;:pin melpa-stable
@@ -2083,10 +2081,6 @@ Can be used with the `gptel-post-response-functions' hook."
   ;; gptel-integrations is not loaded by default and needed for gptel mcp functions
   (require 'gptel-integrations)
   (add-hook 'gptel-post-response-functions 'wtf-gptel-insert-model-in-chat-buffers)
-  (gptel-make-ollama "Ollama" ; Can be any name of your choosing
-    :host "localhost:11434"
-    :stream t
-    :models '(deepseek-r1:7b deepseek-r1:14b qwen2.5-coder:14b-instruct-q6_K gemma2 llava))
 
   ;; Use Claude as the default model
   ;; Fetches key from ~/.authinfo
