@@ -32,6 +32,9 @@ brew install yaml-language-server
 # finding definitions and references.
 brew install typescript-language-server
 
+# Terraform language server, started by terraform-mode in Dotfiles/emacs.d/init.el
+brew install terraform-ls
+
 # Structural search over a tree-sitter AST. scripts/diff-symbols.sh in the
 # skills repo requires it, and it is used by hand for review questions grep is bad at, such as
 # "does this shape already exist elsewhere" -- see todo.org there.
@@ -86,6 +89,9 @@ fi
 if [ ! -d /Applications/Docker.app ]; then
     brew install --cask docker
 fi
+
+# For exporting LaTeX from emacs. Several GB, and its installer asks for a password.
+brew install --cask mactex
 
 # Stop macOS popping its input-source bubble beside the cursor. With a second
 # input source enabled it fires whenever the cursor jumps, which a redrawing TUI
