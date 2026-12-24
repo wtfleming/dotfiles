@@ -90,6 +90,15 @@ if [ ! -d /Applications/Docker.app ]; then
     brew install --cask docker
 fi
 
+# Fonts Dotfiles/emacs.d/init.el uses. Guarded because brew won't overwrite a font
+# that was installed by hand.
+if ! compgen -G "$HOME/Library/Fonts/FiraCode-*" >/dev/null; then
+    brew install --cask font-fira-code
+fi
+if ! compgen -G "$HOME/Library/Fonts/FiraGO-*" >/dev/null; then
+    brew install --cask font-firago
+fi
+
 # For exporting LaTeX from emacs. Several GB, and its installer asks for a password.
 brew install --cask mactex
 

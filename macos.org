@@ -5,13 +5,6 @@ https://brew.sh/
 Install dotfiles
 https://github.com/wtfleming/dotfiles
 
-Install Fira code font
-https://github.com/tonsky/FiraCode/wiki/Installing
-
-Install FiraGO font
-https://github.com/bBoxType/FiraGO
-https://bboxtype.com/typefaces/FiraGO/
-
 1. Open System Settings → Notifications
 2. Scroll down and look for terminal-notifier in the app list
 3. Make sure Allow Notifications is turned ON and set to Banners or Alerts
