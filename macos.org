@@ -679,19 +679,6 @@ System Settings->Keyboard->Text input
   Add Japanese - Romaji source
   Enable "Use Caps Lock key to switch to and from U.S."
 
-* Rust
-https://rustup.rs/
-https://github.com/rust-lang/rust-analyzer
-#+begin_src
-$ rustup component add rust-analyzer rust-src
-#+end_src
-
-Components are per toolchain, so add them again for a project pinned to another one:
-#+begin_src
-$ rustup component add --toolchain 1.88.0 rust-analyzer rust-src
-#+end_src
-
-
 * Tailwind CSS CLI tool
 #+begin_src
 curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-macos-arm64
