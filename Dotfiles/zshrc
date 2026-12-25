@@ -71,3 +71,12 @@ case ":$PATH:" in
   *) export PATH="$HOME/.omlx/bin:$PATH" ;;
 esac
 # oMLX: CLI shim path end
+
+# Claude Code on a local oMLX model; plain `claude` still uses Anthropic.
+# Set OMLX_MODEL to skip the model picker. Permissions are manual so a local
+# model isn't trusted to approve its own actions.
+claude-local() {
+  omlx launch claude \
+    ${OMLX_MODEL:+--model=$OMLX_MODEL} \
+    -- --permission-mode manual --strict-mcp-config "$@"
+}
