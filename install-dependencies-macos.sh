@@ -56,6 +56,9 @@ brew install --cask codex
 
 brew install shellcheck
 
+# Scans commits for credentials before they are pushed
+brew install gitleaks
+
 # YAML language server
 brew install yaml-language-server
 
